@@ -1,0 +1,195 @@
+"""Migration SQLite cho Harness Đăng bài Tự động (Bước 1).
+
+Nguyên tắc:
+- Chỉ thêm mới (additive-only): giữ nguyên bảng `posts` cũ và toàn bộ dữ liệu sẵn có.
+- Chỉ thêm cột mới có giá trị mặc định vào `posts` nếu cột chưa tồn tại.
+- Chạy lặp lại nhiều lần (idempotent) không lỗi và không mất dữ liệu.
+- Không kết nối Notion, không gọi mạng ngoài.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import sys
+from datetime import datetime
+from pathlib import Path
+
+MIGRATION_VERSION = "001_harness_core_tables"
+
+POSTS_EXTRA_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("title", "TEXT NOT NULL DEFAULT ''"),
+    ("channel", "TEXT NOT NULL DEFAULT 'facebook_page'"),
+    ("draft_id", "INTEGER DEFAULT NULL"),
+    ("approved_by", "TEXT NOT NULL DEFAULT ''"),
+    ("idempotency_key", "TEXT NOT NULL DEFAULT ''"),
+    ("notion_page_id", "TEXT NOT NULL DEFAULT ''"),
+    ("notion_synced_at", "TEXT NOT NULL DEFAULT ''"),
+)
+
+NEW_TABLES_SQL: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+        version TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        applied_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scheduled_at TEXT NOT NULL,
+        content TEXT NOT NULL,
+        image_ref TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'Nháp',
+        post_url TEXT NOT NULL DEFAULT '',
+        error_note TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS assets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        asset_type TEXT NOT NULL DEFAULT 'image',
+        local_path TEXT NOT NULL DEFAULT '',
+        external_url TEXT NOT NULL DEFAULT '',
+        product_tag TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS prompt_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        purpose TEXT NOT NULL DEFAULT '',
+        system_prompt TEXT NOT NULL DEFAULT '',
+        user_template TEXT NOT NULL DEFAULT '',
+        version TEXT NOT NULL DEFAULT 'v1',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS content_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        brief_title TEXT NOT NULL,
+        brief_input TEXT NOT NULL DEFAULT '',
+        asset_ids_json TEXT NOT NULL DEFAULT '[]',
+        prompt_template_id INTEGER DEFAULT NULL,
+        writer_provider TEXT DEFAULT NULL,
+        generated_caption TEXT NOT NULL DEFAULT '',
+        generated_hashtags TEXT NOT NULL DEFAULT '',
+        generated_cta TEXT NOT NULL DEFAULT '',
+        review_note TEXT NOT NULL DEFAULT '',
+        reviewer TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'Ý tưởng',
+        notion_page_id TEXT NOT NULL DEFAULT '',
+        notion_synced_at TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (prompt_template_id) REFERENCES prompt_templates(id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS workflows (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        graph_json TEXT NOT NULL DEFAULT '{"version":1,"nodes":[],"edges":[]}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS workflow_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        workflow_id INTEGER NOT NULL,
+        trigger_type TEXT NOT NULL DEFAULT 'manual',
+        dry_run INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'running',
+        started_at TEXT NOT NULL,
+        finished_at TEXT NOT NULL DEFAULT '',
+        summary_json TEXT NOT NULL DEFAULT '{}',
+        FOREIGN KEY (workflow_id) REFERENCES workflows(id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS step_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id INTEGER NOT NULL,
+        node_id TEXT NOT NULL,
+        node_type TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ok',
+        input_json TEXT NOT NULL DEFAULT '{}',
+        output_json TEXT NOT NULL DEFAULT '{}',
+        error_message TEXT NOT NULL DEFAULT '',
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (run_id) REFERENCES workflow_runs(id)
+    )
+    """,
+)
+
+
+def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
+    """Chạy migration an toàn, trả về danh sách bảng và cột đã thêm."""
+    existing_tables_before = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+
+    for ddl in NEW_TABLES_SQL:
+        conn.execute(ddl)
+
+    existing_post_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(posts)").fetchall()
+    }
+    added_post_cols: list[str] = []
+    for col_name, col_def in POSTS_EXTRA_COLUMNS:
+        if col_name not in existing_post_cols:
+            conn.execute(f"ALTER TABLE posts ADD COLUMN {col_name} {col_def}")
+            added_post_cols.append(col_name)
+
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
+        VALUES (?, ?, ?)
+        """,
+        (MIGRATION_VERSION, "Tạo 3 lớp DB Harness + mở rộng bảng posts", now),
+    )
+    conn.commit()
+
+    existing_tables_after = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    created_tables = sorted(existing_tables_after - existing_tables_before)
+    all_tables = sorted(
+        t for t in existing_tables_after if not t.startswith("sqlite_")
+    )
+    return {
+        "created_tables": created_tables,
+        "added_post_columns": added_post_cols,
+        "all_tables": all_tables,
+    }
+
+
+def migrate_db_file(db_path: Path) -> dict[str, list[str]]:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db_path) as conn:
+        return run_migrations(conn)
+
+
+if __name__ == "__main__":
+    default_db = Path(__file__).resolve().parent / "data" / "posts.db"
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else default_db
+    result = migrate_db_file(target)
+    print(f"DB: {target}")
+    print(f"All tables: {', '.join(result['all_tables'])}")
+    print(f"Created tables: {', '.join(result['created_tables']) or '(none)'}")
+    print(f"Added posts columns: {', '.join(result['added_post_columns']) or '(none)'}")

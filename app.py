@@ -25,10 +25,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from db_migrations import run_migrations
 from meta_client import publish_to_facebook_page
 
 BASE_DIR = Path(__file__).resolve().parent
 VALID_STATUSES = ("Nháp", "Đã duyệt", "Đã đăng", "Lỗi")
+VALID_DRAFT_STATUSES = ("Ý tưởng", "AI đang viết", "Chờ duyệt", "Sẵn sàng")
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
 
@@ -74,22 +76,7 @@ class PostStore:
 
     def _init_db(self) -> None:
         with self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS posts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    scheduled_at TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    image_ref TEXT NOT NULL DEFAULT '',
-                    status TEXT NOT NULL DEFAULT 'Nháp',
-                    post_url TEXT NOT NULL DEFAULT '',
-                    error_note TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                )
-                """
-            )
-            conn.commit()
+            run_migrations(conn)
 
     def _seed_if_empty(self, sample_csv: Path) -> None:
         with self._lock, self._connect() as conn:
@@ -141,6 +128,12 @@ class PostStore:
         content: str,
         image_ref: str = "",
         status: str = "Nháp",
+        *,
+        title: str = "",
+        channel: str = "facebook_page",
+        draft_id: int | None = None,
+        approved_by: str = "",
+        idempotency_key: str = "",
     ) -> dict[str, Any]:
         if status not in VALID_STATUSES:
             raise ValueError(f"Trạng thái không hợp lệ. Chỉ nhận: {', '.join(VALID_STATUSES)}")
@@ -149,10 +142,26 @@ class PostStore:
         with self._lock, self._connect() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO posts (scheduled_at, content, image_ref, status, post_url, error_note, created_at, updated_at)
-                VALUES (?, ?, ?, ?, '', '', ?, ?)
+                INSERT INTO posts (
+                    scheduled_at, content, image_ref, status, post_url, error_note,
+                    title, channel, draft_id, approved_by, idempotency_key,
+                    created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (sched, (content or "").strip(), (image_ref or "").strip(), status, now, now),
+                (
+                    sched,
+                    (content or "").strip(),
+                    (image_ref or "").strip(),
+                    status,
+                    (title or "").strip(),
+                    (channel or "facebook_page").strip(),
+                    draft_id,
+                    (approved_by or "").strip(),
+                    (idempotency_key or "").strip(),
+                    now,
+                    now,
+                ),
             )
             conn.commit()
             post_id = cur.lastrowid
@@ -160,7 +169,21 @@ class PostStore:
             return dict(row)
 
     def update_post(self, post_id: int, updates: dict[str, Any]) -> dict[str, Any] | None:
-        allowed = {"scheduled_at", "content", "image_ref", "status", "post_url", "error_note"}
+        allowed = {
+            "scheduled_at",
+            "content",
+            "image_ref",
+            "status",
+            "post_url",
+            "error_note",
+            "title",
+            "channel",
+            "draft_id",
+            "approved_by",
+            "idempotency_key",
+            "notion_page_id",
+            "notion_synced_at",
+        }
         fields: dict[str, Any] = {}
         for k, v in updates.items():
             if k not in allowed:
@@ -169,7 +192,10 @@ class PostStore:
                 raise ValueError(f"Trạng thái không hợp lệ. Chỉ nhận: {', '.join(VALID_STATUSES)}")
             if k == "scheduled_at":
                 v = normalize_schedule(str(v))
-            fields[k] = str(v).strip()
+            if k == "draft_id":
+                fields[k] = int(v) if v is not None else None
+            else:
+                fields[k] = str(v).strip()
 
         if not fields:
             return self.get_post(post_id)
@@ -185,6 +211,197 @@ class PostStore:
                 return None
             row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
             return dict(row)
+
+    # --- Lớp Lưu trữ (assets, prompt_templates) ---
+
+    def create_asset(
+        self,
+        name: str,
+        *,
+        asset_type: str = "image",
+        local_path: str = "",
+        external_url: str = "",
+        product_tag: str = "",
+        notes: str = "",
+    ) -> dict[str, Any]:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO assets (name, asset_type, local_path, external_url, product_tag, notes, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (name.strip(), asset_type.strip(), local_path.strip(), external_url.strip(), product_tag.strip(), notes.strip(), now),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM assets WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def list_assets(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM assets ORDER BY id ASC").fetchall()]
+
+    def create_prompt_template(
+        self,
+        name: str,
+        *,
+        purpose: str = "",
+        system_prompt: str = "",
+        user_template: str = "",
+        version: str = "v1",
+        is_active: bool = True,
+    ) -> dict[str, Any]:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO prompt_templates (name, purpose, system_prompt, user_template, version, is_active, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (name.strip(), purpose.strip(), system_prompt, user_template, version.strip(), int(is_active), now, now),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM prompt_templates WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def list_prompt_templates(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM prompt_templates ORDER BY id ASC").fetchall()]
+
+    # --- Lớp Chuẩn bị (content_drafts) ---
+
+    def create_draft(
+        self,
+        brief_title: str,
+        *,
+        brief_input: str = "",
+        asset_ids: list[int] | None = None,
+        prompt_template_id: int | None = None,
+        writer_provider: str | None = None,
+        generated_caption: str = "",
+        generated_hashtags: str = "",
+        generated_cta: str = "",
+        status: str = "Ý tưởng",
+    ) -> dict[str, Any]:
+        if status not in VALID_DRAFT_STATUSES:
+            raise ValueError(f"Trạng thái nháp không hợp lệ. Chỉ nhận: {', '.join(VALID_DRAFT_STATUSES)}")
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO content_drafts (
+                    brief_title, brief_input, asset_ids_json, prompt_template_id, writer_provider,
+                    generated_caption, generated_hashtags, generated_cta, status, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    brief_title.strip(),
+                    brief_input.strip(),
+                    json.dumps(asset_ids or []),
+                    prompt_template_id,
+                    writer_provider,
+                    generated_caption.strip(),
+                    generated_hashtags.strip(),
+                    generated_cta.strip(),
+                    status,
+                    now,
+                    now,
+                ),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM content_drafts WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def list_drafts(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM content_drafts ORDER BY id ASC").fetchall()]
+
+    # --- Workflows & Lịch sử chạy (workflows, workflow_runs, step_logs) ---
+
+    def create_workflow(
+        self,
+        name: str,
+        *,
+        description: str = "",
+        graph: dict[str, Any] | None = None,
+        is_active: bool = True,
+    ) -> dict[str, Any]:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        graph_str = json.dumps(graph or {"version": 1, "nodes": [], "edges": []}, ensure_ascii=False)
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO workflows (name, description, is_active, graph_json, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (name.strip(), description.strip(), int(is_active), graph_str, now, now),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM workflows WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def list_workflows(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM workflows ORDER BY id ASC").fetchall()]
+
+    def create_workflow_run(
+        self,
+        workflow_id: int,
+        *,
+        trigger_type: str = "manual",
+        dry_run: bool = True,
+        status: str = "running",
+        summary: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO workflow_runs (workflow_id, trigger_type, dry_run, status, started_at, summary_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (workflow_id, trigger_type, int(dry_run), status, now, json.dumps(summary or {}, ensure_ascii=False)),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM workflow_runs WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def append_step_log(
+        self,
+        run_id: int,
+        node_id: str,
+        node_type: str,
+        *,
+        status: str = "ok",
+        input_data: dict[str, Any] | None = None,
+        output_data: dict[str, Any] | None = None,
+        error_message: str = "",
+        duration_ms: int = 0,
+    ) -> dict[str, Any]:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO step_logs (run_id, node_id, node_type, status, input_json, output_json, error_message, duration_ms, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    node_id,
+                    node_type,
+                    status,
+                    json.dumps(input_data or {}, ensure_ascii=False),
+                    json.dumps(output_data or {}, ensure_ascii=False),
+                    error_message,
+                    int(duration_ms),
+                    now,
+                ),
+            )
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM step_logs WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def list_step_logs(self, run_id: int) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [
+                dict(r)
+                for r in conn.execute("SELECT * FROM step_logs WHERE run_id = ? ORDER BY id ASC", (run_id,)).fetchall()
+            ]
 
     def delete_post(self, post_id: int) -> bool:
         with self._lock, self._connect() as conn:
