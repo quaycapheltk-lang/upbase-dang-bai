@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản nháp AI | Upbase Đăng Bài</title>
+  <link rel="stylesheet" href="/static/css/chung.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Bản nháp AI</h1>
+        <div class="sub">Thêm đề bài, chạy quy trình để AI viết, rồi người trong nhóm sửa và duyệt.</div>
+      </div>
+    </header>
+    <nav class="menu">
+      <a href="/">Bài đăng</a>
+      <a href="/ban-nhap" aria-current="page">Bản nháp AI</a>
+      <a href="/quy-trinh">Quy trình</a>
+    </nav>
+    <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+
+    <section class="card">
+      <h2>Thêm đề bài</h2>
+      <form id="formDeBai">
+        <label for="tieuDe">Tiêu đề</label>
+        <input type="text" id="tieuDe" required maxlength="200" />
+        <label for="thongTin" style="margin-top: 12px;">Thông tin cho AI (sản phẩm, giọng văn, điều cần nhắc)</label>
+        <textarea id="thongTin"></textarea>
+        <div class="actions" style="margin-top: 12px;">
+          <button class="btn-primary">Thêm đề bài</button>
+        </div>
+      </form>
+    </section>
+    <div id="dsBanNhap"></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/static/js/ban-nhap.js"></script>
+</body>
+</html>

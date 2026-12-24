@@ -1,0 +1,225 @@
+import { an, api, el, hienCheDo, thongBao } from "./chung.js";
+
+const $ = (id) => document.getElementById(id);
+const TEN_TRANG_THAI = {
+  ok: "Xong", error: "Lỗi", skipped: "Bỏ qua",
+  running: "Đang chạy", success: "Thành công", failed: "Có lỗi",
+};
+
+let loaiBuoc = {};
+let quyTrinh = null;
+let dangMo = null; // mã bước đang mở phần sửa
+let dangKeo = null; // mã bước đang kéo
+let hangLuu = Promise.resolve(true);
+
+const cacBuoc = () => quyTrinh.graph.nodes;
+
+// Lưu lần lượt, để thay đổi sau không bị thay đổi trước ghi đè.
+function luu() {
+  const nodes = structuredClone(cacBuoc());
+  $("trangThaiLuu").textContent = "Đang lưu...";
+  hangLuu = hangLuu.then(async () => {
+    try {
+      await api("PUT", `/api/workflows/${quyTrinh.id}`, { graph: { nodes } });
+      $("trangThaiLuu").textContent = "Đã lưu";
+      return true;
+    } catch (err) {
+      $("trangThaiLuu").textContent = "Chưa lưu được";
+      thongBao(err.message);
+      return false;
+    }
+  });
+  return hangLuu;
+}
+
+function doiCho(tu, den) {
+  if (tu < 0 || den < 0 || den >= cacBuoc().length || tu === den) return;
+  const [buoc] = cacBuoc().splice(tu, 1);
+  cacBuoc().splice(den, 0, buoc);
+  veCacBuoc();
+  luu();
+}
+
+function oCauHinh(buoc, truong) {
+  const ma = `${buoc.id}-${truong.ten}`;
+  const giaTri = buoc.config[truong.ten];
+  const ghi = (v) => { buoc.config[truong.ten] = v; luu(); };
+
+  if (truong.kieu === "bool") {
+    return el("label", { className: "o-bat" },
+      el("input", { type: "checkbox", checked: giaTri, onchange: (e) => ghi(e.target.checked) }), truong.nhan);
+  }
+  let o;
+  if (truong.kieu === "select") {
+    o = el("select", { id: ma, onchange: (e) => ghi(e.target.value) },
+      ...truong.lua_chon.map((c) => el("option", { value: c.gia_tri, selected: c.gia_tri === giaTri }, c.nhan)));
+  } else if (truong.kieu === "number") {
+    o = el("input", {
+      id: ma, type: "number", value: giaTri, min: truong.nho_nhat, max: truong.lon_nhat, step: 1, required: true,
+      onchange: (e) => {
+        if (e.target.reportValidity()) ghi(e.target.valueAsNumber);
+        else e.target.value = buoc.config[truong.ten];
+      },
+    });
+  } else {
+    o = el("input", { id: ma, type: "text", value: giaTri, onchange: (e) => ghi(e.target.value) });
+  }
+  return el("div", {}, el("label", { htmlFor: ma }, truong.nhan), o);
+}
+
+function phanSua(buoc) {
+  const loai = loaiBuoc[buoc.type];
+  const maTen = `${buoc.id}-ten`;
+  return el("div", { className: "buoc-sua" },
+    el("div", { className: "note" }, loai.mo_ta),
+    el("div", {},
+      el("label", { htmlFor: maTen }, "Tên hiển thị"),
+      el("input", {
+        id: maTen, type: "text", value: buoc.label, maxLength: 120,
+        onchange: (e) => { buoc.label = e.target.value.trim() || loai.ten; veCacBuoc(); luu(); },
+      })),
+    ...loai.truong.map((t) => oCauHinh(buoc, t)));
+}
+
+function veBuoc(buoc, i) {
+  const xoaDau = () => li.classList.remove("tha-tren", "tha-duoi");
+  const nuaDuoi = (e) => {
+    const khung = li.getBoundingClientRect();
+    return e.clientY > khung.top + khung.height / 2;
+  };
+  const nut = (chu, moTa, onclick, disabled = false) =>
+    el("button", { className: "btn-secondary btn-sm", title: moTa, "aria-label": `${moTa}: ${buoc.label}`, onclick, disabled }, chu);
+
+  const li = el("li", {
+    className: `buoc${buoc.enabled ? "" : " tat"}`,
+    ondragover: (e) => {
+      if (!dangKeo) return;
+      e.preventDefault();
+      xoaDau();
+      if (dangKeo !== buoc.id) li.classList.add(nuaDuoi(e) ? "tha-duoi" : "tha-tren");
+    },
+    ondragleave: xoaDau,
+    ondrop: (e) => {
+      if (!dangKeo) return;
+      e.preventDefault();
+      const tu = cacBuoc().findIndex((b) => b.id === dangKeo);
+      let den = i + (nuaDuoi(e) ? 1 : 0);
+      if (tu < den) den -= 1;
+      dangKeo = null;
+      xoaDau();
+      doiCho(tu, den);
+    },
+  });
+  li.append(el("div", {
+    className: "buoc-dau",
+    draggable: true,
+    ondragstart: (e) => {
+      dangKeo = buoc.id;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", buoc.id);
+      li.classList.add("dang-keo");
+    },
+    ondragend: () => { dangKeo = null; li.classList.remove("dang-keo"); },
+  },
+  el("span", { className: "tay-keo", "aria-hidden": "true" }, "⠿"),
+  el("span", { className: "buoc-ten" }, `${i + 1}. ${buoc.label}`),
+  el("label", {}, el("input", {
+    type: "checkbox", checked: buoc.enabled, "aria-label": `Bật bước: ${buoc.label}`,
+    onchange: (e) => { buoc.enabled = e.target.checked; veCacBuoc(); luu(); },
+  }), "Bật"),
+  nut("↑", "Đưa lên", () => doiCho(i, i - 1), i === 0),
+  nut("↓", "Đưa xuống", () => doiCho(i, i + 1), i === cacBuoc().length - 1),
+  nut(dangMo === buoc.id ? "Đóng" : "Sửa", "Sửa bước", () => { dangMo = dangMo === buoc.id ? null : buoc.id; veCacBuoc(); }),
+  nut("Xoá", "Xoá bước", () => {
+    if (!confirm(`Xoá bước “${buoc.label}” khỏi quy trình?`)) return;
+    cacBuoc().splice(cacBuoc().indexOf(buoc), 1);
+    veCacBuoc();
+    luu();
+  })));
+  if (dangMo === buoc.id) li.append(phanSua(buoc));
+  return li;
+}
+
+function veCacBuoc() {
+  $("dsBuoc").replaceChildren(...(cacBuoc().length
+    ? cacBuoc().map(veBuoc)
+    : [el("li", { className: "note" }, "Chưa có bước nào. Thêm bước bên dưới hoặc khôi phục mặc định.")]));
+}
+
+function veNhatKy({ run, logs }) {
+  const nhan = (tt) => el("span", { className: `pill tt-${tt}` }, TEN_TRANG_THAI[tt] || tt);
+  $("tomTatLuot").replaceChildren(nhan(run.status), ` ${run.dry_run ? "Chạy thử" : "Đăng thật"}, bắt đầu ${run.started_at}`,
+    run.tom_tat.loi ? `. ${run.tom_tat.loi}` : "");
+  $("nhatKy").replaceChildren(...logs.map((x) => el("li", {},
+    el("div", { className: "dong-dau" }, el("span", {}, x.output.ten), nhan(x.status)),
+    el("div", {}, x.output.thong_bao),
+    x.error_message ? el("div", { className: "err-text", style: "white-space: pre-wrap" }, x.error_message) : "",
+    x.output.du_lieu.tom_tat ? el("pre", {}, x.output.du_lieu.tom_tat) : "",
+    el("details", {},
+      el("summary", {}, `Chi tiết (${x.duration_ms} ms)`),
+      el("pre", {}, JSON.stringify({ dau_vao: x.input, ket_qua: x.output.du_lieu }, null, 2))))));
+}
+
+async function taiCacLuot(chon) {
+  const { runs } = await api("GET", `/api/workflows/${quyTrinh.id}/runs`);
+  $("chonLuot").replaceChildren(...runs.map((r) => el("option", { value: r.id, selected: r.id === chon },
+    `#${r.id}, ${r.started_at}, ${r.trigger_type === "schedule" ? "tự chạy" : "bấm tay"}, ${TEN_TRANG_THAI[r.status]}`)));
+  if (!runs.length) {
+    $("tomTatLuot").textContent = "Chưa có lượt nào. Bấm Chạy thử để xem từng bước.";
+    $("nhatKy").replaceChildren();
+    return;
+  }
+  veNhatKy(await api("GET", `/api/runs/${chon || runs[0].id}`));
+}
+
+async function chayThu() {
+  $("nutChay").disabled = true;
+  try {
+    if (!(await hangLuu) && !(await luu())) return; // lần lưu trước hỏng thì lưu lại; vẫn hỏng thì không chạy bản cũ
+    const { run_id: ma } = await api("POST", `/api/workflows/${quyTrinh.id}/run`, { dry_run: true });
+    await taiCacLuot(ma);
+    for (;;) {
+      const data = await api("GET", `/api/runs/${ma}`);
+      veNhatKy(data);
+      if (data.run.status !== "running") break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    await taiCacLuot(ma);
+  } finally {
+    $("nutChay").disabled = false;
+  }
+}
+
+$("nutChay").addEventListener("click", an(chayThu));
+$("chonLuot").addEventListener("change", an(async (e) => veNhatKy(await api("GET", `/api/runs/${e.target.value}`))));
+$("loaiMoi").addEventListener("change", (e) => { $("moTaLoai").textContent = loaiBuoc[e.target.value].mo_ta; });
+$("nutThem").addEventListener("click", () => {
+  const loai = loaiBuoc[$("loaiMoi").value];
+  const id = `node_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  cacBuoc().push({
+    id, type: loai.loai, label: loai.ten, enabled: true,
+    config: Object.fromEntries(loai.truong.map((t) => [t.ten, t.mac_dinh])),
+  });
+  dangMo = id;
+  veCacBuoc();
+  luu();
+});
+$("nutMacDinh").addEventListener("click", an(async () => {
+  if (!confirm("Bỏ mọi thay đổi và đưa quy trình về mặc định?")) return;
+  await hangLuu;
+  quyTrinh = (await api("POST", `/api/workflows/${quyTrinh.id}/mac-dinh`)).workflow;
+  hangLuu = Promise.resolve(true);
+  $("trangThaiLuu").textContent = "Đã lưu";
+  veCacBuoc();
+}));
+
+an(async () => {
+  hienCheDo().catch((err) => thongBao(err.message));
+  const [loai, wf] = await Promise.all([api("GET", "/api/loai-buoc"), api("GET", "/api/workflows")]);
+  loaiBuoc = Object.fromEntries(loai.loai_buoc.map((l) => [l.loai, l]));
+  [quyTrinh] = wf.workflows;
+  $("loaiMoi").replaceChildren(...loai.loai_buoc.map((l) => el("option", { value: l.loai }, l.ten)));
+  $("moTaLoai").textContent = loai.loai_buoc[0].mo_ta;
+  veCacBuoc();
+  await taiCacLuot();
+})();

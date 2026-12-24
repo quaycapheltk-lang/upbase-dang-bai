@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quy trình | Upbase Đăng Bài</title>
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/quy-trinh.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Quy trình đăng bài</h1>
+        <div class="sub">Kéo thả để đổi thứ tự. Mỗi thay đổi tự lưu.</div>
+      </div>
+      <div class="actions">
+        <span class="note" id="trangThaiLuu" role="status"></span>
+        <button class="btn-primary" id="nutChay">Chạy thử</button>
+      </div>
+    </header>
+    <nav class="menu">
+      <a href="/">Bài đăng</a>
+      <a href="/ban-nhap">Bản nháp AI</a>
+      <a href="/quy-trinh" aria-current="page">Quy trình</a>
+    </nav>
+    <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+
+    <div class="hai-cot">
+      <section class="card">
+        <h2>Các bước</h2>
+        <ol class="ds-buoc" id="dsBuoc"></ol>
+        <div class="them-buoc">
+          <label for="loaiMoi">Thêm bước</label>
+          <div class="actions">
+            <select id="loaiMoi"></select>
+            <button class="btn-secondary" id="nutThem">Thêm vào cuối</button>
+          </div>
+          <p class="note" id="moTaLoai"></p>
+        </div>
+        <button class="btn-secondary btn-sm" id="nutMacDinh">Khôi phục mặc định</button>
+      </section>
+
+      <section class="card">
+        <h2>Nhật ký chạy</h2>
+        <label for="chonLuot">Lượt chạy</label>
+        <select id="chonLuot"></select>
+        <p id="tomTatLuot" class="note" role="status"></p>
+        <ol class="nhat-ky" id="nhatKy"></ol>
+      </section>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/static/js/quy-trinh.js"></script>
+</body>
+</html>

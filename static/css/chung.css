@@ -85,3 +85,15 @@ th { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spa
   max-width: 380px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
 }
 .table-wrap { overflow-x: auto; }
+
+/* Thanh chuyển trang */
+.menu { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.menu a { padding: 7px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; }
+.menu a:hover { background: #e2e8f0; }
+.menu a[aria-current="page"] { background: var(--text); color: #fff; }
+input[type="number"] {
+  width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+  border-radius: 8px; font: inherit; font-size: 14px; background: #fff;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

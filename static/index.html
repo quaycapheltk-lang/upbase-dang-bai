@@ -18,6 +18,11 @@
         <a class="btn-link btn-secondary" href="/api/export.csv">Xuất file CSV</a>
       </div>
     </header>
+    <nav class="menu">
+      <a href="/" aria-current="page">Bài đăng</a>
+      <a href="/ban-nhap">Bản nháp AI</a>
+      <a href="/quy-trinh">Quy trình</a>
+    </nav>
 
     <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
 
@@ -117,10 +122,10 @@
       const banner = document.getElementById("modeBanner");
       if (cfg.dry_run) {
         banner.className = "banner dry";
-        banner.innerHTML = "<span>CHẾ ĐỘ CHẠY THỬ (DRY RUN) — Không đăng thật lên Facebook. Tự quét mỗi " + cfg.auto_scan_seconds + " giây.</span>";
+        banner.innerHTML = "<span>CHẾ ĐỘ CHẠY THỬ (DRY RUN) — Không đăng thật lên Facebook. Muốn tự chạy theo giờ, bật bước Hẹn giờ ở trang Quy trình.</span>";
       } else {
         banner.className = "banner live";
-        banner.innerHTML = "<span>CHẾ ĐỘ ĐĂNG THẬT (Meta Graph API " + escapeHtml(cfg.graph_version) + ") — Bài Đã duyệt &amp; đến giờ sẽ đăng lên Fanpage!</span>";
+        banner.innerHTML = "<span>CHẾ ĐỘ ĐĂNG THẬT (Meta Graph API " + escapeHtml(cfg.graph_version) + ") — Nút Quét sẽ đăng thật các bài Đã duyệt &amp; đến giờ!</span>";
       }
     }
 
