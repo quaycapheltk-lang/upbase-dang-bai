@@ -1,82 +1,105 @@
-# Upbase Đăng Bài (Nhóm 4 — GĐ4)
+# Upbase Đăng Bài (Nhóm 4)
 
-Ứng dụng cục bộ gọn nhẹ giúp thành viên nhóm thực tập Upbase **lên lịch, duyệt bài và tự động đăng lên Facebook Fanpage** qua API chính thức của Meta.
+Ứng dụng chạy trên máy cá nhân, giúp nhóm **nhờ AI viết nháp, duyệt, hẹn giờ và đăng bài lên Fanpage** theo một quy trình kéo thả.
 
-> **An toàn mặc định:** Ứng dụng luôn chạy ở chế độ **CHẠY THỬ (`DRY_RUN=true`)**. Ở chế độ này, mọi thao tác đều giả lập trên máy, **không đăng bài thật** và **không chạm vào Fanpage thật**.
+> **An toàn mặc định:** ứng dụng luôn ở chế độ **chạy thử** (`DRY_RUN=true`). Bài "đăng" chỉ là giả lập, không chạm vào Fanpage thật.
 
----
+## Mở ứng dụng trong 3 lệnh
 
-## 1. Sơ đồ luồng hoạt động
-
-```mermaid
-flowchart TD
-    A["Thành viên thêm bài trên web\n(Nội dung, Ảnh, Giờ đăng, Trạng thái)"] --> B["Lưu bảng bài đăng\n(data/posts.db)"]
-    B --> C{"Bộ quét kiểm tra 3 điều kiện:\n1. Trạng thái = Đã duyệt?\n2. Đã đến giờ đăng?\n3. Link bài còn trống?"}
-    C -- "Không đủ" --> Z["Bỏ qua\n(Không đăng nháp / không đăng trùng)"]
-    C -- "Đủ cả 3" --> D{"Chế độ chạy?"}
-    D -- "DRY_RUN=true (Mặc định)" --> E["Giả lập đăng bài\nTạo link chạy thử"]
-    D -- "DRY_RUN=false (Khi anh Kiệt duyệt)" --> F["Gọi Meta Graph API chính thức\nPOST /{page_id}/feed hoặc /photos"]
-    E --> OK["Cập nhật: Đã đăng + Link bài"]
-    F -- "Thành công" --> OK
-    F -- "Lỗi" --> ERR["Cập nhật: Lỗi + Ghi rõ lý do"]
-```
-
----
-
-## 2. Cách mở và dùng thử (3 bước, không cần biết code)
-
-Yêu cầu duy nhất: máy có sẵn **Python 3** (không cần cài thêm thư viện ngoài).
-
-1. Mở terminal tại thư mục dự án:
-   ```bash
-   cd /home/tuankiet/OpenBot/Shared/upbase-dang-bai
-   ```
-2. Chạy lệnh mở ứng dụng:
-   ```bash
-   python3 app.py
-   ```
-   *(Hoặc chạy `./chay-app.sh`)*
-3. Mở trình duyệt và vào địa chỉ: **`http://127.0.0.1:8787`**
-
-### Các thao tác chính trên giao diện
-* **Thêm bài mới:** nhập nội dung, chọn ảnh từ máy (hoặc dán link ảnh), chọn ngày giờ đăng, chọn `Nháp` hoặc `Đã duyệt`.
-* **Duyệt bài:** bấm nút **Duyệt bài** ở dòng cần duyệt (chỉ bài `Đã duyệt` mới được hệ thống quét).
-* **Kiểm tra ngay:** bấm nút **Quét & Đăng bài đến giờ** ở góc trên (ngoài ra hệ thống tự quét nền mỗi 60 giây).
-* **Xuất bảng Excel/Google Sheet:** bấm **Xuất file CSV** để tải file chuẩn 7 cột (`ID, Ngày giờ đăng, Nội dung, Link ảnh/video, Trạng thái, Link bài, Ghi chú lỗi`).
-
----
-
-## 3. Khi nào chuyển sang đăng thật qua Meta App?
-
-**Chỉ làm bước này khi anh Kiệt duyệt và đã có Fanpage thử nghiệm:**
-
-1. Tạo Meta App ở chế độ **Development Mode** tại `developers.facebook.com`, bật 3 quyền: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`.
-2. Lấy `Page ID` và `Page Access Token` dài hạn của Fanpage thử nghiệm.
-3. Sao chép file mẫu `.env.example` thành `.env`, điền `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` và đổi `DRY_RUN=false`.
-4. Khởi động lại `python3 app.py`.
-
-> **Lưu ý bảo mật:** File `.env` đã được chặn trong `.gitignore`. Tuyệt đối không gửi token hay file `.env` lên GitHub hoặc nhóm chat.
-
----
-
-## 4. Tự kiểm tra bằng lệnh
+Cần có Python 3.11 trở lên (và Git). Không phải cài thêm thư viện nào.
 
 ```bash
-python3 -m unittest discover -s tests -v
+git clone <link-repo-của-nhóm> upbase-harness
+cd upbase-harness
+python3 app.py
 ```
 
----
+Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `Ctrl + C`. Trên Windows, nếu không có lệnh `python3` thì gõ `python app.py`.
 
-## 5. Cấu trúc thư mục
+Lần mở đầu tiên có sẵn 3 bài mẫu để thử.
+
+## Ba trang trong ứng dụng
+
+| Trang | Dùng để |
+| --- | --- |
+| **Bài đăng** `/` | Thêm bài, duyệt bài, xem link hoặc lỗi, xuất file CSV |
+| **Bản nháp AI** `/ban-nhap` | Nhập đề bài, xem bản AI viết, sửa rồi duyệt thành bài đăng |
+| **Quy trình** `/quy-trinh` | Kéo thả, thêm, sửa, xoá, bật tắt các bước; chạy thử và xem nhật ký |
+
+### Thử nhanh một lượt
+
+1. Vào trang **Quy trình**, bấm **Chạy thử**.
+2. Xem **Nhật ký chạy**: mỗi bước có một dòng Xong, Lỗi hoặc Bỏ qua, bấm **Chi tiết** để xem dữ liệu.
+3. Về trang **Bài đăng**: bài Đã duyệt và đến giờ chuyển thành Đã đăng, kèm link giả có chữ `dry-run`.
+
+**Lưu ý:** nếu trang Bản nháp AI có đề bài đang chờ, nút Chạy thử sẽ gọi AI thật (mặc định là lệnh `pi-od`). Máy không có `pi-od`, hoặc không muốn gọi AI, thì mở ứng dụng bằng lệnh này (Mac, Linux):
+
+```bash
+AI_WRITER_PROVIDER=gia_lap python3 app.py
+```
+
+Cách khác cho mọi máy: ở trang Quy trình, sửa bước **AI viết bản nháp**, chọn **Giả lập**.
+
+## Quy trình mặc định
+
+```mermaid
+flowchart LR
+    A["Hẹn giờ (tắt)"] --> B["Lấy từ Notion (tắt)"] --> C["AI viết nháp"] --> D["Đọc bài chờ đăng"]
+    D --> E["Chặn bài chưa duyệt"] --> F["Đăng Fanpage (chạy thử)"] --> G["Ghi kết quả"] --> H["Soạn tóm tắt"]
+```
+
+- Quy trình **không tự chạy** cho tới khi bật bước **Hẹn giờ tự chạy**. Ứng dụng phải đang mở thì hẹn giờ mới có tác dụng.
+- AI viết xong thì bài ở trạng thái Chờ duyệt. AI không tự duyệt.
+- Dù xếp các bước theo thứ tự nào, bài chỉ được đăng khi: Đã duyệt, đã đến giờ, chưa có link.
+
+## Cái gì là thật, cái gì là giả lập
+
+| Phần | Tình trạng |
+| --- | --- |
+| Lưu bài, duyệt, quy trình, nhật ký | Chạy thật trên máy (SQLite, file `data/posts.db`) |
+| Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
+| AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
+| Đồng bộ Notion | Đã viết cho database Đăng bài, mới thử với Notion giả. Mặc định tắt |
+| Đăng video | Chưa hỗ trợ |
+| Gửi tóm tắt cho nhóm | Chỉ soạn chữ để tự chép, không tự gửi |
+
+## Cấu trúc thư mục
 
 ```text
-upbase-dang-bai/
-├── app.py              # Máy chủ web cục bộ + bộ quét hẹn giờ (chỉ dùng stdlib Python)
-├── meta_client.py      # Cổng gọi Meta Graph API (mặc định DRY_RUN=true)
-├── static/index.html   # Giao diện tiếng Việt cho thành viên
-├── sample_posts.csv    # 3 dòng nội dung mẫu (tương thích bảng Google Sheet GĐ4)
-├── tests/test_smoke.py # Kiểm thử tự động luồng chạy thử
-├── .env.example        # File cấu hình mẫu (không chứa token thật)
-├── chay-app.sh         # Lệnh mở nhanh ứng dụng
-└── README.md           # Hướng dẫn này
+app.py              điểm mở ứng dụng
+meta_client.py      gọi Meta Graph API
+db_migrations.py    tạo và nâng cấp bảng SQLite
+harness/
+  quy_trinh.py      chạy các bước lần lượt, hẹn giờ
+  runtime.py        ghép các phần lại với nhau
+  buoc/             mỗi file là một bước kéo thả
+  ai_viet/          mỗi file là một AI viết bài
+  notion/           đọc và ghi Notion
+  dang_bai/         đăng bài, có chốt chống đăng nhầm và đăng trùng
+  store/            đọc và ghi SQLite
+  web/              máy chủ và API
+static/             giao diện (HTML, CSS, JS)
+tests/              kiểm thử tự động
+docs/               thiết kế và bảng chia việc
 ```
+
+`docs/buoc-0-thiet-ke-he-thong.md` là bản thiết kế ban đầu. Khi khác với README này thì theo README, ví dụ giao diện hiện là danh sách kéo thả chứ không nối dây.
+
+## Chạy kiểm thử
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+Thấy chữ `OK` ở dòng cuối là đạt. Kiểm thử không gọi Meta, Notion hay AI thật.
+
+## Nối dịch vụ thật (chỉ khi anh Kiệt duyệt)
+
+Chép `.env.example` thành `.env` rồi điền phần cần dùng và mở lại ứng dụng. File `.env` đã bị chặn khỏi git: **không gửi token lên GitHub hay nhóm chat**.
+
+- **Notion:** `NOTION_SYNC_ENABLED=true`, `NOTION_TOKEN`, `NOTION_DB_PUBLISH_ID`, sau đó bật bước **Lấy bài từ Notion**. Database cần đúng tên cột: `Nội dung`, `Link ảnh/video`, `Ngày giờ đăng` (có cả giờ), `Trạng thái` (Select hoặc Status), `Link bài` (URL), `Ghi chú lỗi` (Text).
+- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN`, `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Quét & Đăng bài đến giờ** ở trang Bài đăng sẽ đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
+
+## Muốn góp phần
+
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md), rồi chọn việc trong [docs/chia-viec.md](docs/chia-viec.md).
