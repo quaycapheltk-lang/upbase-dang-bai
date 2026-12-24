@@ -21,6 +21,7 @@ def main() -> None:
     port = int(os.environ.get("APP_PORT", "8787"))
     runtime = AppRuntime()
     server = create_server(host, port, runtime)
+    runtime.khoi_dong()
     mode_text = "CHẠY THỬ (DRY_RUN=true, không đăng thật)" if runtime.dry_run else "ĐĂNG THẬT (Meta Graph API)"
     print(f"Upbase Đăng Bài đang chạy tại: http://{host}:{port}")
     print(f"Chế độ hiện tại: {mode_text}")
@@ -30,6 +31,7 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nĐã dừng ứng dụng.")
     finally:
+        runtime.hen_gio.dung()
         server.server_close()
 
 

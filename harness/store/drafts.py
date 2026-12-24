@@ -6,7 +6,13 @@ import json
 from datetime import datetime
 from typing import Any
 
-from harness.config import VALID_DRAFT_STATUSES
+from harness.config import VALID_DRAFT_STATUSES, normalize_schedule, now_text
+
+LOI_AI = "[Lỗi AI] "
+COT_DUOC_SUA = {
+    "brief_title", "brief_input", "prompt_template_id", "writer_provider", "generated_caption",
+    "generated_hashtags", "generated_cta", "review_note", "reviewer", "status",
+}
 
 
 class DraftsMixin:
@@ -55,3 +61,68 @@ class DraftsMixin:
     def list_drafts(self) -> list[dict[str, Any]]:
         with self._connect() as conn:
             return [dict(r) for r in conn.execute("SELECT * FROM content_drafts ORDER BY id ASC").fetchall()]
+
+    def get_draft(self, draft_id: int) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM content_drafts WHERE id = ?", (draft_id,)).fetchone()
+            return dict(row) if row else None
+
+    def update_draft(self, draft_id: int, updates: dict[str, Any]) -> dict[str, Any] | None:
+        fields = {k: v.strip() if isinstance(v, str) else v for k, v in updates.items() if k in COT_DUOC_SUA}
+        if fields.get("status", "Ý tưởng") not in VALID_DRAFT_STATUSES:
+            raise ValueError(f"Trạng thái nháp không hợp lệ. Chỉ nhận: {', '.join(VALID_DRAFT_STATUSES)}")
+        if fields:
+            fields["updated_at"] = now_text()
+            set_clause = ", ".join(f"{k} = ?" for k in fields)
+            with self._lock, self._connect() as conn:
+                conn.execute(f"UPDATE content_drafts SET {set_clause} WHERE id = ?", [*fields.values(), draft_id])
+        return self.get_draft(draft_id)
+
+    def delete_draft(self, draft_id: int) -> bool:
+        with self._lock, self._connect() as conn:
+            return conn.execute("DELETE FROM content_drafts WHERE id = ?", (draft_id,)).rowcount > 0
+
+    def list_drafts_to_write(self, limit: int) -> list[dict[str, Any]]:
+        """Đề bài chờ viết. Đề bài vừa bị lỗi AI phải được bấm Thử lại, tránh gọi AI lặp mãi."""
+        cho = [d for d in self.list_drafts() if d["status"] == "Ý tưởng" and not d["review_note"].startswith(LOI_AI)]
+        return cho[:limit]
+
+    def claim_draft(self, draft_id: int) -> bool:
+        """Đổi Ý tưởng sang AI đang viết. Chỉ một lượt giành được."""
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE content_drafts SET status = 'AI đang viết', updated_at = ? WHERE id = ? AND status = 'Ý tưởng'",
+                (now_text(), draft_id),
+            )
+            return cur.rowcount == 1
+
+    def approve_draft(self, draft_id: int, *, scheduled_at: str, reviewer: str, image_ref: str = "") -> dict[str, Any]:
+        """Người duyệt chuyển bản nháp thành bài Đã duyệt. Làm trọn trong một giao dịch."""
+        reviewer = reviewer.strip()
+        if not reviewer:
+            raise ValueError("Cần ghi tên người duyệt.")
+        if not scheduled_at.strip():
+            raise ValueError("Cần chọn ngày giờ đăng.")
+        sched, now = normalize_schedule(scheduled_at), now_text()
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE content_drafts SET status = 'Sẵn sàng', reviewer = ?, updated_at = ?
+                WHERE id = ? AND status = 'Chờ duyệt' AND TRIM(generated_caption) != ''
+                """,
+                (reviewer, now, draft_id),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("Chỉ duyệt được bản nháp đang Chờ duyệt và có caption.")
+            d = conn.execute("SELECT * FROM content_drafts WHERE id = ?", (draft_id,)).fetchone()
+            content = "\n\n".join(
+                x for x in (d["generated_caption"], d["generated_cta"], d["generated_hashtags"]) if x.strip()
+            )
+            cur = conn.execute(
+                """
+                INSERT INTO posts (scheduled_at, content, image_ref, status, title, draft_id, approved_by, created_at, updated_at)
+                VALUES (?, ?, ?, 'Đã duyệt', ?, ?, ?, ?, ?)
+                """,
+                (sched, content, image_ref.strip(), d["brief_title"], draft_id, reviewer, now, now),
+            )
+            return dict(conn.execute("SELECT * FROM posts WHERE id = ?", (cur.lastrowid,)).fetchone())

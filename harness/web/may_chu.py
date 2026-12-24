@@ -13,7 +13,7 @@ from typing import Any
 
 from harness.config import BASE_DIR
 from harness.runtime import AppRuntime
-from harness.web import api_bai_dang
+from harness.web import api_bai_dang, api_ban_nhap, api_quy_trinh
 from harness.web.khung import LoiApi, PhanHoi, YeuCau, khong_tim_thay
 
 STATIC_DIR = BASE_DIR / "static"
@@ -21,8 +21,10 @@ MAX_BODY = 12 * 1024 * 1024
 TRANG = {
     "/": "index.html",
     "/index.html": "index.html",
+    "/quy-trinh": "quy-trinh.html",
+    "/ban-nhap": "ban-nhap.html",
 }
-DUONG = [*api_bai_dang.DUONG]
+DUONG = [*api_bai_dang.DUONG, *api_ban_nhap.DUONG, *api_quy_trinh.DUONG]
 
 
 def _doc_file(root: Path, relative: str) -> PhanHoi:

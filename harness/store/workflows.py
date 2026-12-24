@@ -6,6 +6,8 @@ import json
 from datetime import datetime
 from typing import Any
 
+from harness.config import now_text
+
 
 class WorkflowsMixin:
     def create_workflow(
@@ -94,3 +96,47 @@ class WorkflowsMixin:
                 dict(r)
                 for r in conn.execute("SELECT * FROM step_logs WHERE run_id = ? ORDER BY id ASC", (run_id,)).fetchall()
             ]
+
+    def get_workflow(self, workflow_id: int) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM workflows WHERE id = ?", (workflow_id,)).fetchone()
+            return dict(row) if row else None
+
+    def save_graph(self, workflow_id: int, graph: dict[str, Any]) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE workflows SET graph_json = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(graph, ensure_ascii=False), now_text(), workflow_id),
+            )
+        return self.get_workflow(workflow_id)
+
+    def finish_run(self, run_id: int, status: str, summary: dict[str, Any]) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE workflow_runs SET status = ?, finished_at = ?, summary_json = ? WHERE id = ?",
+                (status, now_text(), json.dumps(summary, ensure_ascii=False), run_id),
+            )
+
+    def get_run(self, run_id: int) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM workflow_runs WHERE id = ?", (run_id,)).fetchone()
+            return dict(row) if row else None
+
+    def list_runs(self, workflow_id: int, limit: int = 20) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM workflow_runs WHERE workflow_id = ? ORDER BY id DESC LIMIT ?", (workflow_id, limit)
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def recover_interrupted(self) -> None:
+        """Gọi một lần khi mở ứng dụng: dọn lượt chạy và bản nháp bị ngắt giữa chừng."""
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE workflow_runs SET status = 'failed', finished_at = ?, summary_json = ? WHERE status = 'running'",
+                (now_text(), json.dumps({"loi": "Ứng dụng bị tắt giữa chừng"}, ensure_ascii=False)),
+            )
+            conn.execute(
+                "UPDATE content_drafts SET status = 'Ý tưởng', review_note = ? WHERE status = 'AI đang viết'",
+                ("[Lỗi AI] Ứng dụng bị tắt khi đang viết",),
+            )

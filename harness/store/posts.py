@@ -56,6 +56,11 @@ class PostsMixin:
             row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
             return dict(row) if row else None
 
+    def get_post_by_notion_id(self, page_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM posts WHERE notion_page_id = ?", (page_id,)).fetchone()
+            return dict(row) if row else None
+
     def create_post(
         self,
         scheduled_at: str,
@@ -68,6 +73,8 @@ class PostsMixin:
         draft_id: int | None = None,
         approved_by: str = "",
         idempotency_key: str = "",
+        notion_page_id: str = "",
+        notion_synced_at: str = "",
     ) -> dict[str, Any]:
         if status not in VALID_STATUSES:
             raise ValueError(f"Trạng thái không hợp lệ. Chỉ nhận: {', '.join(VALID_STATUSES)}")
@@ -79,9 +86,9 @@ class PostsMixin:
                 INSERT INTO posts (
                     scheduled_at, content, image_ref, status, post_url, error_note,
                     title, channel, draft_id, approved_by, idempotency_key,
-                    created_at, updated_at
+                    notion_page_id, notion_synced_at, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sched,
@@ -93,6 +100,8 @@ class PostsMixin:
                     draft_id,
                     (approved_by or "").strip(),
                     (idempotency_key or "").strip(),
+                    notion_page_id,
+                    notion_synced_at,
                     now,
                     now,
                 ),

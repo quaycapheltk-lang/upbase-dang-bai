@@ -9,9 +9,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from harness.ai_viet import tao_nguoi_viet
+from harness.ai_viet.khung import ghep_loi_nhac
 from harness.config import ALLOWED_IMAGE_EXTS, BASE_DIR, now_text
 from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai
+from harness.notion.dong_bo import DongBoNotion
+from harness.quy_trinh import TEN_MAC_DINH, BoChay, HenGio, graph_mac_dinh
 from harness.store import PostStore
+from harness.store.drafts import LOI_AI
 
 
 def _env(value: str | None, name: str, default: str = "") -> str:
@@ -50,6 +55,49 @@ class AppRuntime:
         self.dang_bai = DichVuDangBai(
             self.store,
             CauHinhMeta(self.page_id, self.access_token, self.graph_version, self.uploads_dir),
+        )
+        self.notion = DongBoNotion.tu_moi_truong(self.store)
+        self.bo_chay = BoChay(self)
+        self.hen_gio = HenGio(self, self.auto_scan_seconds)
+
+    def khoi_dong(self) -> None:
+        """Gọi sau khi đã chiếm được cổng mạng, để không đụng bản đang chạy khác."""
+        self.store.recover_interrupted()
+        self.dam_bao_co_quy_trinh()
+        self.hen_gio.bat_dau()
+
+    def dam_bao_co_quy_trinh(self) -> None:
+        if not self.store.list_workflows():
+            self.store.create_workflow(TEN_MAC_DINH, graph=graph_mac_dinh())
+
+    def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh") -> dict[str, Any]:
+        """AI viết một đề bài. Kết quả luôn là Chờ duyệt, không bao giờ tự duyệt."""
+        if not self.store.claim_draft(draft_id):
+            raise ValueError("Đề bài không còn ở trạng thái Ý tưởng.")
+        try:
+            draft = self.store.get_draft(draft_id)
+            mau = next(
+                (t for t in self.store.list_prompt_templates() if t["id"] == draft["prompt_template_id"]), {}
+            )
+            ten, nguoi_viet = tao_nguoi_viet(provider)
+            bai = nguoi_viet.viet(
+                ghep_loi_nhac(
+                    draft["brief_title"], draft["brief_input"], mau.get("system_prompt", ""), mau.get("user_template", "")
+                )
+            )
+        except Exception as exc:
+            self.store.update_draft(draft_id, {"status": "Ý tưởng", "review_note": f"{LOI_AI}{exc}"})
+            raise
+        return self.store.update_draft(
+            draft_id,
+            {
+                "generated_caption": bai.caption,
+                "generated_hashtags": bai.hashtags,
+                "generated_cta": bai.cta,
+                "writer_provider": ten,
+                "review_note": "",
+                "status": "Chờ duyệt",
+            },
         )
 
     def save_uploaded_image(self, filename: str, raw_bytes: bytes) -> str:
