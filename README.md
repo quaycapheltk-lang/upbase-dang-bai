@@ -9,7 +9,7 @@
 Cần có Python 3.11 trở lên (và Git). Không phải cài thêm thư viện nào.
 
 ```bash
-git clone <link-repo-của-nhóm> upbase-harness
+git clone https://github.com/quaycapheltk-lang/upbase-dang-bai.git upbase-harness
 cd upbase-harness
 python3 app.py
 ```
