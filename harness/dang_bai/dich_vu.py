@@ -1,0 +1,121 @@
+"""Đăng một bài, có chốt an toàn.
+
+Mọi đường đăng (nút quét, quy trình, hẹn giờ) đều đi qua `dang_mot_bai`, nên các
+chốt dưới đây luôn có hiệu lực dù người dùng xếp các bước theo thứ tự nào:
+
+- đọc lại bài từ DB ngay trước khi đăng: phải Đã duyệt, đến giờ, chưa có link;
+- khi đăng thật, "giữ chỗ" bài bằng `idempotency_key` trước khi gọi Meta. Ứng dụng
+  tắt đột ngột giữa chừng thì lần sau cũng không tự đăng lại bài đó.
+"""
+
+from __future__ import annotations
+
+import threading
+import urllib.parse
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from harness.store import PostStore
+from meta_client import PublishResult, publish_to_facebook_page
+
+VIDEO_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}
+
+
+def la_video(image_ref: str) -> bool:
+    return Path(urllib.parse.urlparse(image_ref or "").path).suffix.lower() in VIDEO_EXTS
+
+
+def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) -> str:
+    """Trả về lý do không được đăng, hoặc chuỗi rỗng khi đủ điều kiện."""
+    if post is None:
+        return "Bài không còn trong danh sách"
+    if post["status"] != "Đã duyệt":
+        return f"Trạng thái là {post['status']}, chưa phải Đã duyệt"
+    if (post["post_url"] or "").strip():
+        return "Bài đã có link, không đăng lại"
+    if post["scheduled_at"] > (now or datetime.now().strftime("%Y-%m-%d %H:%M")):
+        return f"Chưa đến giờ đăng ({post['scheduled_at']})"
+    if (post["idempotency_key"] or "").strip():
+        return (
+            "Lần đăng trước bị ngắt giữa chừng. Hãy kiểm tra Fanpage; nếu chưa có bài "
+            "thì bấm Về Nháp rồi Duyệt lại"
+        )
+    return ""
+
+
+@dataclass
+class CauHinhMeta:
+    page_id: str = ""
+    access_token: str = ""
+    graph_version: str = "v25.0"
+    uploads_dir: Path | None = None
+
+
+class DichVuDangBai:
+    def __init__(
+        self,
+        store: PostStore,
+        cau_hinh: CauHinhMeta,
+        publisher: Callable[..., PublishResult] = publish_to_facebook_page,
+    ) -> None:
+        self.store = store
+        self.cau_hinh = cau_hinh
+        self.publisher = publisher
+        self._lock = threading.Lock()
+
+    def dang_mot_bai(self, post_id: int, *, dry_run: bool) -> dict[str, Any]:
+        with self._lock:
+            post = self.store.get_post(post_id)
+            ly_do = ly_do_chua_duoc_dang(post)
+            if ly_do:
+                return self._ket_qua(post_id, dry_run, skipped=True, error=ly_do)
+            assert post is not None
+
+            if la_video(post["image_ref"]):
+                return self._ket_qua(post_id, dry_run, error="Chưa hỗ trợ đăng video, mới đăng được chữ và ảnh.")
+
+            if not dry_run and not self.store.claim_post(post_id, uuid.uuid4().hex):
+                return self._ket_qua(post_id, dry_run, skipped=True, error="Bài đang được xử lý ở lượt khác")
+
+            res = self.publisher(
+                post_id=post_id,
+                content=post["content"],
+                image_ref=post["image_ref"],
+                dry_run=dry_run,
+                page_id=self.cau_hinh.page_id,
+                access_token=self.cau_hinh.access_token,
+                graph_version=self.cau_hinh.graph_version,
+                uploads_dir=self.cau_hinh.uploads_dir,
+            )
+            ket_qua = self._ket_qua(post_id, dry_run, ok=res.ok, post_url=res.post_url, error=res.error)
+            if not dry_run:
+                # Đăng thật: ghi ngay, không chờ bước "Ghi kết quả" (bước đó có thể bị tắt).
+                self.ghi_ket_qua(ket_qua)
+            return ket_qua
+
+    def ghi_ket_qua(self, ket_qua: dict[str, Any]) -> dict[str, Any] | None:
+        if ket_qua["skipped"]:
+            return self.store.get_post(ket_qua["id"])
+        if ket_qua["ok"]:
+            note = "[Chạy thử] Không đăng thật lên Facebook" if ket_qua["dry_run"] else ""
+            updates = {"status": "Đã đăng", "post_url": ket_qua["post_url"], "error_note": note}
+        else:
+            updates = {"status": "Lỗi", "error_note": ket_qua["error"]}
+        return self.store.update_post(ket_qua["id"], updates)
+
+    @staticmethod
+    def _ket_qua(
+        post_id: int, dry_run: bool, *, ok: bool = False, skipped: bool = False, post_url: str = "", error: str = ""
+    ) -> dict[str, Any]:
+        return {
+            "id": post_id,
+            "ok": ok,
+            "skipped": skipped,
+            "post_url": post_url,
+            "error": error,
+            "dry_run": dry_run,
+        }

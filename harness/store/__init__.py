@@ -1,0 +1,11 @@
+"""Kho dữ liệu SQLite. Mỗi nhóm bảng nằm ở một file riêng."""
+
+from harness.store.base import BaseStore
+from harness.store.drafts import DraftsMixin
+from harness.store.posts import PostsMixin
+from harness.store.thu_vien import ThuVienMixin
+from harness.store.workflows import WorkflowsMixin
+
+
+class PostStore(PostsMixin, ThuVienMixin, DraftsMixin, WorkflowsMixin, BaseStore):
+    pass
