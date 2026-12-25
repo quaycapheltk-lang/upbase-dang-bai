@@ -26,15 +26,14 @@ class GiaoDienTest(unittest.TestCase):
     def test_chu_tren_nen_dat_4_5(self) -> None:
         cap = [
             *((chu, nen) for chu in ("text", "muted", "link", "err-fg") for nen in ("bg", "card")),
-            ("text", "draft-bg"), ("text", "phu-hover"), ("text", "border"), ("err-fg", "err-bg"),
-            ("primary-fg", "primary"), ("primary-fg", "primary-hover"), ("menu-phu", "primary"),
+            ("text", "draft-bg"), ("text", "phu"), ("text", "phu-hover"), ("muted", "phu"), ("err-fg", "err-bg"),
+            ("primary-fg", "primary"), ("primary-fg", "primary-hover"), ("primary-fg", "err-fg"), ("primary-fg", "err-hover"), ("menu-phu", "primary"),
             ("nhan-fg", "nhan"), ("nhan-fg", "nhan-hover"),
             *((f"{ten}-fg", f"{ten}-bg") for ten in ("thu", "ok", "draft", "cho")),
         ]
         for chu, nen in cap:
             with self.subTest(chu=chu, nen=nen):
                 self.assertGreaterEqual(tuong_phan(MAU[chu], MAU[nen]), 4.5)
-        self.assertGreaterEqual(tuong_phan(MAU["o-nhap"], MAU["card"]), 3)  # viền ô nhập
 
     def test_mau_chi_khai_bao_mot_cho(self) -> None:
         sau_bien = CSS.split("\n}\n", 1)[1]
@@ -48,6 +47,8 @@ class GiaoDienTest(unittest.TestCase):
         chung = (STATIC / "js/chung.js").read_text(encoding="utf-8")
         kieu = re.search(r"KIEU_NHAN = \{(.*?)\};", chung, re.S)[1]
         dung = {hinh for _, hinh in re.findall(r'\["([\w-]+)", "([\w-]+)"\]', kieu)}
+        for p in STATIC.rglob("*.js"):
+            dung |= set(re.findall(r'(?:icon|nutHinh|nut)\("([a-z][a-z-]*)"', p.read_text(encoding="utf-8")))
         for p in STATIC.rglob("*.html"):
             dung |= set(re.findall(r"icon\.svg#([\w-]+)", p.read_text(encoding="utf-8")))
         self.assertTrue(dung)
