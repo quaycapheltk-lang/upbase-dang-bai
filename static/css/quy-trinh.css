@@ -21,3 +21,7 @@
 .tt-ok, .tt-success { background: var(--ok-bg); color: var(--ok-fg); }
 .tt-error, .tt-failed { background: var(--err-bg); color: var(--err-fg); }
 .tt-skipped, .tt-running { background: var(--draft-bg); color: var(--draft-fg); }
+.chon-quy-trinh { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.chon-quy-trinh .o-chon { flex: 1 1 260px; }
+.chon-quy-trinh form { flex-basis: 100%; }
+.chon-quy-trinh form input { flex: 1 1 220px; }

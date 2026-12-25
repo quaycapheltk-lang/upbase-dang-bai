@@ -44,7 +44,7 @@ class Ollama(TestCoRuntime):
                     pass
 
         may = ThreadingHTTPServer(("127.0.0.1", 0), May)
-        threading.Thread(target=may.serve_forever, daemon=True).start()
+        threading.Thread(target=may.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(may.server_close)
         self.addCleanup(may.shutdown)
         self.url = f"http://127.0.0.1:{may.server_port}"

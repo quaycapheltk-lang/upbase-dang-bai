@@ -26,6 +26,25 @@
     </nav>
     <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
 
+    <section class="card chon-quy-trinh">
+      <div class="o-chon">
+        <label for="chonQuyTrinh">Quy trình</label>
+        <select id="chonQuyTrinh"></select>
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" id="nutDoiTen">Đổi tên</button>
+        <button class="btn-secondary" id="nutTaoMoi">Tạo quy trình mới</button>
+      </div>
+      <form id="formTen" hidden>
+        <label for="tenQuyTrinh" id="nhanTen">Tên quy trình</label>
+        <div class="actions">
+          <input type="text" id="tenQuyTrinh" required maxlength="120" />
+          <button class="btn-primary" id="nutLuuTen">Lưu</button>
+          <button type="button" class="btn-secondary" id="nutHuyTen">Huỷ</button>
+        </div>
+      </form>
+    </section>
+
     <div class="hai-cot">
       <section class="card">
         <h2>Các bước</h2>

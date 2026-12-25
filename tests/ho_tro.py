@@ -64,7 +64,7 @@ class TestCoMayChu(TestCoRuntime):
         super().setUp()
         self.server = create_server("127.0.0.1", 0, self.rt)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 

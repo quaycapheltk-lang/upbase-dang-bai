@@ -110,6 +110,11 @@ class WorkflowsMixin:
             )
         return self.get_workflow(workflow_id)
 
+    def rename_workflow(self, workflow_id: int, name: str) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            conn.execute("UPDATE workflows SET name = ?, updated_at = ? WHERE id = ?", (name, now_text(), workflow_id))
+        return self.get_workflow(workflow_id)
+
     def finish_run(self, run_id: int, status: str, summary: dict[str, Any]) -> None:
         with self._lock, self._connect() as conn:
             conn.execute(

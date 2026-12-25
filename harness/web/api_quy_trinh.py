@@ -1,8 +1,9 @@
-"""API quy trình: loại bước, lưu thứ tự, chạy thử, nhật ký."""
+"""API quy trình: tạo, đổi tên, loại bước, lưu thứ tự, chạy thử, nhật ký."""
 
 from __future__ import annotations
 
 import json
+import unicodedata
 from http import HTTPStatus
 from typing import Any
 
@@ -26,6 +27,30 @@ def loai_buoc(req: YeuCau) -> PhanHoi:
 def danh_sach(req: YeuCau) -> PhanHoi:
     req.runtime.dam_bao_co_quy_trinh()
     return PhanHoi({"workflows": [_quy_trinh(w) for w in req.runtime.store.list_workflows()]})
+
+
+def _ten(req: YeuCau, tru_id: int | None = None) -> str:
+    """Tên quy trình đã kiểm tra. Không cho trùng, để ô chọn không bị nhầm."""
+    ten = unicodedata.normalize("NFC", " ".join(str(req.json().get("name") or "").split()))
+    if not ten:
+        raise ValueError("Cần đặt tên quy trình.")
+    if len(ten) > 120:
+        raise ValueError("Tên quy trình dài quá 120 ký tự.")
+    if any(w["id"] != tru_id and w["name"].casefold() == ten.casefold() for w in req.runtime.store.list_workflows()):
+        raise ValueError(f"Đã có quy trình tên “{ten}”, hãy đặt tên khác.")
+    return ten
+
+
+def tao(req: YeuCau) -> PhanHoi:
+    """Quy trình mới lấy các bước mặc định, bước Hẹn giờ tắt nên không tự chạy."""
+    row = req.runtime.store.create_workflow(_ten(req), graph=graph_mac_dinh())
+    return PhanHoi({"workflow": _quy_trinh(row)}, HTTPStatus.CREATED)
+
+
+def doi_ten(req: YeuCau) -> PhanHoi:
+    if req.runtime.store.get_workflow(req.id) is None:
+        raise khong_tim_thay("quy trình")
+    return PhanHoi({"workflow": _quy_trinh(req.runtime.store.rename_workflow(req.id, _ten(req, req.id)))})
 
 
 def _luu(req: YeuCau, graph: dict[str, Any]) -> PhanHoi:
@@ -77,6 +102,8 @@ def mot_luot(req: YeuCau) -> PhanHoi:
 DUONG: list[Duong] = [
     ("GET", r"/api/loai-buoc", loai_buoc),
     ("GET", r"/api/workflows", danh_sach),
+    ("POST", r"/api/workflows", tao),
+    ("PATCH", r"/api/workflows/(\d+)", doi_ten),
     ("PUT", r"/api/workflows/(\d+)", luu),
     ("POST", r"/api/workflows/(\d+)/mac-dinh", mac_dinh),
     ("POST", r"/api/workflows/(\d+)/run", chay),

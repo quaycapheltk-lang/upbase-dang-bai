@@ -7,7 +7,9 @@ const TEN_TRANG_THAI = {
 };
 
 let loaiBuoc = {};
-let quyTrinh = null;
+let cacQuyTrinh = [];
+let quyTrinh = null; // quy trình đang mở, là một phần tử của cacQuyTrinh
+let dangTaoMoi = false; // ô tên đang mở để tạo mới hay đổi tên
 let dangMo = null; // mã bước đang mở phần sửa
 let dangKeo = null; // mã bước đang kéo
 let hangLuu = Promise.resolve(true);
@@ -16,11 +18,12 @@ const cacBuoc = () => quyTrinh.graph.nodes;
 
 // Lưu lần lượt, để thay đổi sau không bị thay đổi trước ghi đè.
 function luu() {
+  const { id } = quyTrinh; // giữ lại mã, vì người dùng có thể chuyển quy trình trước khi tới lượt lưu
   const nodes = structuredClone(cacBuoc());
   $("trangThaiLuu").textContent = "Đang lưu...";
   hangLuu = hangLuu.then(async () => {
     try {
-      await api("PUT", `/api/workflows/${quyTrinh.id}`, { graph: { nodes } });
+      await api("PUT", `/api/workflows/${id}`, { graph: { nodes } });
       $("trangThaiLuu").textContent = "Đã lưu";
       return true;
     } catch (err) {
@@ -152,7 +155,7 @@ function veNhatKy({ run, logs }) {
     run.tom_tat.loi ? `. ${run.tom_tat.loi}` : "");
   $("nhatKy").replaceChildren(...logs.map((x) => el("li", {},
     el("div", { className: "dong-dau" }, el("span", {}, x.output.ten), nhan(x.status)),
-    el("div", {}, x.output.thong_bao),
+    el("div", { style: "white-space: pre-wrap" }, x.output.thong_bao),
     x.error_message ? el("div", { className: "err-text", style: "white-space: pre-wrap" }, x.error_message) : "",
     x.output.du_lieu.tom_tat ? el("pre", {}, x.output.du_lieu.tom_tat) : "",
     el("details", {},
@@ -161,7 +164,10 @@ function veNhatKy({ run, logs }) {
 }
 
 async function taiCacLuot(chon) {
-  const { runs } = await api("GET", `/api/workflows/${quyTrinh.id}/runs`);
+  const { id } = quyTrinh;
+  const { runs } = await api("GET", `/api/workflows/${id}/runs`);
+  const data = runs.length ? await api("GET", `/api/runs/${chon || runs[0].id}`) : null;
+  if (quyTrinh.id !== id) return; // đã chuyển sang quy trình khác
   $("chonLuot").replaceChildren(...runs.map((r) => el("option", { value: r.id, selected: r.id === chon },
     `#${r.id}, ${r.started_at}, ${r.trigger_type === "schedule" ? "tự chạy" : "bấm tay"}, ${TEN_TRANG_THAI[r.status]}`)));
   if (!runs.length) {
@@ -169,17 +175,47 @@ async function taiCacLuot(chon) {
     $("nhatKy").replaceChildren();
     return;
   }
-  veNhatKy(await api("GET", `/api/runs/${chon || runs[0].id}`));
+  veNhatKy(data);
+}
+
+function veOChon() {
+  $("chonQuyTrinh").replaceChildren(...cacQuyTrinh.map((w) =>
+    el("option", { value: w.id, selected: w.id === quyTrinh.id }, w.name)));
+}
+
+// Mã quy trình nằm trên địa chỉ trang, nên tải lại vẫn ở đúng quy trình đang xem.
+async function mo(id) {
+  quyTrinh = cacQuyTrinh.find((w) => w.id === id) || cacQuyTrinh[0];
+  history.replaceState(null, "", `?id=${quyTrinh.id}`);
+  dangMo = null;
+  $("formTen").hidden = true;
+  veOChon();
+  veCacBuoc();
+  await taiCacLuot();
+}
+
+// Lưu nốt thay đổi đang dở. Trả về false nếu vẫn không lưu được.
+const luuXong = async () => (await hangLuu) || (await luu());
+
+function moOTen(taoMoi) {
+  dangTaoMoi = taoMoi;
+  $("nhanTen").textContent = taoMoi ? "Tên quy trình mới" : "Tên mới";
+  $("nutLuuTen").textContent = taoMoi ? "Tạo" : "Lưu tên";
+  $("tenQuyTrinh").value = taoMoi ? "" : quyTrinh.name;
+  $("formTen").hidden = false;
+  $("tenQuyTrinh").focus();
 }
 
 async function chayThu() {
   $("nutChay").disabled = true;
   try {
-    if (!(await hangLuu) && !(await luu())) return; // lần lưu trước hỏng thì lưu lại; vẫn hỏng thì không chạy bản cũ
-    const { run_id: ma } = await api("POST", `/api/workflows/${quyTrinh.id}/run`, { dry_run: true });
+    if (!(await luuXong())) return; // không chạy bản cũ khi thay đổi chưa lưu được
+    const { id } = quyTrinh;
+    const { run_id: ma } = await api("POST", `/api/workflows/${id}/run`, { dry_run: true });
     await taiCacLuot(ma);
     for (;;) {
       const data = await api("GET", `/api/runs/${ma}`);
+      if (quyTrinh.id !== id) return; // người dùng đã chuyển sang quy trình khác
       veNhatKy(data);
       if (data.run.status !== "running") break;
       await new Promise((r) => setTimeout(r, 500));
@@ -190,6 +226,30 @@ async function chayThu() {
   }
 }
 
+$("chonQuyTrinh").addEventListener("change", an(async (e) => {
+  const id = Number(e.target.value);
+  if (!(await luuXong())) { veOChon(); return; }
+  await mo(id);
+}));
+$("nutTaoMoi").addEventListener("click", () => moOTen(true));
+$("nutDoiTen").addEventListener("click", () => moOTen(false));
+$("nutHuyTen").addEventListener("click", () => { $("formTen").hidden = true; });
+$("formTen").addEventListener("submit", an(async (e) => {
+  e.preventDefault();
+  const name = $("tenQuyTrinh").value;
+  if (!(await luuXong())) return;
+  if (dangTaoMoi) {
+    const { workflow } = await api("POST", "/api/workflows", { name });
+    cacQuyTrinh.push(workflow);
+    await mo(workflow.id);
+    thongBao(`Đã tạo “${workflow.name}”. Bước Hẹn giờ đang tắt nên quy trình chưa tự chạy.`);
+  } else {
+    quyTrinh.name = (await api("PATCH", `/api/workflows/${quyTrinh.id}`, { name })).workflow.name;
+    veOChon();
+    $("formTen").hidden = true;
+    thongBao("Đã đổi tên.");
+  }
+}));
 $("nutChay").addEventListener("click", an(chayThu));
 $("chonLuot").addEventListener("change", an(async (e) => veNhatKy(await api("GET", `/api/runs/${e.target.value}`))));
 $("loaiMoi").addEventListener("change", (e) => { $("moTaLoai").textContent = loaiBuoc[e.target.value].mo_ta; });
@@ -207,7 +267,7 @@ $("nutThem").addEventListener("click", () => {
 $("nutMacDinh").addEventListener("click", an(async () => {
   if (!confirm("Bỏ mọi thay đổi và đưa quy trình về mặc định?")) return;
   await hangLuu;
-  quyTrinh = (await api("POST", `/api/workflows/${quyTrinh.id}/mac-dinh`)).workflow;
+  quyTrinh.graph = (await api("POST", `/api/workflows/${quyTrinh.id}/mac-dinh`)).workflow.graph;
   hangLuu = Promise.resolve(true);
   $("trangThaiLuu").textContent = "Đã lưu";
   veCacBuoc();
@@ -217,9 +277,8 @@ an(async () => {
   hienCheDo().catch((err) => thongBao(err.message));
   const [loai, wf] = await Promise.all([api("GET", "/api/loai-buoc"), api("GET", "/api/workflows")]);
   loaiBuoc = Object.fromEntries(loai.loai_buoc.map((l) => [l.loai, l]));
-  [quyTrinh] = wf.workflows;
+  cacQuyTrinh = wf.workflows;
   $("loaiMoi").replaceChildren(...loai.loai_buoc.map((l) => el("option", { value: l.loai }, l.ten)));
   $("moTaLoai").textContent = loai.loai_buoc[0].mo_ta;
-  veCacBuoc();
-  await taiCacLuot();
+  await mo(Number(new URLSearchParams(location.search).get("id")));
 })();

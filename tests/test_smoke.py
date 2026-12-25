@@ -31,7 +31,7 @@ class SmokeTestUpbaseDangBai(unittest.TestCase):
         self.server = create_server("127.0.0.1", 0, self.runtime)
         self.port = self.server.server_address[1]
         self.base_url = f"http://127.0.0.1:{self.port}"
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True)
         self.thread.start()
 
     def tearDown(self) -> None:
