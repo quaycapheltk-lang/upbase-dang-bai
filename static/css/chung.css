@@ -51,6 +51,7 @@ input[type="text"], input[type="datetime-local"], input[type="file"], select, te
 textarea { min-height: 92px; resize: vertical; }
 .full { grid-column: 1 / -1; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+[hidden] { display: none !important; }
 button, .btn-link {
   border: 0; border-radius: 8px; padding: 9px 14px; font: inherit; font-size: 13px;
   font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;

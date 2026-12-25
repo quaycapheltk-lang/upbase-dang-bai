@@ -4,6 +4,10 @@
 
 > **An toàn mặc định:** ứng dụng luôn ở chế độ **chạy thử** (`DRY_RUN=true`). Bài "đăng" chỉ là giả lập, không chạm vào Fanpage thật.
 
+**Không biết code?** Đọc [Hướng dẫn sử dụng có ảnh chụp](docs/huong-dan-su-dung.md).
+
+![Trang Bài đăng](docs/anh/bai-dang.png)
+
 ## Mở ứng dụng trong 3 lệnh
 
 Cần có Python 3.11 trở lên (và Git). Không phải cài thêm thư viện nào.
@@ -14,7 +18,7 @@ cd upbase-harness
 python3 app.py
 ```
 
-Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `Ctrl + C`. Trên Windows, nếu không có lệnh `python3` thì gõ `python app.py`.
+Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `Ctrl + C`. Mac, Linux có thể dùng `./chay-app.sh` thay cho lệnh cuối. Trên Windows, nếu không có lệnh `python3` thì gõ `python app.py`.
 
 Lần mở đầu tiên có sẵn 3 bài mẫu để thử.
 
@@ -23,8 +27,8 @@ Lần mở đầu tiên có sẵn 3 bài mẫu để thử.
 | Trang | Dùng để |
 | --- | --- |
 | **Bài đăng** `/` | Thêm bài, duyệt bài, xem link hoặc lỗi, xuất file CSV |
-| **Bản nháp AI** `/ban-nhap` | Nhập đề bài, xem bản AI viết, sửa rồi duyệt thành bài đăng |
-| **Quy trình** `/quy-trinh` | Kéo thả, thêm, sửa, xoá, bật tắt các bước; chạy thử và xem nhật ký |
+| **Bản nháp AI** `/ban-nhap` | Nhập đề bài, quản lý mẫu lời nhắc, xem bản AI viết, sửa rồi duyệt thành bài đăng |
+| **Quy trình** `/quy-trinh` | Kéo thả, thêm, sửa, xoá, bật tắt các bước; tạo nhiều quy trình; chạy thử và xem nhật ký |
 
 ### Thử nhanh một lượt
 
@@ -82,7 +86,7 @@ harness/
   web/              máy chủ và API
 static/             giao diện (HTML, CSS, JS)
 tests/              kiểm thử tự động
-docs/               thiết kế và bảng chia việc
+docs/               hướng dẫn sử dụng, thiết kế và bảng chia việc
 ```
 
 `docs/buoc-0-thiet-ke-he-thong.md` là bản thiết kế ban đầu. Khi khác với README này thì theo README, ví dụ giao diện hiện là danh sách kéo thả chứ không nối dây.

@@ -1,5 +1,9 @@
 # Bảng chia việc
 
+> **Tình trạng:** cả 8 mục đã làm xong phần code và tài liệu trong nhánh `hoan-thien-8-muc`. Phần mô tả bên dưới giữ nguyên như lúc giao việc.
+>
+> **Việc còn lại:** thử với Meta, Notion, Ollama và `pi-od` thật (cần anh Kiệt duyệt), tải video lớn theo từng phần (hiện gửi một lần, tối đa 100 MB), nhờ một người mới làm theo hướng dẫn.
+
 Mỗi mục là một việc độc lập, có thể thành một GitHub issue và một PR. Độ khó: **Dễ** (mới học code), **Vừa** (đã viết Python hoặc JS cơ bản), **Khó** (cần đọc tài liệu API).
 
 | Việc | Cụm | Độ khó | Chờ việc khác |
@@ -24,10 +28,10 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** `meta_client.py`, `harness/dang_bai/dich_vu.py`, file mới `tests/test_dang_video.py`.
 
 **Điều kiện xong:**
-- [ ] Bài video chạy thử ra link giả, không còn báo chưa hỗ trợ.
-- [ ] Kiểm thử với Meta giả cho thấy video gọi đúng địa chỉ API, còn ảnh và chữ vẫn như cũ.
-- [ ] Sai định dạng hoặc quá dung lượng thì báo lỗi tiếng Việt dễ hiểu.
-- [ ] PR có link tới trang tài liệu Meta đã dùng.
+- [x] Bài video chạy thử ra link giả, không còn báo chưa hỗ trợ.
+- [x] Kiểm thử với Meta giả cho thấy video gọi đúng địa chỉ API, còn ảnh và chữ vẫn như cũ.
+- [x] Sai định dạng hoặc quá dung lượng thì báo lỗi tiếng Việt dễ hiểu.
+- [x] Có link tới trang tài liệu Meta đã dùng: [Page videos](https://developers.facebook.com/docs/graph-api/reference/page/videos/), [Video API](https://developers.facebook.com/docs/video-api/guides/publishing/).
 
 ## 2. Chuyển bài chạy thử về chờ đăng
 
@@ -36,9 +40,9 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** `static/index.html`, `harness/web/api_bai_dang.py`, `harness/store/posts.py`, file mới `tests/test_dua_ve_nhap.py`.
 
 **Điều kiện xong:**
-- [ ] Bài chạy thử về Nháp, duyệt lại thì chạy thử được lần nữa.
-- [ ] Máy chủ từ chối nếu bài có link thật, kể cả khi gọi thẳng API.
-- [ ] Có kiểm thử cho cả hai trường hợp.
+- [x] Bài chạy thử về Nháp, duyệt lại thì chạy thử được lần nữa.
+- [x] Máy chủ từ chối nếu bài có link thật, kể cả khi gọi thẳng API.
+- [x] Có kiểm thử cho cả hai trường hợp.
 
 ## 3. Đồng bộ bản nháp với Notion
 
@@ -47,10 +51,10 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** file mới `harness/notion/ban_nhap.py`, file mới `harness/buoc/dong_bo_ban_nhap.py`, `harness/store/drafts.py`, file mới `tests/test_notion_ban_nhap.py`. Bảng bản nháp thiếu cột cần dùng thì báo nhóm trước khi sửa `db_migrations.py`.
 
 **Điều kiện xong:**
-- [ ] Không có token thì bước báo Bỏ qua, không làm hỏng quy trình.
-- [ ] Chạy hai lần không tạo đề bài trùng.
-- [ ] Bản người dùng đã sửa hoặc đã duyệt không bị ghi đè.
-- [ ] Kiểm thử bằng Notion giả, theo mẫu trong `tests/test_notion.py`.
+- [x] Không có token thì bước báo Bỏ qua, không làm hỏng quy trình.
+- [x] Chạy hai lần không tạo đề bài trùng.
+- [x] Bản người dùng đã sửa hoặc đã duyệt không bị ghi đè.
+- [x] Kiểm thử bằng Notion giả, theo mẫu trong `tests/test_notion.py`.
 
 ## 4. Trang quản lý mẫu lời nhắc
 
@@ -59,9 +63,9 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** `harness/store/thu_vien.py`, `harness/web/api_ban_nhap.py`, `static/ban-nhap.html`, `static/js/ban-nhap.js`, file mới `tests/test_mau_loi_nhac.py`.
 
 **Điều kiện xong:**
-- [ ] Thêm, sửa, tắt được mẫu trên trang Bản nháp AI.
-- [ ] Tạo đề bài chọn được mẫu; không chọn thì dùng lời dặn mặc định.
-- [ ] Kiểm thử chứng minh lời dặn trong mẫu có mặt trong lời nhắc gửi AI.
+- [x] Thêm, sửa, tắt được mẫu trên trang Bản nháp AI.
+- [x] Tạo đề bài chọn được mẫu; không chọn thì dùng lời dặn mặc định.
+- [x] Kiểm thử chứng minh lời dặn trong mẫu có mặt trong lời nhắc gửi AI.
 
 ## 5. Thêm một AI viết bài khác
 
@@ -70,9 +74,9 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** một file mới trong `harness/ai_viet/`, `harness/ai_viet/__init__.py`, `.env.example`, một file kiểm thử mới.
 
 **Điều kiện xong:**
-- [ ] Tên AI mới hiện trong ô chọn của bước AI viết bản nháp.
-- [ ] Thiếu khoá, hết giờ chờ, trả lời sai mẫu đều báo lỗi tiếng Việt và không lộ khoá.
-- [ ] Kiểm thử dùng phản hồi giả.
+- [x] Tên AI mới hiện trong ô chọn của bước AI viết bản nháp.
+- [x] Thiếu khoá, hết giờ chờ, trả lời sai mẫu đều báo lỗi tiếng Việt và không lộ khoá.
+- [x] Kiểm thử dùng phản hồi giả.
 
 ## 6. Nhiều quy trình trên giao diện
 
@@ -81,9 +85,9 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** `static/quy-trinh.html`, `static/js/quy-trinh.js`, `static/css/quy-trinh.css`, `harness/web/api_quy_trinh.py`, `harness/store/workflows.py`, file mới `tests/test_nhieu_quy_trinh.py`.
 
 **Điều kiện xong:**
-- [ ] Tạo, đổi tên, chuyển qua lại giữa hai quy trình; tải lại trang vẫn còn.
-- [ ] Sửa quy trình này không làm đổi quy trình kia, nhật ký hiện đúng quy trình.
-- [ ] Quy trình mới tạo không tự chạy.
+- [x] Tạo, đổi tên, chuyển qua lại giữa hai quy trình; tải lại trang vẫn còn.
+- [x] Sửa quy trình này không làm đổi quy trình kia, nhật ký hiện đúng quy trình.
+- [x] Quy trình mới tạo không tự chạy.
 
 ## 7. Bước kiểm tra nội dung trước khi đăng
 
@@ -92,9 +96,9 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** file mới `harness/buoc/kiem_noi_dung.py`, file mới `tests/test_kiem_noi_dung.py`.
 
 **Điều kiện xong:**
-- [ ] Bước hiện trong ô Thêm bước, chỉnh được độ dài tối thiểu và danh sách từ cấm.
-- [ ] Bài đạt đi tiếp; bài không đạt bị chặn kèm số bài và lý do.
-- [ ] Có kiểm thử cho bài đạt và từng lý do chặn.
+- [x] Bước hiện trong ô Thêm bước, chỉnh được độ dài tối thiểu và danh sách từ cấm.
+- [x] Bài đạt đi tiếp; bài không đạt bị chặn kèm số bài và lý do.
+- [x] Có kiểm thử cho bài đạt và từng lý do chặn.
 
 ## 8. Hướng dẫn sử dụng có ảnh chụp
 
@@ -103,6 +107,6 @@ Mỗi mục là một việc độc lập, có thể thành một GitHub issue v
 **File được sửa:** file mới `docs/huong-dan-su-dung.md`, ảnh trong `docs/anh/`.
 
 **Điều kiện xong:**
-- [ ] Có ảnh cho cả ba trang và giải thích từng trạng thái bài.
-- [ ] Có mục "Gặp lỗi thì làm gì" với ít nhất 5 lỗi thường gặp.
-- [ ] Một người chưa dùng ứng dụng làm theo được mà không cần hỏi.
+- [x] Có ảnh cho cả ba trang và giải thích từng trạng thái bài.
+- [x] Có mục "Gặp lỗi thì làm gì" với ít nhất 5 lỗi thường gặp.
+- [ ] Một người chưa dùng ứng dụng làm theo được mà không cần hỏi. (Chưa nhờ người mới làm thử.)
