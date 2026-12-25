@@ -26,6 +26,9 @@ POSTS_EXTRA_COLUMNS: tuple[tuple[str, str], ...] = (
     ("notion_synced_at", "TEXT NOT NULL DEFAULT ''"),
 )
 
+# Lần gần nhất hai bên khớp nhau, để biết sau đó bên nào đã sửa.
+DRAFTS_EXTRA_COLUMNS: tuple[tuple[str, str], ...] = (("notion_snapshot", "TEXT NOT NULL DEFAULT ''"),)
+
 NEW_TABLES_SQL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -153,6 +156,11 @@ def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
         if col_name not in existing_post_cols:
             conn.execute(f"ALTER TABLE posts ADD COLUMN {col_name} {col_def}")
             added_post_cols.append(col_name)
+
+    draft_cols = {row[1] for row in conn.execute("PRAGMA table_info(content_drafts)").fetchall()}
+    for col_name, col_def in DRAFTS_EXTRA_COLUMNS:
+        if col_name not in draft_cols:
+            conn.execute(f"ALTER TABLE content_drafts ADD COLUMN {col_name} {col_def}")
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn.execute(

@@ -13,6 +13,7 @@ from harness.ai_viet import tao_nguoi_viet
 from harness.ai_viet.khung import ghep_loi_nhac
 from harness.config import ALLOWED_IMAGE_EXTS, BASE_DIR, now_text
 from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai
+from harness.notion.ban_nhap import DongBoBanNhap
 from harness.notion.dong_bo import DongBoNotion
 from harness.quy_trinh import TEN_MAC_DINH, BoChay, HenGio, graph_mac_dinh
 from harness.store import PostStore
@@ -58,6 +59,7 @@ class AppRuntime:
             CauHinhMeta(self.page_id, self.access_token, self.graph_version, self.uploads_dir),
         )
         self.notion = DongBoNotion.tu_moi_truong(self.store)
+        self.notion_ban_nhap = DongBoBanNhap.tu_moi_truong(self.store)
         self.bo_chay = BoChay(self)
         self.hen_gio = HenGio(self, self.auto_scan_seconds)
 

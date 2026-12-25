@@ -12,6 +12,7 @@ LOI_AI = "[Lỗi AI] "
 COT_DUOC_SUA = {
     "brief_title", "brief_input", "prompt_template_id", "writer_provider", "generated_caption",
     "generated_hashtags", "generated_cta", "review_note", "reviewer", "status",
+    "notion_synced_at", "notion_snapshot",
 }
 
 
@@ -28,6 +29,9 @@ class DraftsMixin:
         generated_hashtags: str = "",
         generated_cta: str = "",
         status: str = "Ý tưởng",
+        notion_page_id: str = "",
+        notion_synced_at: str = "",
+        notion_snapshot: str = "",
     ) -> dict[str, Any]:
         if status not in VALID_DRAFT_STATUSES:
             raise ValueError(f"Trạng thái nháp không hợp lệ. Chỉ nhận: {', '.join(VALID_DRAFT_STATUSES)}")
@@ -37,9 +41,10 @@ class DraftsMixin:
                 """
                 INSERT INTO content_drafts (
                     brief_title, brief_input, asset_ids_json, prompt_template_id, writer_provider,
-                    generated_caption, generated_hashtags, generated_cta, status, created_at, updated_at
+                    generated_caption, generated_hashtags, generated_cta, status,
+                    notion_page_id, notion_synced_at, notion_snapshot, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     brief_title.strip(),
@@ -51,6 +56,9 @@ class DraftsMixin:
                     generated_hashtags.strip(),
                     generated_cta.strip(),
                     status,
+                    notion_page_id,
+                    notion_synced_at,
+                    notion_snapshot,
                     now,
                     now,
                 ),
@@ -65,6 +73,11 @@ class DraftsMixin:
     def get_draft(self, draft_id: int) -> dict[str, Any] | None:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM content_drafts WHERE id = ?", (draft_id,)).fetchone()
+            return dict(row) if row else None
+
+    def get_draft_by_notion_id(self, page_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM content_drafts WHERE notion_page_id = ?", (page_id,)).fetchone()
             return dict(row) if row else None
 
     def update_draft(self, draft_id: int, updates: dict[str, Any]) -> dict[str, Any] | None:

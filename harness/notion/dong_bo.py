@@ -23,7 +23,7 @@ COT = {
 }
 
 
-def _gia_tri(prop: dict[str, Any] | None) -> str:
+def doc_gia_tri(prop: dict[str, Any] | None) -> str:
     """Đọc giá trị một cột Notion thành chữ."""
     if not prop:
         return ""
@@ -98,7 +98,7 @@ class DongBoNotion:
         props = page.get("properties", {})
         if COT["status"] not in props or COT["content"] not in props:
             raise ValueError(f"thiếu cột “{COT['content']}” hoặc “{COT['status']}”")
-        status = _gia_tri(props[COT["status"]]) or "Nháp"
+        status = doc_gia_tri(props[COT["status"]]) or "Nháp"
         if status not in VALID_STATUSES:
             raise ValueError(f"trạng thái lạ: {status}")
         sua_luc = page.get("last_edited_time", "")
@@ -113,9 +113,9 @@ class DongBoNotion:
                 return "giu_nguyen"  # Chưa ai sửa lại trên Notion: không tự đăng lại bài lỗi.
 
         moi = {
-            "content": _gia_tri(props[COT["content"]]),
-            "image_ref": _gia_tri(props.get(COT["image_ref"])),
-            "scheduled_at": _gio_dang(_gia_tri(props.get(COT["scheduled_at"]))),
+            "content": doc_gia_tri(props[COT["content"]]),
+            "image_ref": doc_gia_tri(props.get(COT["image_ref"])),
+            "scheduled_at": _gio_dang(doc_gia_tri(props.get(COT["scheduled_at"]))),
             "status": status,
         }
         if bai is not None and all(bai[k] == v for k, v in moi.items()):
