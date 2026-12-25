@@ -35,11 +35,11 @@
             <textarea id="content" name="content" placeholder="Nhập nội dung bài viết cho Fanpage..." required></textarea>
           </div>
           <div>
-            <label for="imageFile">Chọn ảnh từ máy (tùy chọn)</label>
-            <input type="file" id="imageFile" name="image_file" accept="image/*" />
+            <label for="imageFile">Chọn ảnh hoặc video MP4, MOV từ máy (tùy chọn)</label>
+            <input type="file" id="imageFile" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
           </div>
           <div>
-            <label for="imageRef">Hoặc dán link ảnh (tùy chọn)</label>
+            <label for="imageRef">Hoặc dán link ảnh, video (tùy chọn)</label>
             <input type="text" id="imageRef" name="image_ref" placeholder="https://..." />
           </div>
           <div>
@@ -76,7 +76,7 @@
               <th>ID</th>
               <th>Giờ đăng</th>
               <th>Nội dung</th>
-              <th>Ảnh</th>
+              <th>Ảnh / video</th>
               <th>Trạng thái</th>
               <th>Link bài / Ghi chú</th>
               <th>Thao tác</th>
@@ -132,6 +132,7 @@
     function renderImageCell(imageRef) {
       if (!imageRef) return "<span class='note'>Không có</span>";
       const src = /^https?:\/\//i.test(imageRef) ? imageRef : "/uploads/" + encodeURIComponent(imageRef);
+      if (/\.(mp4|mov)$/i.test(src.split(/[?#]/)[0])) return "<a href='" + escapeHtml(src) + "' target='_blank' rel='noreferrer'>Xem video</a>";
       return "<a href='" + escapeHtml(src) + "' target='_blank' rel='noreferrer'><img class='thumb' src='" + escapeHtml(src) + "' alt='ảnh' /></a>";
     }
 

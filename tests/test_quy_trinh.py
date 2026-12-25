@@ -26,12 +26,12 @@ class ChayThu(TestCoRuntime):
         run, logs = self.chay(wf)
 
         self.assertEqual(len(logs), 8)
-        self.assertEqual([x["status"] for x in logs], ["skipped", "skipped", "ok", "ok", "ok", "error", "ok", "ok"])
-        self.assertEqual(run["status"], "failed")  # video chưa hỗ trợ nên báo lỗi thật, không giả vờ đạt
+        self.assertEqual([x["status"] for x in logs], ["skipped", "skipped", "ok", "ok", "ok", "ok", "ok", "ok"])
+        self.assertEqual(run["status"], "success")
         trang_thai = {p["id"]: p["status"] for p in self.store.list_posts()}
         self.assertEqual(
             trang_thai,
-            {anh1: "Đã đăng", anh2: "Đã đăng", chu: "Đã đăng", nhap: "Nháp", video: "Lỗi", tuong_lai: "Đã duyệt"},
+            {anh1: "Đã đăng", anh2: "Đã đăng", chu: "Đã đăng", nhap: "Nháp", video: "Đã đăng", tuong_lai: "Đã duyệt"},
         )
         _, logs2 = self.chay(wf)
         self.assertEqual(json.loads(logs2[5]["output_json"])["du_lieu"]["chi_tiet"], [])

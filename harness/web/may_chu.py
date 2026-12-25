@@ -15,9 +15,11 @@ from harness.config import BASE_DIR
 from harness.runtime import AppRuntime
 from harness.web import api_bai_dang, api_ban_nhap, api_quy_trinh
 from harness.web.khung import LoiApi, PhanHoi, YeuCau, khong_tim_thay
+from meta_client import MAX_VIDEO_BYTES
 
 STATIC_DIR = BASE_DIR / "static"
 MAX_BODY = 12 * 1024 * 1024
+MAX_BODY_UPLOAD = MAX_VIDEO_BYTES + 1024 * 1024  # chỉ dành cho form có kèm file
 TRANG = {
     "/": "index.html",
     "/index.html": "index.html",
@@ -63,9 +65,11 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
                 match = re.fullmatch(pattern, path)
                 if match and method == self.command:
                     length = int(self.headers.get("Content-Length") or 0)
-                    if length > MAX_BODY:
+                    co_file = self.headers.get("Content-Type", "").startswith("multipart/form-data")
+                    toi_da = MAX_BODY_UPLOAD if co_file else MAX_BODY
+                    if length > toi_da:
                         self.close_connection = True
-                        raise ValueError("Dữ liệu gửi lên quá lớn (tối đa 12 MB).")
+                        raise ValueError(f"Dữ liệu gửi lên quá lớn (tối đa {toi_da // (1024 * 1024)} MB).")
                     body = self.rfile.read(length) if length > 0 else b""
                     return func(YeuCau(runtime, match.groups(), self.headers.get("Content-Type", ""), body))
             raise khong_tim_thay("đường dẫn")

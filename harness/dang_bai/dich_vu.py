@@ -11,7 +11,6 @@ chốt dưới đây luôn có hiệu lực dù người dùng xếp các bướ
 from __future__ import annotations
 
 import threading
-import urllib.parse
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,12 +20,6 @@ from typing import Any
 
 from harness.store import PostStore
 from meta_client import PublishResult, publish_to_facebook_page
-
-VIDEO_EXTS = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}
-
-
-def la_video(image_ref: str) -> bool:
-    return Path(urllib.parse.urlparse(image_ref or "").path).suffix.lower() in VIDEO_EXTS
 
 
 def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) -> str:
@@ -74,9 +67,6 @@ class DichVuDangBai:
             if ly_do:
                 return self._ket_qua(post_id, dry_run, skipped=True, error=ly_do)
             assert post is not None
-
-            if la_video(post["image_ref"]):
-                return self._ket_qua(post_id, dry_run, error="Chưa hỗ trợ đăng video, mới đăng được chữ và ảnh.")
 
             if not dry_run and not self.store.claim_post(post_id, uuid.uuid4().hex):
                 return self._ket_qua(post_id, dry_run, skipped=True, error="Bài đang được xử lý ở lượt khác")

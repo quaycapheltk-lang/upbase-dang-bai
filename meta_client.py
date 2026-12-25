@@ -18,6 +18,34 @@ from pathlib import Path
 from typing import Optional
 
 
+# Video: chỉ nhận loại phổ biến, gửi trong một lần gọi. Tài liệu Meta không ghi rõ mức tối đa
+# cho cách gửi này, nên 100 MB là giới hạn riêng của ứng dụng (cả file nằm trong bộ nhớ khi gửi).
+# https://developers.facebook.com/docs/graph-api/reference/page/videos/
+# https://developers.facebook.com/docs/video-api/guides/publishing/
+VIDEO_EXTS = {".mp4", ".mov"}
+VIDEO_CHUA_HO_TRO = {".avi", ".mkv", ".webm", ".m4v", ".wmv", ".flv", ".mpg", ".mpeg", ".3gp"}
+MAX_VIDEO_BYTES = 100 * 1024 * 1024
+CHO_ANH_CHU, CHO_VIDEO = 20, 300  # giây chờ Meta trả lời
+
+
+def la_video(media_ref: str) -> bool:
+    duoi = Path(urllib.parse.urlparse(media_ref or "").path).suffix.lower()
+    return duoi in VIDEO_EXTS or duoi in VIDEO_CHUA_HO_TRO
+
+
+def loi_video(ten: str, dung_luong: int | None = None, dau_file: bytes | None = None) -> str:
+    """Trả về lý do video không dùng được, hoặc chuỗi rỗng khi hợp lệ."""
+    duoi = Path(urllib.parse.urlparse(ten or "").path).suffix.lower()
+    if duoi not in VIDEO_EXTS:
+        return f"Chưa hỗ trợ video {duoi or 'không rõ loại'}. Hãy đổi sang MP4 hoặc MOV."
+    if dung_luong is not None and dung_luong > MAX_VIDEO_BYTES:
+        return f"Video vượt quá {MAX_VIDEO_BYTES // (1024 * 1024)} MB. Hãy nén nhỏ lại hoặc cắt ngắn."
+    # File MP4/MOV thật có tên khối ở byte 4 đến 8. Bắt được file hỏng hoặc chỉ đổi đuôi.
+    if dau_file is not None and dau_file[4:8] not in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip"):
+        return "File không phải video MP4 hoặc MOV hợp lệ (có thể bị hỏng hoặc chỉ đổi đuôi)."
+    return ""
+
+
 @dataclass
 class PublishResult:
     ok: bool
@@ -61,7 +89,7 @@ def publish_to_facebook_page(
     graph_version: str = "v25.0",
     uploads_dir: Optional[Path] = None,
 ) -> PublishResult:
-    """Đăng 1 bài lên Fanpage (hoặc giả lập khi dry_run=True)."""
+    """Đăng 1 bài chữ, ảnh hoặc video lên Fanpage (hoặc giả lập khi dry_run=True)."""
     clean_content = (content or "").strip()
     clean_image = (image_ref or "").strip()
 
@@ -78,21 +106,34 @@ def publish_to_facebook_page(
         if uploads_dir is None:
             return PublishResult(
                 ok=False,
-                error=f"Không tìm thấy thư mục ảnh để đọc file: {clean_image}",
+                error=f"Không tìm thấy thư mục ảnh/video để đọc file: {clean_image}",
                 dry_run=dry_run,
             )
         candidate = (uploads_dir / Path(clean_image).name).resolve()
         if not candidate.is_file() or candidate.parent != uploads_dir.resolve():
             return PublishResult(
                 ok=False,
-                error=f"Không tìm thấy file ảnh cục bộ: {clean_image}",
+                error=f"Không tìm thấy file ảnh/video trên máy: {clean_image}",
                 dry_run=dry_run,
             )
         local_image_path = candidate
 
+    video = la_video(clean_image)
+    if video:
+        if local_image_path is not None:
+            with local_image_path.open("rb") as f:
+                loi = loi_video(clean_image, local_image_path.stat().st_size, f.read(12))
+        else:
+            loi = loi_video(clean_image)
+        if loi:
+            return PublishResult(ok=False, error=loi, dry_run=dry_run)
+
     target_page = page_id.strip() or "<META_PAGE_ID>"
-    endpoint_suffix = "photos" if clean_image else "feed"
-    endpoint = f"https://graph.facebook.com/{graph_version}/{target_page}/{endpoint_suffix}"
+    may_chu = "graph-video" if video else "graph"
+    endpoint_suffix = "videos" if video else "photos" if clean_image else "feed"
+    endpoint = f"https://{may_chu}.facebook.com/{graph_version}/{target_page}/{endpoint_suffix}"
+    # Cùng là lời của bài nhưng Meta đặt tên khác nhau: video dùng description, ảnh dùng caption.
+    ten_o_chu = "description" if video else "caption"
 
     if dry_run:
         fake_post_url = f"https://facebook.com/dry-run/page/posts/{post_id}"
@@ -114,7 +155,7 @@ def publish_to_facebook_page(
     try:
         if local_image_path is not None:
             body, content_type = _build_multipart(
-                {"caption": clean_content, "access_token": access_token.strip()},
+                {ten_o_chu: clean_content, "access_token": access_token.strip()},
                 "source",
                 local_image_path,
             )
@@ -127,8 +168,8 @@ def publish_to_facebook_page(
         elif is_remote_image:
             encoded = urllib.parse.urlencode(
                 {
-                    "caption": clean_content,
-                    "url": clean_image,
+                    ten_o_chu: clean_content,
+                    "file_url" if video else "url": clean_image,
                     "access_token": access_token.strip(),
                 }
             ).encode("utf-8")
@@ -142,23 +183,22 @@ def publish_to_facebook_page(
             ).encode("utf-8")
             req = urllib.request.Request(endpoint, data=encoded, method="POST")
 
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=CHO_VIDEO if video else CHO_ANH_CHU) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
             fb_post_id = payload.get("post_id") or payload.get("id") or ""
+            if video and not payload.get("post_id"):
+                fb_post_id = f"{page_id.strip()}/videos/{fb_post_id}" if fb_post_id else ""
             post_url = f"https://www.facebook.com/{fb_post_id}" if fb_post_id else ""
             return PublishResult(ok=True, post_url=post_url, dry_run=False, endpoint=endpoint)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        return PublishResult(
-            ok=False,
-            error=f"Meta API lỗi HTTP {exc.code}: {detail[:300]}",
-            dry_run=False,
-            endpoint=endpoint,
-        )
-    except Exception as exc:
-        return PublishResult(
-            ok=False,
-            error=f"Lỗi kết nối Meta API: {exc}",
-            dry_run=False,
-            endpoint=endpoint,
-        )
+        with exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+        loi = f"Meta API lỗi HTTP {exc.code}: {detail[:300]}"
+    except TimeoutError:
+        loi = "Meta không trả lời kịp. Chưa rõ bài đã lên hay chưa: hãy xem Fanpage trước khi duyệt lại."
+    except Exception as exc:  # noqa: BLE001
+        loi = f"Lỗi kết nối Meta API: {exc}. Hãy xem Fanpage trước khi duyệt lại."
+    # Meta đôi khi nhắc lại token trong câu báo lỗi: che đi trước khi lưu và hiện ra.
+    return PublishResult(
+        ok=False, error=loi.replace(access_token.strip(), "[đã che]"), dry_run=False, endpoint=endpoint
+    )

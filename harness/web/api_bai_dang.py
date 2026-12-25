@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from email.message import Message
 from email.parser import BytesParser
 from email.policy import default as email_default_policy
 from http import HTTPStatus
@@ -16,20 +17,27 @@ COT_DUOC_SUA = {
 
 
 def _parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], tuple[str, bytes] | None]:
-    header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("utf-8")
-    msg = BytesParser(policy=email_default_policy).parsebytes(header + body)
+    """Tách form có kèm file. Cắt thẳng trên bytes để video không bị nhân bản nhiều lần trong bộ nhớ."""
+    boundary = Message()
+    boundary["Content-Type"] = content_type
+    ranh = (boundary.get_param("boundary") or "").encode("utf-8")
+    if not ranh:
+        raise ValueError("Form gửi lên bị thiếu thông tin, hãy tải lại trang rồi thử lại.")
     fields: dict[str, str] = {}
     uploaded: tuple[str, bytes] | None = None
-    for part in msg.iter_parts():
-        name = part.get_param("name", header="content-disposition")
+    for part in (b"\r\n" + body).split(b"\r\n--" + ranh)[1:]:
+        dau, co, payload = part.partition(b"\r\n\r\n")
+        if not co:
+            continue  # dòng kết thúc "--"
+        header = BytesParser(policy=email_default_policy).parsebytes(dau.lstrip(b"\r\n") + b"\r\n\r\n")
+        name = header.get_param("name", header="content-disposition")
+        filename = header.get_filename()
         if not name:
             continue
-        filename = part.get_filename()
-        payload = part.get_payload(decode=True) or b""
         if filename:
             if payload:
                 uploaded = (filename, payload)
-        else:
+        elif filename is None:
             fields[name] = payload.decode("utf-8", errors="replace")
     return fields, uploaded
 

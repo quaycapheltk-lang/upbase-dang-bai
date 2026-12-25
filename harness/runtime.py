@@ -17,6 +17,7 @@ from harness.notion.dong_bo import DongBoNotion
 from harness.quy_trinh import TEN_MAC_DINH, BoChay, HenGio, graph_mac_dinh
 from harness.store import PostStore
 from harness.store.drafts import LOI_AI
+from meta_client import la_video, loi_video
 
 
 def _env(value: str | None, name: str, default: str = "") -> str:
@@ -101,12 +102,17 @@ class AppRuntime:
         )
 
     def save_uploaded_image(self, filename: str, raw_bytes: bytes) -> str:
+        """Lưu ảnh hoặc video người dùng chọn từ máy, trả về tên file trong `uploads/`."""
         ext = Path(filename or "").suffix.lower()
-        if ext not in ALLOWED_IMAGE_EXTS:
-            raise ValueError("Chỉ hỗ trợ ảnh định dạng: PNG, JPG, JPEG, WEBP, GIF.")
-        if len(raw_bytes) > 10 * 1024 * 1024:
+        if la_video(filename):
+            loi = loi_video(filename, len(raw_bytes), raw_bytes[:12])
+            if loi:
+                raise ValueError(loi)
+        elif ext not in ALLOWED_IMAGE_EXTS:
+            raise ValueError("Chỉ hỗ trợ ảnh PNG, JPG, JPEG, WEBP, GIF và video MP4, MOV.")
+        elif len(raw_bytes) > 10 * 1024 * 1024:
             raise ValueError("Ảnh vượt quá giới hạn 10 MB.")
-        safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "-", Path(filename).stem).strip("-")[:32] or "anh"
+        safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "-", Path(filename).stem).strip("-")[:32] or "file"
         stored_name = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}_{safe_stem}{ext}"
         (self.uploads_dir / stored_name).write_bytes(raw_bytes)
         return stored_name

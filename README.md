@@ -60,7 +60,7 @@ flowchart LR
 | Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
 | AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
 | Đồng bộ Notion | Đã viết cho database Đăng bài, mới thử với Notion giả. Mặc định tắt |
-| Đăng video | Chưa hỗ trợ |
+| Đăng video | MP4, MOV tối đa 100 MB, gửi một lần. Mới thử với Meta giả |
 | Gửi tóm tắt cho nhóm | Chỉ soạn chữ để tự chép, không tự gửi |
 
 ## Cấu trúc thư mục
