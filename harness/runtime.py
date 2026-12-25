@@ -118,7 +118,7 @@ class AppRuntime:
         return stored_name
 
     def run_due_posts(self) -> dict[str, Any]:
-        """Nút "Quét & Đăng bài đến giờ": đăng mọi bài đủ điều kiện, không qua quy trình."""
+        """Nút "Chạy thử / Đăng thật bài đến giờ": đăng mọi bài đủ điều kiện, không qua quy trình."""
         due = self.store.find_due_posts()
         processed = []
         for post in due:
