@@ -1,13 +1,13 @@
-import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, nhanTrangThai, thongBao, tuTaiLai } from "./chung.js";
+import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, hoiLai, nhanTrangThai, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
-const MAU = { "Ý tưởng": "Nháp", "AI đang viết": "Nháp", "Chờ duyệt": "Đã duyệt", "Sẵn sàng": "Đã đăng" };
+const CAC_TRANG_THAI = ["Ý tưởng", "AI đang viết", "Chờ duyệt", "Sẵn sàng"];
 
 let cacBanNhap = [];
 let cacMau = [];
 let mauDangSua = null;
 
-const veTab = boLoc($("boLoc"), Object.keys(MAU), () => veDanhSach());
+const veTab = boLoc($("boLoc"), CAC_TRANG_THAI, () => veDanhSach());
 
 const mauCua = (draft) => cacMau.find((m) => m.id === draft.prompt_template_id);
 
@@ -102,7 +102,7 @@ function phanDuyet(draft) {
       el("div", {}, el("label", { htmlFor: anh.id }, "Hoặc dán link ảnh, video"), anh)),
     el("div", { className: "actions", style: "margin-top: 12px" },
       el("button", {
-        className: "btn-ok",
+        className: "btn-primary",
         onclick: an(async () => {
           await luu();
           const { post } = await api("POST", `/api/drafts/${draft.id}/duyet`, {
@@ -116,7 +116,7 @@ function phanDuyet(draft) {
       el("button", {
         className: "btn-secondary",
         onclick: an(async () => {
-          if (!confirm("AI sẽ viết đè lên bản hiện tại ở lượt chạy tới. Tiếp tục?")) return;
+          if (!(await hoiLai({ tieuDe: "Cho AI viết lại?", noiDung: "AI sẽ viết đè lên bản hiện tại ở lượt chạy tới.", nut: "Viết lại", lop: "btn-primary" }))) return;
           await api("POST", `/api/drafts/${draft.id}/viet-lai`);
           await tai();
         }),
@@ -133,7 +133,7 @@ function veBanNhap(draft) {
   return el("section", { className: "card" },
     el("div", { className: "actions", style: "justify-content: space-between; margin-bottom: 8px" },
       el("h2", { style: "margin: 0" }, `#${draft.id} ${draft.brief_title}`),
-      nhanTrangThai(draft.status, MAU[draft.status])),
+      nhanTrangThai(draft.status)),
     draft.brief_input ? el("p", { className: "note", style: "white-space: pre-wrap" }, draft.brief_input) : "",
     mauCua(draft) ? el("p", { className: "note" }, `Mẫu lời nhắc: ${mauCua(draft).name}`) : "",
     draft.review_note ? el("p", { className: loi ? "err-text" : "note" }, draft.review_note) : "",
@@ -146,7 +146,7 @@ function veBanNhap(draft) {
       draft.status === "AI đang viết" ? "" : el("button", {
         className: "btn-danger btn-sm",
         onclick: an(async () => {
-          if (!confirm(`Xoá bản nháp #${draft.id}?`)) return;
+          if (!(await hoiLai({ tieuDe: `Xoá bản nháp #${draft.id}?`, noiDung: "Đề bài và bản AI viết sẽ mất, không lấy lại được.", nut: "Xoá bản nháp" }))) return;
           await api("DELETE", `/api/drafts/${draft.id}`);
           await tai();
         }),

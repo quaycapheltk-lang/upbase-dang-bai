@@ -1,7 +1,8 @@
+#trangThaiLuu:empty { margin-right: -8px; } /* chưa có chữ thì không chừa chỗ */
 .hai-cot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 860px) { .hai-cot { grid-template-columns: minmax(0, 1fr); } }
 .ds-buoc, .nhat-ky { list-style: none; margin: 0 0 16px; padding: 0; }
-.buoc { border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-bottom: 8px; }
+.buoc { border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin-bottom: 8px; }
 .buoc.tat .buoc-ten { color: var(--muted); text-decoration: line-through; }
 .buoc.dang-keo { opacity: 0.4; }
 .buoc.tha-tren { box-shadow: 0 -3px 0 var(--primary); }
@@ -17,10 +18,7 @@
 .nhat-ky li { border-bottom: 1px solid var(--border); padding: 10px 0; font-size: 14px; }
 .nhat-ky .dong-dau { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
 .nhat-ky pre { background: var(--bg); padding: 10px; border-radius: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.nhat-ky summary { cursor: pointer; font-size: 12px; color: var(--muted); }
-.tt-ok, .tt-success { background: var(--ok-bg); color: var(--ok-fg); }
-.tt-error, .tt-failed { background: var(--err-bg); color: var(--err-fg); }
-.tt-skipped, .tt-running { background: var(--draft-bg); color: var(--draft-fg); }
+.nhat-ky summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .chon-quy-trinh { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .chon-quy-trinh .o-chon { flex: 1 1 260px; }
 .chon-quy-trinh form { flex-basis: 100%; }

@@ -27,8 +27,44 @@ export const api = (method, path, body) => goi(path, body === undefined ? { meth
   method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
 
-// Nhãn màu theo trạng thái. Tên lớp CSS không được có dấu cách.
-export const nhanTrangThai = (chu, mau = chu) => el("span", { className: `pill s-${mau.replaceAll(" ", "-")}` }, chu);
+export function icon(ten) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", `/static/icon.svg#${ten}`);
+  svg.append(use);
+  return svg;
+}
+
+// Mỗi trạng thái có [kiểu màu trong chung.css, icon trong icon.svg].
+const KIEU_NHAN = {
+  "Nháp": ["nhap", "but"], "Đã duyệt": ["cho", "dong-ho"], "Đã đăng": ["ok", "tich"], "Lỗi": ["loi", "canh-bao"],
+  "Ý tưởng": ["nhap", "bong-den"], "AI đang viết": ["thuong", "dang-chay"], "Chờ duyệt": ["cho", "mat"], "Sẵn sàng": ["ok", "tich"],
+  "Xong": ["ok", "tich"], "Thành công": ["ok", "tich"], "Có lỗi": ["loi", "canh-bao"],
+  "Bỏ qua": ["thuong", "bo-qua"], "Đang chạy": ["thuong", "dang-chay"],
+};
+export function nhanTrangThai(chu) {
+  const [mau, hinh] = KIEU_NHAN[chu] ?? ["thuong", "bo-qua"];
+  return el("span", { className: `pill p-${mau}` }, icon(hinh), chu);
+}
+
+// Hộp hỏi lại trước việc khó hoàn tác. Trả về true khi người dùng đồng ý; Esc hoặc Huỷ là false.
+export function hoiLai({ tieuDe, noiDung, nut, lop = "btn-danger", hinh = "" }) {
+  return new Promise((xong) => {
+    const hop = el("dialog", { className: "hop-hoi", "aria-labelledby": "tieuDeHoi", "aria-describedby": "noiDungHoi" },
+      el("form", { method: "dialog" },
+        el("h2", { id: "tieuDeHoi" }, tieuDe),
+        el("p", { id: "noiDungHoi" }, noiDung),
+        el("div", { className: "actions" },
+          el("button", { className: "btn-secondary", value: "", autofocus: true }, "Huỷ"),
+          el("button", { className: lop, value: "dong-y" }, hinh ? icon(hinh) : "", nut))));
+    hop.addEventListener("close", () => { hop.remove(); xong(hop.returnValue === "dong-y"); });
+    document.body.append(hop);
+    hop.showModal();
+  });
+}
 
 // Gửi file đang chọn trong ô, trả về tên file đã lưu. Không chọn file thì trả về chuỗi rỗng.
 export async function guiFile(o) {
@@ -64,9 +100,9 @@ export async function hienCheDo(luuYDangThat = "Nút Chạy thử ở trang này
   const cauHinh = await api("GET", "/api/config");
   const banner = document.getElementById("modeBanner");
   banner.className = `banner ${cauHinh.dry_run ? "dry" : "live"}`;
-  banner.textContent = cauHinh.dry_run
+  banner.replaceChildren(icon(cauHinh.dry_run ? "thu" : "canh-bao"), el("span", {}, cauHinh.dry_run
     ? "CHẾ ĐỘ CHẠY THỬ: không đăng thật lên Facebook."
-    : `ỨNG DỤNG ĐANG BẬT ĐĂNG THẬT. ${luuYDangThat}`;
+    : `ỨNG DỤNG ĐANG BẬT ĐĂNG THẬT. ${luuYDangThat}`));
   return cauHinh;
 }
 

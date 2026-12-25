@@ -9,7 +9,17 @@
   <link rel="stylesheet" href="/static/css/quy-trinh.css" />
 </head>
 <body>
-  <div class="wrap">
+  <div class="thanh-menu">
+    <div>
+      <a class="hieu" href="/"><img src="/static/favicon.svg" alt="" />Upbase Đăng Bài <small>Nhóm 4</small></a>
+      <nav class="menu" aria-label="Các trang">
+        <a href="/">Bài đăng</a>
+        <a href="/ban-nhap">Bản nháp AI</a>
+        <a href="/quy-trinh" aria-current="page">Quy trình</a>
+      </nav>
+    </div>
+  </div>
+  <main class="wrap">
     <header>
       <div>
         <h1>Quy trình đăng bài</h1>
@@ -17,14 +27,9 @@
       </div>
       <div class="actions">
         <span class="note" id="trangThaiLuu" role="status"></span>
-        <button class="btn-primary" id="nutChay">Chạy thử</button>
+        <button class="btn-primary" id="nutChay"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thu"></use></svg>Chạy thử</button>
       </div>
     </header>
-    <nav class="menu">
-      <a href="/">Bài đăng</a>
-      <a href="/ban-nhap">Bản nháp AI</a>
-      <a href="/quy-trinh" aria-current="page">Quy trình</a>
-    </nav>
     <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
 
     <section class="card chon-quy-trinh">
@@ -69,7 +74,7 @@
         <ol class="nhat-ky" id="nhatKy"></ol>
       </section>
     </div>
-  </div>
+  </main>
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="/static/js/quy-trinh.js"></script>
 </body>

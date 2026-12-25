@@ -1,4 +1,4 @@
-import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, nhanTrangThai, thongBao, tuTaiLai } from "./chung.js";
+import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const LINK_CHAY_THU = "https://facebook.com/dry-run/";
@@ -26,7 +26,7 @@ function cacNut(bai) {
     await tai();
   };
   const nuts = [];
-  if (bai.status === "Nháp" || bai.status === "Lỗi") nuts.push(nut("Duyệt", "btn-ok", doi("Đã duyệt")));
+  if (bai.status === "Nháp" || bai.status === "Lỗi") nuts.push(nut("Duyệt", "btn-primary", doi("Đã duyệt")));
   if (bai.status === "Đã duyệt") nuts.push(nut("Về Nháp", "btn-secondary", doi("Nháp")));
   if (bai.status !== "Đã đăng") nuts.push(nut("Sửa", "btn-secondary", async () => moHopSua(bai)));
   if (bai.post_url.startsWith(LINK_CHAY_THU)) {
@@ -37,7 +37,7 @@ function cacNut(bai) {
     }));
   }
   nuts.push(nut("Xoá", "btn-danger", async () => {
-    if (!confirm(`Xoá bài #${bai.id} khỏi danh sách? Không lấy lại được.`)) return;
+    if (!(await hoiLai({ tieuDe: `Xoá bài #${bai.id}?`, noiDung: "Bài bị xoá khỏi danh sách và không lấy lại được.", nut: "Xoá bài" }))) return;
     await api("DELETE", `/api/posts/${bai.id}`);
     thongBao(`Đã xoá bài #${bai.id}.`);
     await tai();
@@ -119,8 +119,28 @@ $("formBai").addEventListener("submit", an(async (e) => {
   await tai();
 }));
 
+// Nút khoá cho tới khi biết đang chạy thử hay đăng thật, để không ai bấm nhầm.
+async function taiCheDo() {
+  cheDo = await hienCheDo("Nút Đăng thật sẽ đưa bài lên Fanpage.");
+  $("nutQuet").className = cheDo.dry_run ? "btn-primary" : "btn-that";
+  $("nutQuet").replaceChildren(icon(cheDo.dry_run ? "thu" : "gui"), cheDo.dry_run ? "Chạy thử bài đến giờ" : "Đăng thật bài đến giờ");
+}
+
 $("nutQuet").addEventListener("click", an(async () => {
-  if (!cheDo.dry_run && !confirm("Ứng dụng đang bật ĐĂNG THẬT. Mọi bài Đã duyệt và đến giờ sẽ lên Fanpage ngay. Tiếp tục?")) return;
+  const truocDo = cheDo.dry_run;
+  await taiCheDo(); // ứng dụng có thể vừa mở lại ở chế độ khác khi trang này vẫn mở
+  if (cheDo.dry_run !== truocDo) { thongBao("Chế độ chạy vừa thay đổi. Xem lại khung đầu trang rồi bấm lại."); return; }
+  if (!cheDo.dry_run) {
+    await tai();
+    const bayGio = gioMacDinh().replace("T", " ");
+    const den = cacBai.filter((b) => b.status === "Đã duyệt" && b.scheduled_at <= bayGio && !b.post_url && !b.idempotency_key);
+    if (!den.length) { thongBao("Chưa có bài nào vừa Đã duyệt, vừa đến giờ và chưa có link."); return; }
+    if (!(await hoiLai({
+      tieuDe: `Đăng thật ${den.length} bài lên Fanpage?`,
+      noiDung: `Người theo dõi sẽ thấy ngay: ${den.map((b) => `#${b.id}`).join(", ")}.\nHãy đọc lại nội dung trước khi đăng.`,
+      nut: `Đăng thật ${den.length} bài`, lop: "btn-that", hinh: "gui",
+    }))) return;
+  }
   const { due_count: tong, processed, dry_run: thu } = await api("POST", "/api/run-due");
   const xong = processed.filter((x) => x.ok).length;
   thongBao(tong
@@ -132,6 +152,6 @@ $("nutQuet").addEventListener("click", an(async () => {
 $("gioDang").value = gioMacDinh();
 tuTaiLai(tai);
 an(async () => {
-  hienCheDo("Nút Quét & Đăng sẽ đưa bài lên Fanpage thật.").then((c) => { cheDo = c; }).catch((err) => thongBao(err.message));
+  taiCheDo().then(() => { $("nutQuet").disabled = false; }).catch((err) => thongBao(err.message));
   await tai();
 })();

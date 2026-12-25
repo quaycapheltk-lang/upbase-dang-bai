@@ -1,4 +1,4 @@
-import { an, api, el, hienCheDo, thongBao } from "./chung.js";
+import { an, api, el, hienCheDo, hoiLai, nhanTrangThai, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const TEN_TRANG_THAI = {
@@ -90,8 +90,8 @@ function veBuoc(buoc, i) {
     const khung = li.getBoundingClientRect();
     return e.clientY > khung.top + khung.height / 2;
   };
-  const nut = (chu, moTa, onclick, disabled = false) =>
-    el("button", { className: "btn-secondary btn-sm", title: moTa, "aria-label": `${moTa}: ${buoc.label}`, onclick, disabled }, chu);
+  const nut = (chu, moTa, onclick, disabled = false, lop = "btn-secondary") =>
+    el("button", { className: `${lop} btn-sm`, title: moTa, "aria-label": `${moTa}: ${buoc.label}`, onclick, disabled }, chu);
 
   const li = el("li", {
     className: `buoc${buoc.enabled ? "" : " tat"}`,
@@ -133,12 +133,12 @@ function veBuoc(buoc, i) {
   nut("↑", "Đưa lên", () => doiCho(i, i - 1), i === 0),
   nut("↓", "Đưa xuống", () => doiCho(i, i + 1), i === cacBuoc().length - 1),
   nut(dangMo === buoc.id ? "Đóng" : "Sửa", "Sửa bước", () => { dangMo = dangMo === buoc.id ? null : buoc.id; veCacBuoc(); }),
-  nut("Xoá", "Xoá bước", () => {
-    if (!confirm(`Xoá bước “${buoc.label}” khỏi quy trình?`)) return;
+  nut("Xoá", "Xoá bước", an(async () => {
+    if (!(await hoiLai({ tieuDe: `Xoá bước “${buoc.label}”?`, noiDung: "Bước bị bỏ khỏi quy trình này. Cần thì thêm lại ở ô Thêm bước.", nut: "Xoá bước" }))) return;
     cacBuoc().splice(cacBuoc().indexOf(buoc), 1);
     veCacBuoc();
     luu();
-  })));
+  }), false, "btn-danger")));
   if (dangMo === buoc.id) li.append(phanSua(buoc));
   return li;
 }
@@ -150,7 +150,7 @@ function veCacBuoc() {
 }
 
 function veNhatKy({ run, logs }) {
-  const nhan = (tt) => el("span", { className: `pill tt-${tt}` }, TEN_TRANG_THAI[tt] || tt);
+  const nhan = (tt) => nhanTrangThai(TEN_TRANG_THAI[tt] || tt);
   $("tomTatLuot").replaceChildren(nhan(run.status), ` ${run.dry_run ? "Chạy thử" : "Đăng thật"}, bắt đầu ${run.started_at}`,
     run.tom_tat.loi ? `. ${run.tom_tat.loi}` : "");
   $("nhatKy").replaceChildren(...logs.map((x) => el("li", {},
@@ -268,7 +268,7 @@ $("nutThem").addEventListener("click", () => {
   luu();
 });
 $("nutMacDinh").addEventListener("click", an(async () => {
-  if (!confirm("Bỏ mọi thay đổi và đưa quy trình về mặc định?")) return;
+  if (!(await hoiLai({ tieuDe: "Khôi phục mặc định?", noiDung: "Mọi thay đổi ở các bước của quy trình này sẽ mất.", nut: "Khôi phục" }))) return;
   await hangLuu;
   quyTrinh.graph = (await api("POST", `/api/workflows/${quyTrinh.id}/mac-dinh`)).workflow.graph;
   hangLuu = Promise.resolve(true);

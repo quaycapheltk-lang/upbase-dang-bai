@@ -8,22 +8,27 @@
   <link rel="stylesheet" href="/static/css/chung.css" />
 </head>
 <body>
-  <div class="wrap">
+  <div class="thanh-menu">
+    <div>
+      <a class="hieu" href="/"><img src="/static/favicon.svg" alt="" />Upbase Đăng Bài <small>Nhóm 4</small></a>
+      <nav class="menu" aria-label="Các trang">
+        <a href="/" aria-current="page">Bài đăng</a>
+        <a href="/ban-nhap">Bản nháp AI</a>
+        <a href="/quy-trinh">Quy trình</a>
+      </nav>
+    </div>
+  </div>
+  <main class="wrap">
     <header>
       <div>
-        <h1>Upbase Đăng Bài (Nhóm 4)</h1>
+        <h1>Bài đăng</h1>
         <div class="sub">Chỉ tự đăng bài có trạng thái <b>Đã duyệt</b>, <b>đến giờ</b> và <b>chưa có link bài</b>.</div>
       </div>
       <div class="actions">
-        <button class="btn-primary" id="nutQuet">Quét &amp; Đăng bài đến giờ</button>
-        <a class="btn-link btn-secondary" href="/api/export.csv">Xuất file CSV</a>
+        <button class="btn-primary" id="nutQuet" disabled>Đang kiểm tra...</button>
+        <a class="btn-link btn-secondary" href="/api/export.csv"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tai-ve"></use></svg>Xuất file CSV</a>
       </div>
     </header>
-    <nav class="menu">
-      <a href="/" aria-current="page">Bài đăng</a>
-      <a href="/ban-nhap">Bản nháp AI</a>
-      <a href="/quy-trinh">Quy trình</a>
-    </nav>
 
     <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
 
@@ -83,7 +88,7 @@
         </table>
       </div>
     </section>
-  </div>
+  </main>
 
   <dialog id="hopSua" aria-labelledby="tieuDeSua">
     <form id="formSua">

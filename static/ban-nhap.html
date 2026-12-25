@@ -8,18 +8,23 @@
   <link rel="stylesheet" href="/static/css/chung.css" />
 </head>
 <body>
-  <div class="wrap">
+  <div class="thanh-menu">
+    <div>
+      <a class="hieu" href="/"><img src="/static/favicon.svg" alt="" />Upbase Đăng Bài <small>Nhóm 4</small></a>
+      <nav class="menu" aria-label="Các trang">
+        <a href="/">Bài đăng</a>
+        <a href="/ban-nhap" aria-current="page">Bản nháp AI</a>
+        <a href="/quy-trinh">Quy trình</a>
+      </nav>
+    </div>
+  </div>
+  <main class="wrap">
     <header>
       <div>
         <h1>Bản nháp AI</h1>
         <div class="sub">Thêm đề bài, chạy quy trình để AI viết, rồi người trong nhóm sửa và duyệt.</div>
       </div>
     </header>
-    <nav class="menu">
-      <a href="/">Bài đăng</a>
-      <a href="/ban-nhap" aria-current="page">Bản nháp AI</a>
-      <a href="/quy-trinh">Quy trình</a>
-    </nav>
     <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
 
     <section class="card">
@@ -57,7 +62,7 @@
     </details>
     <div class="tabs" id="boLoc"></div>
     <div id="dsBanNhap"></div>
-  </div>
+  </main>
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="/static/js/ban-nhap.js"></script>
 </body>
