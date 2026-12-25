@@ -10,7 +10,7 @@
 <body>
   <div class="thanh-menu">
     <div>
-      <a class="hieu" href="/"><img src="/static/favicon.svg" alt="" />Upbase Đăng Bài <small>Nhóm 4</small></a>
+      <a class="hieu" href="/"><b>Upbase</b> Đăng Bài</a>
       <nav class="menu" aria-label="Các trang">
         <a href="/" aria-current="page">Bài đăng</a>
         <a href="/ban-nhap">Bản nháp AI</a>
@@ -18,6 +18,7 @@
       </nav>
     </div>
   </div>
+  <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
   <main class="wrap">
     <header>
       <div>
@@ -25,77 +26,78 @@
         <div class="sub">Chỉ tự đăng bài có trạng thái <b>Đã duyệt</b>, <b>đến giờ</b> và <b>chưa có link bài</b>.</div>
       </div>
       <div class="actions">
-        <button class="btn-primary" id="nutQuet" disabled>Đang kiểm tra...</button>
-        <a class="btn-link btn-secondary" href="/api/export.csv"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tai-ve"></use></svg>Xuất file CSV</a>
+        <button class="btn-secondary" id="nutQuet" disabled>Đang kiểm tra...</button>
+        <button class="btn-primary" id="nutThemBai"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Thêm bài</button>
       </div>
     </header>
 
-    <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
-
-    <section class="card">
-      <h2>Thêm bài mới</h2>
-      <form id="formBai">
-        <div class="grid">
-          <div class="full">
-            <label for="noiDung">Nội dung bài đăng</label>
-            <textarea id="noiDung" placeholder="Nhập nội dung bài viết cho Fanpage..." required></textarea>
-          </div>
-          <div>
-            <label for="fileAnh">Chọn ảnh hoặc video MP4, MOV từ máy (tuỳ chọn)</label>
-            <input type="file" id="fileAnh" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
-          </div>
-          <div>
-            <label for="linkAnh">Hoặc dán link ảnh, video (tuỳ chọn)</label>
-            <input type="text" id="linkAnh" placeholder="https://..." />
-          </div>
-          <div>
-            <label for="gioDang">Ngày giờ đăng</label>
-            <input type="datetime-local" id="gioDang" required />
-          </div>
-          <div>
-            <label for="trangThai">Trạng thái ban đầu</label>
-            <select id="trangThai">
-              <option value="Nháp" selected>Nháp (chờ duyệt)</option>
-              <option value="Đã duyệt">Đã duyệt (sẵn sàng đăng khi đến giờ)</option>
-            </select>
-          </div>
-        </div>
-        <div class="actions" style="margin-top: 12px;">
-          <button type="submit" class="btn-primary">Lưu bài vào danh sách</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Danh sách bài đăng</h2>
-      <div class="tabs" id="boLoc"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>Giờ đăng</th>
-              <th>Nội dung</th>
-              <th>Ảnh / video</th>
-              <th>Trạng thái</th>
-              <th>Kết quả</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="dsBai">
-            <tr><td colspan="7">Đang tải dữ liệu...</td></tr>
-          </tbody>
-        </table>
+    <section class="card" aria-label="Danh sách bài đăng">
+      <div class="thanh-loc">
+        <div class="tabs" id="boLoc"></div>
+        <a class="btn-link btn-nhat btn-sm" href="/api/export.csv" title="Xuất danh sách ra file CSV"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tai-ve"></use></svg><span>Xuất CSV</span></a>
       </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Mã</th>
+            <th>Nội dung</th>
+            <th>Giờ đăng</th>
+            <th>Trạng thái</th>
+            <th>Kết quả</th>
+            <th><span class="an-chu">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody id="dsBai">
+          <tr><td colspan="6" class="trong">Đang tải dữ liệu...</td></tr>
+        </tbody>
+      </table>
     </section>
   </main>
 
+  <dialog id="hopThem" aria-labelledby="tieuDeThem">
+    <form id="formBai">
+      <div class="dau-the">
+        <h2 id="tieuDeThem">Thêm bài mới</h2>
+        <button type="button" class="btn-nhat nut-hinh" data-dong aria-label="Đóng" title="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#dong"></use></svg></button>
+      </div>
+      <label for="noiDung">Nội dung bài đăng</label>
+      <textarea id="noiDung" placeholder="Nhập nội dung bài viết cho Fanpage..." required autofocus></textarea>
+      <div class="grid">
+        <div>
+          <label for="gioDang">Ngày giờ đăng</label>
+          <input type="datetime-local" id="gioDang" required />
+        </div>
+        <div>
+          <label for="trangThai">Trạng thái ban đầu</label>
+          <select id="trangThai">
+            <option value="Nháp" selected>Nháp (chờ duyệt)</option>
+            <option value="Đã duyệt">Đã duyệt (sẵn sàng đăng)</option>
+          </select>
+        </div>
+        <div>
+          <label for="fileAnh">Ảnh, video từ máy (tuỳ chọn)</label>
+          <input type="file" id="fileAnh" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
+        </div>
+        <div>
+          <label for="linkAnh">Hoặc dán link ảnh, video</label>
+          <input type="text" id="linkAnh" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-nhat" data-dong>Huỷ</button>
+        <button type="submit" class="btn-primary">Lưu bài</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="hopSua" aria-labelledby="tieuDeSua">
     <form id="formSua">
-      <h2 id="tieuDeSua">Sửa bài</h2>
+      <div class="dau-the">
+        <h2 id="tieuDeSua">Sửa bài</h2>
+        <button type="button" class="btn-nhat nut-hinh" data-dong aria-label="Đóng" title="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#dong"></use></svg></button>
+      </div>
       <p class="note" id="ghiChuSua">Bài này đã duyệt. Đổi nội dung hoặc ảnh thì bài về Nháp và cần duyệt lại.</p>
       <label for="suaNoiDung">Nội dung bài đăng</label>
-      <textarea id="suaNoiDung" required></textarea>
+      <textarea id="suaNoiDung" required autofocus></textarea>
       <label for="suaGio">Ngày giờ đăng</label>
       <input type="datetime-local" id="suaGio" required />
       <label for="suaFile">Đổi ảnh hoặc video từ máy (tuỳ chọn)</label>
@@ -104,12 +106,12 @@
       <input type="text" id="suaAnh" />
       <p class="err-text" id="loiSua" role="alert"></p>
       <div class="actions">
-        <button class="btn-primary">Lưu</button>
-        <button type="button" class="btn-secondary" id="nutHuySua">Huỷ</button>
+        <button type="button" class="btn-nhat" data-dong>Huỷ</button>
+        <button type="submit" class="btn-primary">Lưu</button>
       </div>
     </form>
   </dialog>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
   <script type="module" src="/static/js/bai-dang.js"></script>
 </body>
 </html>

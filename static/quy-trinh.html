@@ -11,7 +11,7 @@
 <body>
   <div class="thanh-menu">
     <div>
-      <a class="hieu" href="/"><img src="/static/favicon.svg" alt="" />Upbase Đăng Bài <small>Nhóm 4</small></a>
+      <a class="hieu" href="/"><b>Upbase</b> Đăng Bài</a>
       <nav class="menu" aria-label="Các trang">
         <a href="/">Bài đăng</a>
         <a href="/ban-nhap">Bản nháp AI</a>
@@ -19,6 +19,7 @@
       </nav>
     </div>
   </div>
+  <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
   <main class="wrap">
     <header>
       <div>
@@ -30,52 +31,47 @@
         <button class="btn-primary" id="nutChay"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thu"></use></svg>Chạy thử</button>
       </div>
     </header>
-    <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
-
-    <section class="card chon-quy-trinh">
-      <div class="o-chon">
-        <label for="chonQuyTrinh">Quy trình</label>
-        <select id="chonQuyTrinh"></select>
-      </div>
-      <div class="actions">
-        <button class="btn-secondary" id="nutDoiTen">Đổi tên</button>
-        <button class="btn-secondary" id="nutTaoMoi">Tạo quy trình mới</button>
-      </div>
+    <div class="chon-quy-trinh">
+      <label for="chonQuyTrinh">Quy trình</label>
+      <select id="chonQuyTrinh"></select>
+      <button class="btn-nhat" id="nutDoiTen"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg>Đổi tên</button>
+      <button class="btn-nhat" id="nutTaoMoi"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Tạo mới</button>
       <form id="formTen" hidden>
         <label for="tenQuyTrinh" id="nhanTen">Tên quy trình</label>
         <div class="actions">
           <input type="text" id="tenQuyTrinh" required maxlength="120" />
-          <button class="btn-primary" id="nutLuuTen">Lưu</button>
-          <button type="button" class="btn-secondary" id="nutHuyTen">Huỷ</button>
+          <button type="submit" class="btn-primary" id="nutLuuTen">Lưu</button>
+          <button type="button" class="btn-nhat" id="nutHuyTen">Huỷ</button>
         </div>
       </form>
-    </section>
+    </div>
 
     <div class="hai-cot">
       <section class="card">
-        <h2>Các bước</h2>
-        <ol class="ds-buoc" id="dsBuoc"></ol>
+        <div class="dau-the">
+          <h2>Các bước</h2>
+          <button class="btn-nhat btn-sm" id="nutMacDinh">Khôi phục mặc định</button>
+        </div>
+        <ol class="ds-phang" id="dsBuoc"></ol>
         <div class="them-buoc">
           <label for="loaiMoi">Thêm bước</label>
           <div class="actions">
             <select id="loaiMoi"></select>
-            <button class="btn-secondary" id="nutThem">Thêm</button>
+            <button class="btn-secondary" id="nutThem"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Thêm</button>
           </div>
           <p class="note" id="moTaLoai"></p>
         </div>
-        <button class="btn-secondary btn-sm" id="nutMacDinh">Khôi phục mặc định</button>
       </section>
 
       <section class="card">
-        <h2>Nhật ký chạy</h2>
-        <label for="chonLuot">Lượt chạy</label>
-        <select id="chonLuot"></select>
+        <div class="dau-the"><h2>Nhật ký chạy</h2></div>
+        <select id="chonLuot" aria-label="Lượt chạy"></select>
         <p id="tomTatLuot" class="note" role="status"></p>
-        <ol class="nhat-ky" id="nhatKy"></ol>
+        <ol class="ds-phang nhat-ky" id="nhatKy"></ol>
       </section>
     </div>
   </main>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
   <script type="module" src="/static/js/quy-trinh.js"></script>
 </body>
 </html>

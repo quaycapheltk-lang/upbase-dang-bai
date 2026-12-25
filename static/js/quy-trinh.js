@@ -1,4 +1,4 @@
-import { an, api, el, hienCheDo, hoiLai, nhanTrangThai, thongBao } from "./chung.js";
+import { an, api, el, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const TEN_TRANG_THAI = {
@@ -90,8 +90,8 @@ function veBuoc(buoc, i) {
     const khung = li.getBoundingClientRect();
     return e.clientY > khung.top + khung.height / 2;
   };
-  const nut = (chu, moTa, onclick, disabled = false, lop = "btn-secondary") =>
-    el("button", { className: `${lop} btn-sm`, title: moTa, "aria-label": `${moTa}: ${buoc.label}`, onclick, disabled }, chu);
+  const nut = (hinh, moTa, onclick, them) => nutHinh(hinh, moTa, `bước: ${buoc.label}`, onclick, them);
+  const dangSua = dangMo === buoc.id;
 
   const li = el("li", {
     className: `buoc${buoc.enabled ? "" : " tat"}`,
@@ -124,22 +124,24 @@ function veBuoc(buoc, i) {
     },
     ondragend: () => { dangKeo = null; li.classList.remove("dang-keo"); },
   },
-  el("span", { className: "tay-keo", "aria-hidden": "true" }, "⠿"),
-  el("span", { className: "buoc-ten" }, `${i + 1}. ${buoc.label}`),
-  el("label", {}, el("input", {
-    type: "checkbox", checked: buoc.enabled, "aria-label": `Bật bước: ${buoc.label}`,
+  el("span", { className: "tay-keo", "aria-hidden": "true" }, icon("keo")),
+  el("span", { className: "so" }, String(i + 1)),
+  el("span", { className: "buoc-ten" }, buoc.label),
+  el("span", { className: "actions doi-cho", style: "gap: 0; flex-wrap: nowrap" },
+    nut("len", "Đưa lên", () => doiCho(i, i - 1), { disabled: i === 0 }),
+    nut("xuong", "Đưa xuống", () => doiCho(i, i + 1), { disabled: i === cacBuoc().length - 1 })),
+  el("label", { className: "o-bat" }, el("input", {
+    type: "checkbox", className: "cong-tac", checked: buoc.enabled, "aria-label": `Bật bước: ${buoc.label}`,
     onchange: (e) => { buoc.enabled = e.target.checked; veCacBuoc(); luu(); },
-  }), "Bật"),
-  nut("↑", "Đưa lên", () => doiCho(i, i - 1), i === 0),
-  nut("↓", "Đưa xuống", () => doiCho(i, i + 1), i === cacBuoc().length - 1),
-  nut(dangMo === buoc.id ? "Đóng" : "Sửa", "Sửa bước", () => { dangMo = dangMo === buoc.id ? null : buoc.id; veCacBuoc(); }),
-  nut("Xoá", "Xoá bước", an(async () => {
+  }), el("span", {}, buoc.enabled ? "Bật" : "Tắt")),
+  nut(dangSua ? "dong" : "but", dangSua ? "Đóng" : "Sửa", () => { dangMo = dangSua ? null : buoc.id; veCacBuoc(); }),
+  nut("thung-rac", "Xoá", an(async () => {
     if (!(await hoiLai({ tieuDe: `Xoá bước “${buoc.label}”?`, noiDung: "Bước bị bỏ khỏi quy trình này. Cần thì thêm lại ở ô Thêm bước.", nut: "Xoá bước" }))) return;
     cacBuoc().splice(cacBuoc().indexOf(buoc), 1);
     veCacBuoc();
     luu();
-  }), false, "btn-danger")));
-  if (dangMo === buoc.id) li.append(phanSua(buoc));
+  }))));
+  if (dangSua) li.append(phanSua(buoc));
   return li;
 }
 
@@ -151,11 +153,11 @@ function veCacBuoc() {
 
 function veNhatKy({ run, logs }) {
   const nhan = (tt) => nhanTrangThai(TEN_TRANG_THAI[tt] || tt);
-  $("tomTatLuot").replaceChildren(nhan(run.status), ` ${run.dry_run ? "Chạy thử" : "Đăng thật"}, bắt đầu ${run.started_at}`,
+  $("tomTatLuot").replaceChildren(nhan(run.status), `${run.dry_run ? "Chạy thử" : "Đăng thật"}, bắt đầu ${run.started_at}`,
     run.tom_tat.loi ? `. ${run.tom_tat.loi}` : "");
   $("nhatKy").replaceChildren(...logs.map((x) => el("li", {},
     el("div", { className: "dong-dau" }, el("span", {}, x.output.ten), nhan(x.status)),
-    el("div", { style: "white-space: pre-wrap" }, x.output.thong_bao),
+    el("p", { className: "doan" }, x.output.thong_bao),
     x.error_message ? el("div", { className: "err-text", style: "white-space: pre-wrap" }, x.error_message) : "",
     x.output.du_lieu.tom_tat ? el("pre", {}, x.output.du_lieu.tom_tat) : "",
     el("details", {},

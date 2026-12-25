@@ -58,13 +58,26 @@ export function hoiLai({ tieuDe, noiDung, nut, lop = "btn-danger", hinh = "" }) 
         el("h2", { id: "tieuDeHoi" }, tieuDe),
         el("p", { id: "noiDungHoi" }, noiDung),
         el("div", { className: "actions" },
-          el("button", { className: "btn-secondary", value: "", autofocus: true }, "Huỷ"),
+          el("button", { className: "btn-nhat", value: "", autofocus: true }, "Huỷ"),
           el("button", { className: lop, value: "dong-y" }, hinh ? icon(hinh) : "", nut))));
     hop.addEventListener("close", () => { hop.remove(); xong(hop.returnValue === "dong-y"); });
     document.body.append(hop);
     hop.showModal();
   });
 }
+
+// Nút có data-mo="mã hộp" thì mở hộp đó, nút có data-dong thì đóng hộp đang chứa nó. Chữ đang gõ dở vẫn còn khi mở lại.
+document.addEventListener("click", (e) => {
+  const nut = e.target.closest("[data-mo], [data-dong]");
+  if (nut?.dataset.mo) document.getElementById(nut.dataset.mo).showModal();
+  else nut?.closest("dialog").close();
+});
+
+// Nút chỉ có hình cho thao tác lặp ở từng dòng. Tên đầy đủ nằm ở lời nhắc khi rê chuột và cho trình đọc màn hình.
+export const nutHinh = (hinh, moTa, cuaGi, onclick, them = {}) => el("button", {
+  type: "button", className: `btn-nhat nut-hinh${hinh === "thung-rac" ? " nut-xoa" : ""}`,
+  title: moTa, "aria-label": `${moTa} ${cuaGi}`, onclick, ...them,
+}, icon(hinh));
 
 // Gửi file đang chọn trong ô, trả về tên file đã lưu. Không chọn file thì trả về chuỗi rỗng.
 export async function guiFile(o) {
@@ -77,6 +90,9 @@ export async function guiFile(o) {
 export function thongBao(text) {
   const toast = document.getElementById("toast");
   toast.textContent = text;
+  // Mở lại mỗi lần để thông báo luôn nằm trên hộp thoại đang mở.
+  if (toast.matches(":popover-open")) toast.hidePopover();
+  toast.showPopover();
   toast.classList.add("hien");
   clearTimeout(thongBao.hen);
   thongBao.hen = setTimeout(() => toast.classList.remove("hien"), 5000);
@@ -100,9 +116,9 @@ export async function hienCheDo(luuYDangThat = "Nút Chạy thử ở trang này
   const cauHinh = await api("GET", "/api/config");
   const banner = document.getElementById("modeBanner");
   banner.className = `banner ${cauHinh.dry_run ? "dry" : "live"}`;
-  banner.replaceChildren(icon(cauHinh.dry_run ? "thu" : "canh-bao"), el("span", {}, cauHinh.dry_run
-    ? "CHẾ ĐỘ CHẠY THỬ: không đăng thật lên Facebook."
-    : `ỨNG DỤNG ĐANG BẬT ĐĂNG THẬT. ${luuYDangThat}`));
+  banner.replaceChildren(icon(cauHinh.dry_run ? "thu" : "canh-bao"), el("span", {},
+    el("b", {}, cauHinh.dry_run ? "CHẾ ĐỘ CHẠY THỬ" : "ỨNG DỤNG ĐANG BẬT ĐĂNG THẬT"),
+    cauHinh.dry_run ? ": không đăng thật lên Facebook." : `. ${luuYDangThat}`));
   return cauHinh;
 }
 
@@ -113,7 +129,7 @@ export function boLoc(khung, cacTrangThai, khiDoi) {
     khung.replaceChildren(...["", ...cacTrangThai].map((tt) => el("button", {
       type: "button", className: `tab${tt === dangChon ? " active" : ""}`, "aria-pressed": String(tt === dangChon),
       onclick: () => { dangChon = tt; khiDoi(); khung.querySelector(".active").focus(); },
-    }, `${tt || "Tất cả"} (${tt ? ds.filter((x) => x.status === tt).length : ds.length})`)));
+    }, tt || "Tất cả", el("span", {}, String(tt ? ds.filter((x) => x.status === tt).length : ds.length)))));
     return dangChon;
   };
 }
