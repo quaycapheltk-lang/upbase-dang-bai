@@ -97,3 +97,12 @@ input[type="number"] {
 }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.o-bat { display: flex; align-items: center; gap: 6px; margin: 0; }
+summary { cursor: pointer; }
+.card > summary h2 { display: inline; }
+.card h3 { font-size: 14px; margin: 16px 0 10px; }
+.ds-mau { list-style: none; margin: 12px 0; padding: 0; }
+.ds-mau li { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.ds-mau .than-mau { min-width: 0; }
+.ds-mau .than-mau .note { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ds-mau .tat .than-mau { opacity: 0.55; }

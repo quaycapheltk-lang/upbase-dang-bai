@@ -79,9 +79,7 @@ class AppRuntime:
             raise ValueError("Đề bài không còn ở trạng thái Ý tưởng.")
         try:
             draft = self.store.get_draft(draft_id)
-            mau = next(
-                (t for t in self.store.list_prompt_templates() if t["id"] == draft["prompt_template_id"]), {}
-            )
+            mau = self.store.get_prompt_template(draft["prompt_template_id"] or 0) or {}
             ten, nguoi_viet = tao_nguoi_viet(provider)
             bai = nguoi_viet.viet(
                 ghep_loi_nhac(

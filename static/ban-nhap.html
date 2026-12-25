@@ -28,11 +28,32 @@
         <input type="text" id="tieuDe" required maxlength="200" />
         <label for="thongTin" style="margin-top: 12px;">Thông tin cho AI (sản phẩm, giọng văn, điều cần nhắc)</label>
         <textarea id="thongTin"></textarea>
+        <label for="chonMau" style="margin-top: 12px;">Mẫu lời nhắc</label>
+        <select id="chonMau"></select>
         <div class="actions" style="margin-top: 12px;">
           <button class="btn-primary">Thêm đề bài</button>
         </div>
       </form>
     </section>
+    <details class="card" id="khungMau">
+      <summary><h2>Mẫu lời nhắc</h2> <span class="note" id="demMau"></span></summary>
+      <p class="note">Mẫu dặn AI về giọng văn và cách viết. Ứng dụng luôn tự thêm câu dặn không được bịa giá, số liệu, khuyến mãi.</p>
+      <ul class="ds-mau" id="dsMau"></ul>
+      <form id="formMau">
+        <h3 id="tieuDeFormMau">Thêm mẫu mới</h3>
+        <label for="tenMau">Tên mẫu</label>
+        <input type="text" id="tenMau" required maxlength="120" placeholder="Ví dụ: Giọng vui, kể chuyện" />
+        <label for="loiDan" style="margin-top: 12px;">Lời dặn (thay cho lời dặn mặc định)</label>
+        <textarea id="loiDan" maxlength="8000" placeholder="Ví dụ: Viết như đang kể cho bạn thân, câu ngắn, tối đa 2 biểu tượng cảm xúc."></textarea>
+        <label for="khungDeBai" style="margin-top: 12px;">Khung đề bài (tuỳ chọn)</label>
+        <textarea id="khungDeBai" maxlength="8000" placeholder="Ví dụ: Viết bài giới thiệu {tieu_de}. Các ý cần có: {noi_dung}"></textarea>
+        <p class="note"><code>{tieu_de}</code> và <code>{noi_dung}</code> sẽ được thay bằng tiêu đề và thông tin của đề bài.</p>
+        <div class="actions" style="margin-top: 12px;">
+          <button class="btn-primary" id="nutLuuMau">Thêm mẫu</button>
+          <button type="button" class="btn-secondary" id="nutHuyMau" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+    </details>
     <div id="dsBanNhap"></div>
   </div>
   <div class="toast" id="toast" role="status"></div>
