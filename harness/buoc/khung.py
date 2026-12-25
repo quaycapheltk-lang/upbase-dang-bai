@@ -37,7 +37,9 @@ class Truong:
         text = str(value).strip()
         if self.kieu == "select" and text not in {k for k, _ in self.lua_chon}:
             raise ValueError(f"“{self.nhan}” có lựa chọn không hợp lệ: {text}")
-        return text[:2000]
+        if len(text) > 2000:
+            raise ValueError(f"“{self.nhan}” dài quá 2000 ký tự.")
+        return text
 
     def mo_ta_json(self) -> dict[str, Any]:
         return {

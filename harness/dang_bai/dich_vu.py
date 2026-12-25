@@ -4,6 +4,7 @@ Mọi đường đăng (nút quét, quy trình, hẹn giờ) đều đi qua `dan
 chốt dưới đây luôn có hiệu lực dù người dùng xếp các bước theo thứ tự nào:
 
 - đọc lại bài từ DB ngay trước khi đăng: phải Đã duyệt, đến giờ, chưa có link;
+- bài còn chữ [GIẢ LẬP] thì không bao giờ được đăng thật;
 - khi đăng thật, "giữ chỗ" bài bằng `idempotency_key` trước khi gọi Meta. Ứng dụng
   tắt đột ngột giữa chừng thì lần sau cũng không tự đăng lại bài đó.
 """
@@ -11,6 +12,7 @@ chốt dưới đây luôn có hiệu lực dù người dùng xếp các bướ
 from __future__ import annotations
 
 import threading
+import unicodedata
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.store import PostStore
 from meta_client import PublishResult, publish_to_facebook_page
 
@@ -68,6 +71,12 @@ class DichVuDangBai:
                 return self._ket_qua(post_id, dry_run, skipped=True, error=ly_do)
             assert post is not None
 
+            if not dry_run and DAU_GIA_LAP in unicodedata.normalize("NFC", post["content"]).upper():
+                ket_qua = self._ket_qua(
+                    post_id, dry_run, error=f"Bài còn chữ {DAU_GIA_LAP} do AI giả lập viết. Sửa lại nội dung rồi duyệt lại."
+                )
+                self.ghi_ket_qua(ket_qua)
+                return ket_qua
             if not dry_run and not self.store.claim_post(post_id, uuid.uuid4().hex):
                 return self._ket_qua(post_id, dry_run, skipped=True, error="Bài đang được xử lý ở lượt khác")
 
