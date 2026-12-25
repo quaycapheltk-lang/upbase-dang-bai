@@ -48,7 +48,7 @@ flowchart LR
     D --> E["Chặn bài chưa duyệt"] --> F["Đăng Fanpage (chạy thử)"] --> G["Ghi kết quả"] --> H["Soạn tóm tắt"]
 ```
 
-- Muốn chặn bài quá ngắn, bài có từ cấm hoặc còn chữ `[GIẢ LẬP]`: thêm bước **Kiểm tra nội dung** rồi kéo lên trước bước Đăng Fanpage.
+- Muốn chặn bài quá ngắn, bài có từ cấm hoặc còn chữ `[GIẢ LẬP]`: thêm bước **Kiểm tra nội dung**. Ứng dụng tự đặt nó trước bước Đăng Fanpage.
 - Quy trình **không tự chạy** cho tới khi bật bước **Hẹn giờ tự chạy**. Ứng dụng phải đang mở thì hẹn giờ mới có tác dụng.
 - AI viết xong thì bài ở trạng thái Chờ duyệt. AI không tự duyệt.
 - Dù xếp các bước theo thứ tự nào, bài chỉ được đăng khi: Đã duyệt, đã đến giờ, chưa có link.

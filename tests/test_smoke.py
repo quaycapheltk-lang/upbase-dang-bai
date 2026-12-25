@@ -68,7 +68,8 @@ class SmokeTestUpbaseDangBai(unittest.TestCase):
             "/api/posts",
             {"scheduled_at": past, "content": "Bài sẵn sàng đăng thử", "image_ref": img_name, "status": "Đã duyệt"},
         )
-        _, p_empty = self._req("POST", "/api/posts", {"scheduled_at": past, "content": "", "status": "Đã duyệt"})
+        # API không nhận bài trống, nên ghi thẳng vào kho (như bài lấy từ Notion bị thiếu nội dung).
+        p_empty = {"post": self.runtime.store.create_post(past, "", status="Đã duyệt")}
 
         # 3. Chạy quét lần 1
         _, run1 = self._req("POST", "/api/run-due")

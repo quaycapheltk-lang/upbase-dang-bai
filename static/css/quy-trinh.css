@@ -25,3 +25,7 @@
 .chon-quy-trinh .o-chon { flex: 1 1 260px; }
 .chon-quy-trinh form { flex-basis: 100%; }
 .chon-quy-trinh form input { flex: 1 1 220px; }
+@media (max-width: 560px) {
+  .buoc-dau { flex-wrap: wrap; }
+  .buoc-ten { flex-basis: 75%; }
+}

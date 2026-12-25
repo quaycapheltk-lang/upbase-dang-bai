@@ -56,6 +56,14 @@ def danh_sach(req: YeuCau) -> PhanHoi:
     return PhanHoi({"posts": req.runtime.store.list_posts()})
 
 
+def tai_file(req: YeuCau) -> PhanHoi:
+    """Nhận một ảnh hoặc video, trả về tên để gắn vào bài."""
+    _, uploaded = _parse_multipart(req.content_type, req.body)
+    if uploaded is None:
+        raise ValueError("Chưa chọn file, hoặc file rỗng.")
+    return PhanHoi({"image_ref": req.runtime.save_uploaded_image(*uploaded)}, HTTPStatus.CREATED)
+
+
 def them(req: YeuCau) -> PhanHoi:
     if "multipart/form-data" in req.content_type:
         data, uploaded = _parse_multipart(req.content_type, req.body)
@@ -65,6 +73,8 @@ def them(req: YeuCau) -> PhanHoi:
         data = req.json()
     if (data.get("status") or "Nháp") not in TRANG_THAI_TU_CHON:
         raise ValueError("Bài mới chỉ có thể là Nháp hoặc Đã duyệt.")
+    if not str(data.get("content") or "").strip():
+        raise ValueError("Cần nhập nội dung bài.")
     post = req.runtime.store.create_post(
         scheduled_at=data.get("scheduled_at", ""),
         content=data.get("content", ""),
@@ -83,6 +93,13 @@ def sua(req: YeuCau) -> PhanHoi:
     updates = {k: v for k, v in req.json().items() if k in COT_DUOC_SUA}
     if updates.get("status", "Nháp") not in TRANG_THAI_TU_CHON:
         raise ValueError("Chỉ chuyển được bài sang Nháp hoặc Đã duyệt. Đã đăng và Lỗi do ứng dụng tự ghi.")
+    if "content" in updates and not str(updates["content"] or "").strip():
+        raise ValueError("Cần nhập nội dung bài.")
+    # Người duyệt chỉ đồng ý với bản họ đã xem: đổi nội dung hoặc ảnh thì phải duyệt lại.
+    if hien_tai["status"] == "Đã duyệt" and any(
+        str(updates.get(k, hien_tai[k])).strip() != hien_tai[k] for k in ("content", "image_ref")
+    ):
+        updates |= {"status": "Nháp", "approved_by": ""}
     if updates.get("status") == "Đã duyệt" and hien_tai["status"] == "Lỗi":
         updates["error_note"] = ""  # duyệt lại thì bỏ lời báo lỗi cũ
     post = req.runtime.store.update_post(req.id, updates)
@@ -120,6 +137,7 @@ DUONG: list[Duong] = [
     ("GET", r"/api/config", cau_hinh),
     ("GET", r"/api/posts", danh_sach),
     ("POST", r"/api/posts", them),
+    ("POST", r"/api/uploads", tai_file),
     ("PATCH", r"/api/posts/(\d+)", sua),
     ("DELETE", r"/api/posts/(\d+)", xoa),
     ("POST", r"/api/posts/(\d+)/ve-nhap", ve_nhap),

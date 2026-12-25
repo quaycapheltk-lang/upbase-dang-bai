@@ -256,7 +256,10 @@ $("loaiMoi").addEventListener("change", (e) => { $("moTaLoai").textContent = loa
 $("nutThem").addEventListener("click", () => {
   const loai = loaiBuoc[$("loaiMoi").value];
   const id = `node_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  cacBuoc().push({
+  // Đặt vào chỗ hợp lý: sau mọi bước thường đứng trước nó. Không vừa ý thì kéo đi chỗ khác.
+  const thuTu = Object.keys(loaiBuoc);
+  const sau = cacBuoc().findLastIndex((b) => thuTu.indexOf(b.type) <= thuTu.indexOf(loai.loai));
+  cacBuoc().splice(sau + 1, 0, {
     id, type: loai.loai, label: loai.ten, enabled: true,
     config: Object.fromEntries(loai.truong.map((t) => [t.ten, t.mac_dinh])),
   });

@@ -1,10 +1,13 @@
-import { an, api, el, gioMacDinh, hienCheDo, thongBao } from "./chung.js";
+import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, nhanTrangThai, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const MAU = { "Ý tưởng": "Nháp", "AI đang viết": "Nháp", "Chờ duyệt": "Đã duyệt", "Sẵn sàng": "Đã đăng" };
 
+let cacBanNhap = [];
 let cacMau = [];
 let mauDangSua = null;
+
+const veTab = boLoc($("boLoc"), Object.keys(MAU), () => veDanhSach());
 
 const mauCua = (draft) => cacMau.find((m) => m.id === draft.prompt_template_id);
 
@@ -52,7 +55,7 @@ function phanDeBai(draft, loi) {
   const mau = el("select", { id: `mau-${draft.id}` }, ...luaChonMau(draft.prompt_template_id));
   return el("div", {},
     el("p", { className: "note" }, loi ? "AI chưa viết được. Xem lý do ở trên rồi bấm Thử lại." : "Chờ AI viết ở lượt chạy quy trình tới."),
-    el("details", {},
+    el("details", { id: `sua-${draft.id}` },
       el("summary", {}, "Sửa đề bài"),
       ...cacO.map((o) => o.khung),
       el("label", { htmlFor: mau.id }, "Mẫu lời nhắc"), mau,
@@ -60,7 +63,7 @@ function phanDeBai(draft, loi) {
         className: "btn-secondary",
         onclick: an(async () => {
           await api("PATCH", `/api/drafts/${draft.id}`, {
-            ...Object.fromEntries(cacO.map((o) => [o.cot, o.doc()])), prompt_template_id: mau.value || null,
+            ...Object.fromEntries(cacO.map((o) => [o.cot, o.doc()])), prompt_template_id: $(mau.id).value || null,
           });
           thongBao("Đã lưu đề bài.");
           await tai();
@@ -89,19 +92,21 @@ function phanDuyet(draft) {
   const gio = el("input", { type: "datetime-local", id: `gio-${draft.id}`, value: gioMacDinh() });
   const nguoi = el("input", { type: "text", id: `nguoi-${draft.id}`, placeholder: "Tên của bạn" });
   const anh = el("input", { type: "text", id: `anh-${draft.id}`, placeholder: "https://..." });
+  const file = el("input", { type: "file", id: `file-${draft.id}`, accept: "image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" });
   return el("div", {},
     ...cacO.map((o) => o.khung),
     el("div", { className: "grid" },
       el("div", {}, el("label", { htmlFor: gio.id }, "Ngày giờ đăng"), gio),
       el("div", {}, el("label", { htmlFor: nguoi.id }, "Người duyệt"), nguoi),
-      el("div", { className: "full" }, el("label", { htmlFor: anh.id }, "Link ảnh (tuỳ chọn)"), anh)),
+      el("div", {}, el("label", { htmlFor: file.id }, "Ảnh hoặc video từ máy (tuỳ chọn)"), file),
+      el("div", {}, el("label", { htmlFor: anh.id }, "Hoặc dán link ảnh, video"), anh)),
     el("div", { className: "actions", style: "margin-top: 12px" },
       el("button", {
         className: "btn-ok",
         onclick: an(async () => {
           await luu();
           const { post } = await api("POST", `/api/drafts/${draft.id}/duyet`, {
-            scheduled_at: gio.value, reviewer: nguoi.value, image_ref: anh.value,
+            scheduled_at: $(gio.id).value, reviewer: $(nguoi.id).value, image_ref: (await guiFile($(file.id))) || $(anh.id).value,
           });
           thongBao(`Đã duyệt thành bài đăng #${post.id}.`);
           await tai();
@@ -122,13 +127,13 @@ function veBanNhap(draft) {
   const loi = draft.review_note.startsWith("[Lỗi AI]");
   const than = { "Chờ duyệt": () => phanDuyet(draft),
     "Sẵn sàng": () => el("p", { style: "white-space: pre-wrap" }, draft.generated_caption),
-    "AI đang viết": () => el("p", { className: "note" }, "AI đang viết, tải lại trang sau ít phút."),
+    "AI đang viết": () => el("p", { className: "note" }, "AI đang viết, trang sẽ tự cập nhật khi xong."),
     "Ý tưởng": () => phanDeBai(draft, loi),
   }[draft.status]();
   return el("section", { className: "card" },
-    el("div", { className: "actions", style: "justify-content: space-between" },
+    el("div", { className: "actions", style: "justify-content: space-between; margin-bottom: 8px" },
       el("h2", { style: "margin: 0" }, `#${draft.id} ${draft.brief_title}`),
-      el("span", { className: `pill s-${MAU[draft.status]}` }, draft.status)),
+      nhanTrangThai(draft.status, MAU[draft.status])),
     draft.brief_input ? el("p", { className: "note", style: "white-space: pre-wrap" }, draft.brief_input) : "",
     mauCua(draft) ? el("p", { className: "note" }, `Mẫu lời nhắc: ${mauCua(draft).name}`) : "",
     draft.review_note ? el("p", { className: loi ? "err-text" : "note" }, draft.review_note) : "",
@@ -148,12 +153,27 @@ function veBanNhap(draft) {
       }, "Xoá")));
 }
 
-async function tai() {
-  const { drafts } = await api("GET", "/api/drafts");
-  $("dsBanNhap").replaceChildren(...(drafts.length
-    ? drafts.reverse().map(veBanNhap)
-    : [el("p", { className: "note" }, "Chưa có đề bài nào.")]));
+function veDanhSach() {
+  const loc = veTab(cacBanNhap);
+  const hien = loc ? cacBanNhap.filter((d) => d.status === loc) : cacBanNhap;
+  // Giữ lại những ô người dùng đang gõ dở khi vẽ lại danh sách.
+  const dangGo = [...$("dsBanNhap").querySelectorAll("[data-dang-go]")];
+  const dangMo = [...$("dsBanNhap").querySelectorAll("details[open]")];
+  $("dsBanNhap").replaceChildren(...(hien.length
+    ? hien.map(veBanNhap)
+    : [el("p", { className: "card trong" }, cacBanNhap.length ? `Không có bản nháp nào ở trạng thái ${loc}.` : "Chưa có đề bài nào. Thêm đề bài đầu tiên ở khung trên.")]));
+  for (const o of dangMo) if ($(o.id)) $(o.id).open = true;
+  for (const o of dangGo) $(o.id)?.replaceWith(o);
 }
+
+async function tai() {
+  cacBanNhap = (await api("GET", "/api/drafts")).drafts.reverse();
+  veDanhSach();
+  clearTimeout(tai.hen);
+  if (cacBanNhap.some((d) => d.status === "AI đang viết")) tai.hen = setTimeout(an(tai), 3000);
+}
+
+$("dsBanNhap").addEventListener("input", (e) => { e.target.dataset.dangGo = "1"; });
 
 $("formDeBai").addEventListener("submit", an(async (e) => {
   e.preventDefault();
@@ -174,6 +194,7 @@ $("formMau").addEventListener("submit", an(async (e) => {
 }));
 $("nutHuyMau").addEventListener("click", () => suaMau(null));
 
+tuTaiLai(tai);
 an(async () => {
   hienCheDo().catch((err) => thongBao(err.message));
   await taiMau();

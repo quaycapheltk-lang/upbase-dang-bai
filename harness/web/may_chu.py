@@ -100,5 +100,10 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+class MayChu(ThreadingHTTPServer):
+    # Trên Windows, dùng lại địa chỉ nghĩa là hai bản ứng dụng chiếm chung một cổng mà không báo lỗi.
+    allow_reuse_address = os.name != "nt"
+
+
 def create_server(host: str, port: int, runtime: AppRuntime) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), make_handler(runtime))
+    return MayChu((host, port), make_handler(runtime))
