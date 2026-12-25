@@ -84,7 +84,7 @@ harness/
   dang_bai/         đăng bài, có chốt chống đăng nhầm và đăng trùng
   store/            đọc và ghi SQLite
   web/              máy chủ và API
-static/             giao diện (HTML, CSS, JS)
+static/             giao diện (HTML, CSS, JS); màu khai báo ở css/chung.css, phông ở font/
 tests/              kiểm thử tự động
 docs/               hướng dẫn sử dụng, thiết kế và bảng chia việc
 ```
@@ -105,7 +105,7 @@ Chép `.env.example` thành `.env` rồi điền phần cần dùng và mở l�
 
 - **Notion:** `NOTION_SYNC_ENABLED=true`, `NOTION_TOKEN`, `NOTION_DB_PUBLISH_ID`, sau đó bật bước **Lấy bài từ Notion**. Database cần đúng tên cột: `Nội dung`, `Link ảnh/video`, `Ngày giờ đăng` (có cả giờ), `Trạng thái` (Select hoặc Status), `Link bài` (URL), `Ghi chú lỗi` (Text).
 - **Notion, bản nháp:** thêm `NOTION_DB_DRAFTS_ID`, rồi thêm bước **Đồng bộ bản nháp Notion** vào quy trình (một bước trước AI viết để lấy đề bài, một bước sau để đẩy bài lên). Cột cần có: `Tiêu đề`, `Thông tin`, `Caption`, `Hashtag`, `Lời kêu gọi` (đều kiểu Text, riêng `Tiêu đề` có thể là Title) và `Trạng thái` (Select hoặc Status, gồm Ý tưởng, Chờ duyệt, Sẵn sàng).
-- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN`, `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Quét & Đăng bài đến giờ** ở trang Bài đăng sẽ đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
+- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN`, `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
 
 ## Muốn góp phần
 

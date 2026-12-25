@@ -2,7 +2,7 @@
 
 Dành cho người không biết code. Làm theo từ trên xuống, bạn sẽ đi hết một vòng: nhập đề bài, AI viết, duyệt, chạy thử, đọc nhật ký.
 
-> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy khung vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy khung đỏ báo **ĐĂNG THẬT**, hãy dừng lại và hỏi anh Kiệt.
+> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy khung vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy khung đỏ báo **ĐĂNG THẬT** hoặc nút màu cam **Đăng thật bài đến giờ**, hãy dừng lại và hỏi anh Kiệt.
 
 ## 1. Mở ứng dụng
 
@@ -77,7 +77,7 @@ Chưa ưng thì bấm **Cho AI viết lại**, rồi chạy quy trình thêm l�
 
 ## 6. Chạy thử việc đăng
 
-Vào trang **Bài đăng**, bấm **Quét & Đăng bài đến giờ**. Bấm **Chạy thử** ở trang Quy trình cũng được.
+Vào trang **Bài đăng**, bấm **Chạy thử bài đến giờ**. Bấm **Chạy thử** ở trang Quy trình cũng được.
 
 ![Trang Bài đăng, có bài ở đủ bốn trạng thái](anh/bai-dang.png)
 
