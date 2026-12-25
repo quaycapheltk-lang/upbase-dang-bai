@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Optional
 
 
+LINK_CHAY_THU = "https://facebook.com/dry-run/"  # đầu link giả, để phân biệt với bài đã đăng thật
+
 # Video: chỉ nhận loại phổ biến, gửi trong một lần gọi. Tài liệu Meta không ghi rõ mức tối đa
 # cho cách gửi này, nên 100 MB là giới hạn riêng của ứng dụng (cả file nằm trong bộ nhớ khi gửi).
 # https://developers.facebook.com/docs/graph-api/reference/page/videos/
@@ -136,7 +138,7 @@ def publish_to_facebook_page(
     ten_o_chu = "description" if video else "caption"
 
     if dry_run:
-        fake_post_url = f"https://facebook.com/dry-run/page/posts/{post_id}"
+        fake_post_url = f"{LINK_CHAY_THU}page/posts/{post_id}"
         return PublishResult(
             ok=True,
             post_url=fake_post_url,

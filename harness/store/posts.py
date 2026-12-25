@@ -8,7 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from harness.config import VALID_STATUSES, normalize_schedule
+from harness.config import VALID_STATUSES, normalize_schedule, now_text
+from meta_client import LINK_CHAY_THU
 
 
 class PostsMixin:
@@ -160,6 +161,24 @@ class PostsMixin:
                 return None
             row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
             return dict(row)
+
+    def dua_ve_nhap(self, post_id: int) -> dict[str, Any] | None:
+        """Đưa bài đã chạy thử về Nháp. Điều kiện nằm ngay trong câu lệnh ghi để bài đăng thật không bao giờ lọt."""
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE posts SET status = 'Nháp', post_url = '', error_note = '', approved_by = '',
+                                 idempotency_key = '', updated_at = ?
+                WHERE id = ? AND status = 'Đã đăng' AND substr(post_url, 1, ?) = ?
+                """,
+                (now_text(), post_id, len(LINK_CHAY_THU), LINK_CHAY_THU),
+            )
+            row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+        if row is None:
+            return None
+        if cur.rowcount != 1:
+            raise ValueError("Chỉ đưa về Nháp được bài đã chạy thử. Bài đăng thật phải giữ nguyên để không đăng trùng.")
+        return dict(row)
 
     def delete_post(self, post_id: int) -> bool:
         with self._lock, self._connect() as conn:

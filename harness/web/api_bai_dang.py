@@ -9,11 +9,9 @@ from http import HTTPStatus
 
 from harness.web.khung import Duong, PhanHoi, YeuCau, khong_tim_thay
 
-# Các cột người dùng được sửa. Khoá chống đăng trùng không nằm trong danh sách này.
-COT_DUOC_SUA = {
-    "scheduled_at", "content", "image_ref", "status", "post_url", "error_note",
-    "title", "channel", "draft_id", "approved_by",
-}
+# Các cột người dùng được sửa. Link bài, ghi chú lỗi và khoá chống đăng trùng do ứng dụng tự ghi.
+COT_DUOC_SUA = {"scheduled_at", "content", "image_ref", "status", "title", "approved_by"}
+TRANG_THAI_TU_CHON = ("Nháp", "Đã duyệt")
 
 
 def _parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], tuple[str, bytes] | None]:
@@ -65,6 +63,8 @@ def them(req: YeuCau) -> PhanHoi:
             data["image_ref"] = req.runtime.save_uploaded_image(*uploaded)
     else:
         data = req.json()
+    if (data.get("status") or "Nháp") not in TRANG_THAI_TU_CHON:
+        raise ValueError("Bài mới chỉ có thể là Nháp hoặc Đã duyệt.")
     post = req.runtime.store.create_post(
         scheduled_at=data.get("scheduled_at", ""),
         content=data.get("content", ""),
@@ -75,8 +75,24 @@ def them(req: YeuCau) -> PhanHoi:
 
 
 def sua(req: YeuCau) -> PhanHoi:
+    hien_tai = req.runtime.store.get_post(req.id)
+    if hien_tai is None:
+        raise khong_tim_thay("bài viết")
+    if hien_tai["status"] == "Đã đăng" or hien_tai["post_url"].strip():
+        raise ValueError("Bài đã đăng thì không sửa được. Bài chạy thử thì bấm Đưa về Nháp trước.")
     updates = {k: v for k, v in req.json().items() if k in COT_DUOC_SUA}
+    if updates.get("status", "Nháp") not in TRANG_THAI_TU_CHON:
+        raise ValueError("Chỉ chuyển được bài sang Nháp hoặc Đã duyệt. Đã đăng và Lỗi do ứng dụng tự ghi.")
+    if updates.get("status") == "Đã duyệt" and hien_tai["status"] == "Lỗi":
+        updates["error_note"] = ""  # duyệt lại thì bỏ lời báo lỗi cũ
     post = req.runtime.store.update_post(req.id, updates)
+    if post is None:
+        raise khong_tim_thay("bài viết")
+    return PhanHoi({"post": post})
+
+
+def ve_nhap(req: YeuCau) -> PhanHoi:
+    post = req.runtime.store.dua_ve_nhap(req.id)
     if post is None:
         raise khong_tim_thay("bài viết")
     return PhanHoi({"post": post})
@@ -106,6 +122,7 @@ DUONG: list[Duong] = [
     ("POST", r"/api/posts", them),
     ("PATCH", r"/api/posts/(\d+)", sua),
     ("DELETE", r"/api/posts/(\d+)", xoa),
+    ("POST", r"/api/posts/(\d+)/ve-nhap", ve_nhap),
     ("POST", r"/api/run-due", quet),
     ("GET", r"/api/export\.csv", xuat_csv),
 ]

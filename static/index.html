@@ -154,7 +154,8 @@
           ? "<button class='btn-ok btn-sm' onclick='setStatus(" + p.id + ", \"Đã duyệt\")'>Duyệt bài</button>"
           : (p.status === "Đã duyệt"
             ? "<button class='btn-secondary btn-sm' onclick='setStatus(" + p.id + ", \"Nháp\")'>Về Nháp</button>"
-            : "");
+            : (p.post_url.startsWith("https://facebook.com/dry-run/")
+              ? "<button class='btn-secondary btn-sm' onclick='veNhap(" + p.id + ")'>Đưa về Nháp</button>" : ""));
         return "<tr>"
           + "<td>#" + p.id + "</td>"
           + "<td style='white-space:nowrap'>" + escapeHtml(p.scheduled_at) + "</td>"
@@ -187,6 +188,13 @@
         return;
       }
       showToast("Đã chuyển bài #" + id + " sang: " + status);
+      await loadPosts();
+    }
+
+    async function veNhap(id) {
+      const res = await fetch("/api/posts/" + id + "/ve-nhap", { method: "POST" });
+      const data = await res.json();
+      showToast(res.ok ? "Đã đưa bài #" + id + " về Nháp. Duyệt lại để chạy thử lần nữa." : data.error);
       await loadPosts();
     }
 
