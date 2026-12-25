@@ -59,6 +59,7 @@ flowchart LR
 | Lưu bài, duyệt, quy trình, nhật ký | Chạy thật trên máy (SQLite, file `data/posts.db`) |
 | Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
 | AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
+| AI viết bài qua Ollama | Đã nối, mới thử với Ollama giả. Miễn phí khi chạy trên máy, cần cài Ollama và điền `OLLAMA_MODEL` |
 | Đồng bộ Notion | Có cho database Đăng bài và Bản nháp, mới thử với Notion giả. Mặc định tắt |
 | Đăng video | MP4, MOV tối đa 100 MB, gửi một lần. Mới thử với Meta giả |
 | Gửi tóm tắt cho nhóm | Chỉ soạn chữ để tự chép, không tự gửi |

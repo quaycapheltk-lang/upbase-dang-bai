@@ -14,7 +14,7 @@ THAM_SO = (
     "--no-tools", "--no-mcp", "--no-extensions", "--no-skills",
     "--no-prompt-templates", "--no-context-files", "--no-session",
 )
-BIEN_BI_MAT = ("META_", "NOTION_")
+BIEN_BI_MAT = ("META_", "NOTION_", "OLLAMA_API_KEY")
 
 
 class AiPiOd(NguoiViet):
@@ -25,7 +25,7 @@ class AiPiOd(NguoiViet):
         if lenh is None:
             raise LoiAiViet("Máy này chưa có lệnh pi-od. Chọn AI khác ở bước AI viết bản nháp.")
         env = {k: v for k, v in os.environ.items() if not k.startswith(BIEN_BI_MAT)}
-        timeout = int(os.environ.get("AI_WRITER_TIMEOUT", "180"))
+        timeout = int(os.environ.get("AI_WRITER_TIMEOUT", "").strip() or 180)
         with tempfile.TemporaryDirectory() as tmp:
             try:
                 res = subprocess.run(

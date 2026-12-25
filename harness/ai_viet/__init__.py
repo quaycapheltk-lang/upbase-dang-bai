@@ -6,10 +6,12 @@ import os
 
 from harness.ai_viet.gia_lap import AiGiaLap
 from harness.ai_viet.khung import BaiViet, LoiAiViet, NguoiViet
+from harness.ai_viet.ollama import AiOllama
 from harness.ai_viet.pi_od import AiPiOd
 
 NHA_CUNG_CAP: dict[str, type[NguoiViet]] = {
     "pi_od": AiPiOd,
+    "ollama": AiOllama,
     "gia_lap": AiGiaLap,
 }
 
