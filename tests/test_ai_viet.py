@@ -85,8 +85,7 @@ class AiViet(TestCoRuntime):
         lenh = self.tmp / "pi-od"
         lenh.write_text(
             '#!/bin/sh\n[ -z "$META_PAGE_ACCESS_TOKEN" ] || exit 9\n'
-            'case " $* " in *" --no-tools "* -- "*) echo \'{"caption":"Xong"}\';; *) exit 8;; esac\n'
-        )
+            'case " $* " in *" --no-tools "*" -- "*) echo \'{"caption":"Xong"}\';; *) exit 8;; esac\n'        )
         lenh.chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": f"{self.tmp}:/usr/bin:/bin", "META_PAGE_ACCESS_TOKEN": "bi-mat"}):
             self.assertEqual(AiPiOd().viet("đề bài").caption, "Xong")
