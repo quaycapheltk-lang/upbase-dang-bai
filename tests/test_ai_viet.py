@@ -51,6 +51,32 @@ class AiViet(TestCoRuntime):
             with self.assertRaises(LoiAiViet):
                 doc_ket_qua(sai)
 
+    def test_doc_ket_qua_tu_choi_caption_sai_kieu(self) -> None:
+        for sai in (
+            '{"caption": true}', '{"caption": 123}',
+            '{"caption": ["Xin chào"]}', '{"caption": {"text": "Xin chào"}}',
+            '{"caption": null}', '{"caption": "   "}',
+        ):
+            with self.subTest(phan_hoi=sai):
+                with self.assertRaises(LoiAiViet):
+                    doc_ket_qua(sai)
+
+    def test_doc_ket_qua_bo_qua_caption_sai_kieu(self) -> None:
+        bai = doc_ket_qua('{"caption": 123} rồi {"caption": "  Bài hợp lệ  "}')
+        self.assertEqual(bai.caption, "Bài hợp lệ")
+
+    def test_caption_sai_kieu_khong_chuyen_cho_duyet(self) -> None:
+        draft_id = self.store.create_draft("Đề")["id"]
+        with mock.patch("harness.ai_viet.gia_lap.AiGiaLap.viet",
+                        side_effect=lambda _: doc_ket_qua('{"caption": true}')):
+            with self.assertRaises(LoiAiViet):
+                self.rt.viet_ban_nhap(draft_id)
+        draft = self.store.get_draft(draft_id)
+        self.assertEqual(draft["status"], "Ý tưởng")
+        self.assertTrue(draft["review_note"].startswith("[Lỗi AI]"))
+        self.assertEqual(draft["generated_caption"], "")
+        self.assertEqual(self.store.list_posts(), [])
+
     def test_mau_loi_nhac(self) -> None:
         self.assertIn("Viết về Trà, giữ {ngoặc}", ghep_loi_nhac("Trà", "", "", "Viết về {tieu_de}, giữ {ngoặc}"))
         self.assertIn("Tiêu đề: Trà", ghep_loi_nhac("Trà", "", "", "Viết vui"))
@@ -59,8 +85,7 @@ class AiViet(TestCoRuntime):
         lenh = self.tmp / "pi-od"
         lenh.write_text(
             '#!/bin/sh\n[ -z "$META_PAGE_ACCESS_TOKEN" ] || exit 9\n'
-            'case " $* " in *" --no-tools "*" -- "*) echo \'{"caption":"Xong"}\';; *) exit 8;; esac\n'
-        )
+            'case " $* " in *" --no-tools "*" -- "*) echo \'{"caption":"Xong"}\';; *) exit 8;; esac\n'        )
         lenh.chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": f"{self.tmp}:/usr/bin:/bin", "META_PAGE_ACCESS_TOKEN": "bi-mat"}):
             self.assertEqual(AiPiOd().viet("đề bài").caption, "Xong")

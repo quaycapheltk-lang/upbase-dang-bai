@@ -38,7 +38,7 @@ def ghep_loi_nhac(tieu_de: str, noi_dung: str, system_prompt: str = "", user_tem
 
 
 def doc_ket_qua(text: str) -> BaiViet:
-    """Lấy đối tượng JSON đầu tiên có `caption`, kể cả khi AI bọc thêm chữ hay ```."""
+    """Lấy đối tượng JSON đầu tiên có `caption` là chuỗi không rỗng, kể cả khi AI bọc thêm chữ hay ```."""
     decoder = json.JSONDecoder(strict=False)
     pos = text.find("{")
     while pos != -1:
@@ -46,10 +46,11 @@ def doc_ket_qua(text: str) -> BaiViet:
             data, _ = decoder.raw_decode(text, pos)
         except json.JSONDecodeError:
             data = None
-        if isinstance(data, dict) and str(data.get("caption") or "").strip():
+        caption = data.get("caption") if isinstance(data, dict) else None
+        if isinstance(caption, str) and caption.strip():
             tags = data.get("hashtags") or ""
             return BaiViet(
-                caption=str(data["caption"]).strip(),
+                caption=caption.strip(),
                 hashtags=(" ".join(map(str, tags)) if isinstance(tags, list) else str(tags)).strip(),
                 cta=str(data.get("cta") or "").strip(),
             )
