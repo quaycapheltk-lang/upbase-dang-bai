@@ -7,52 +7,75 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/css/chung.css" />
 </head>
-<body>
-  <div class="thanh-menu">
-    <div>
-      <a class="hieu" href="/"><b>Upbase</b> Đăng Bài</a>
-      <nav class="menu" aria-label="Các trang">
-        <a href="/" aria-current="page">Bài đăng</a>
-        <a href="/ban-nhap">Bản nháp AI</a>
-        <a href="/quy-trinh">Quy trình</a>
-      </nav>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" aria-current="page" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/ban-nhap" title="Bản nháp" aria-label="Bản nháp"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tep"></use></svg></a>
+      <a href="/quy-trinh" title="Quy trình" aria-label="Quy trình"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#luong"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
     </div>
-  </div>
-  <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
-  <main class="wrap">
-    <header>
-      <div>
-        <h1>Bài đăng</h1>
-        <div class="sub">Chỉ tự đăng bài có trạng thái <b>Đã duyệt</b>, <b>đến giờ</b> và <b>chưa có link bài</b>.</div>
-      </div>
-      <div class="actions">
-        <button class="btn-secondary" id="nutQuet" disabled>Đang kiểm tra...</button>
-        <button class="btn-primary" id="nutThemBai"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Thêm bài</button>
-      </div>
-    </header>
+  </aside>
 
-    <section class="card" aria-label="Danh sách bài đăng">
-      <div class="thanh-loc">
-        <div class="tabs" id="boLoc"></div>
-        <a class="btn-link btn-nhat btn-sm" href="/api/export.csv" title="Xuất danh sách ra file CSV"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tai-ve"></use></svg><span>Xuất CSV</span></a>
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Bài đăng</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right">
+      <button class="btn-secondary" id="nutThemBai"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Thêm bài</button>
+      <button class="btn-primary" id="nutQuet" disabled>Đang kiểm tra...</button>
+    </div>
+  </header>
+
+  <main class="dock-main">
+    <section class="kpi-strip" id="kpiStrip" aria-label="Tổng quan hàng đợi">
+      <div class="kpi-cell"><div><div class="kpi-label">Tổng bài trong lịch</div><div class="kpi-sub">Tất cả trạng thái</div></div><div class="kpi-val" id="kpiTong">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Chờ duyệt (Nháp)</div><div class="kpi-sub">Chưa tự đăng</div></div><div class="kpi-val" id="kpiNhap">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Đã duyệt · Sẵn sàng</div><div class="kpi-sub">Tự đăng khi đến giờ</div></div><div class="kpi-val cho" id="kpiDuyet">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Đã đăng</div><div class="kpi-sub" id="kpiLoiSub">0 bài lỗi</div></div><div class="kpi-val ok" id="kpiDang">0</div></div>
+    </section>
+
+    <div class="thanh-loc">
+      <div class="tabs" id="boLoc"></div>
+      <div class="loc-phai">
+        <a class="btn-link btn-secondary btn-sm" href="/api/export.csv" title="Xuất danh sách ra file CSV"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tai-ve"></use></svg><span>Xuất CSV</span></a>
       </div>
+    </div>
+
+    <div class="dock-scroll">
       <table>
         <thead>
           <tr>
             <th>Mã</th>
-            <th>Nội dung</th>
+            <th>Nội dung bài viết</th>
             <th>Giờ đăng</th>
             <th>Trạng thái</th>
             <th>Kết quả</th>
-            <th><span class="an-chu">Thao tác</span></th>
+            <th style="text-align:right;">Thao tác</th>
           </tr>
         </thead>
         <tbody id="dsBai">
           <tr><td colspan="6" class="trong">Đang tải dữ liệu...</td></tr>
         </tbody>
       </table>
-    </section>
+    </div>
   </main>
+
+  <footer class="statusbar">
+    <span id="sbTomTat">Đang tải hàng đợi bài đăng...</span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Local · 127.0.0.1:8787</span>
+  </footer>
 
   <dialog id="hopThem" aria-labelledby="tieuDeThem">
     <form id="formBai">
@@ -89,6 +112,7 @@
       </div>
     </form>
   </dialog>
+
   <dialog id="hopSua" aria-labelledby="tieuDeSua">
     <form id="formSua">
       <div class="dau-the">
@@ -111,6 +135,7 @@
       </div>
     </form>
   </dialog>
+
   <div class="toast" id="toast" role="status" popover="manual"></div>
   <script type="module" src="/static/js/bai-dang.js"></script>
 </body>

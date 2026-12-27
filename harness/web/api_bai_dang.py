@@ -46,7 +46,7 @@ def cau_hinh(req: YeuCau) -> PhanHoi:
         {
             "dry_run": rt.dry_run,
             "auto_scan_seconds": rt.auto_scan_seconds,
-            "meta_configured": bool(rt.page_id and rt.access_token),
+            "meta_configured": bool(rt.page_id and rt.dang_bai.cau_hinh.khoa()),
             "graph_version": rt.graph_version,
         }
     )

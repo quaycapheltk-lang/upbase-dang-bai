@@ -1,4 +1,4 @@
-import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, thongBao, tuTaiLai } from "./chung.js";
+import { an, api, boLoc, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, taiTrangThaiFb, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const LINK_CHAY_THU = "https://facebook.com/dry-run/";
@@ -80,6 +80,16 @@ function oGio(gio) {
 
 function veBang() {
   const loc = veTab(cacBai);
+  const dem = (tt) => cacBai.filter((b) => b.status === tt).length;
+  const nhap = dem("Nháp"), duyet = dem("Đã duyệt"), dang = dem("Đã đăng"), loi = dem("Lỗi");
+  if ($("kpiTong")) {
+    $("kpiTong").textContent = String(cacBai.length);
+    $("kpiNhap").textContent = String(nhap);
+    $("kpiDuyet").textContent = String(duyet);
+    $("kpiDang").textContent = String(dang);
+    $("kpiLoiSub").textContent = `${loi} bài lỗi`;
+  }
+  capNhatStatusBar(`Hàng đợi: ${cacBai.length} bài (${nhap} Nháp · ${duyet} Đã duyệt · ${dang} Đã đăng · ${loi} Lỗi)`);
   const hien = loc ? cacBai.filter((b) => b.status === loc) : cacBai;
   const o = (lop, ...con) => el("td", { className: lop }, ...con);
   $("dsBai").replaceChildren(...(hien.length
@@ -179,7 +189,9 @@ $("nutQuet").addEventListener("click", an(async () => {
 }));
 
 tuTaiLai(tai);
+ganNutFb(an(() => taiTrangThaiFb()));
 an(async () => {
   taiCheDo().then(() => { $("nutQuet").disabled = false; }).catch((err) => thongBao(err.message));
+  taiTrangThaiFb().catch((err) => thongBao(err.message));
   await tai();
 })();

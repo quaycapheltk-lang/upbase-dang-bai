@@ -27,7 +27,7 @@ class GiaoDienTest(unittest.TestCase):
         cap = [
             *((chu, nen) for chu in ("text", "muted", "link", "err-fg") for nen in ("bg", "card")),
             ("text", "draft-bg"), ("text", "phu"), ("text", "phu-hover"), ("muted", "phu"), ("err-fg", "err-bg"),
-            ("primary-fg", "primary"), ("primary-fg", "primary-hover"), ("primary-fg", "err-fg"), ("primary-fg", "err-hover"), ("menu-phu", "primary"),
+            ("primary-fg", "primary"), ("primary-fg", "primary-hover"), ("primary-fg", "err-fg"), ("primary-fg", "err-hover"), ("text", "cam-nhat"),
             ("nhan-fg", "nhan"), ("nhan-fg", "nhan-hover"),
             *((f"{ten}-fg", f"{ten}-bg") for ten in ("thu", "ok", "draft", "cho")),
         ]
@@ -38,7 +38,7 @@ class GiaoDienTest(unittest.TestCase):
     def test_mau_chi_khai_bao_mot_cho(self) -> None:
         sau_bien = CSS.split("\n}\n", 1)[1]
         khac = [sau_bien, *(p.read_text(encoding="utf-8") for p in STATIC.rglob("*") if p.suffix in (".html", ".js"))]
-        khac.append((STATIC / "css/quy-trinh.css").read_text(encoding="utf-8"))
+        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("quy-trinh", "viet")]
         for text in khac:
             self.assertNotRegex(text, r"#[0-9a-fA-F]{3,8}\b(?=\s*[;,)\"'])|rgba?\(")
 

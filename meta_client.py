@@ -57,6 +57,53 @@ class PublishResult:
     endpoint: str = ""
 
 
+LOI_KHOA_HET_HAN = "Khóa Facebook đã hết hạn hoặc không còn dùng được. Bài vẫn được giữ lại: thay khóa mới rồi bấm đăng lại."
+
+
+def _doc_loi_meta(ma_http: int, than: str) -> str:
+    """Đổi lỗi hay gặp của Meta sang câu dễ hiểu, lỗi khác giữ nguyên để còn tra cứu."""
+    try:
+        ma = json.loads(than)["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        ma = None
+    if ma == 190:
+        return f"{LOI_KHOA_HET_HAN} (Meta mã 190)"
+    return f"Meta API lỗi HTTP {ma_http}: {than[:300]}"
+
+
+def _doc_trang(page_id: str, khoa: str, graph_version: str, cot: str) -> dict:
+    req = urllib.request.Request(
+        f"https://graph.facebook.com/{graph_version}/{urllib.parse.quote(page_id.strip())}?fields={cot}",
+        headers={"Authorization": f"Bearer {khoa}"},
+    )
+    with urllib.request.urlopen(req, timeout=CHO_ANH_CHU) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def kiem_tra_trang(page_id: str, khoa: str, graph_version: str = "v25.0") -> tuple[str, str]:
+    """Trả về (tên Trang, lỗi). Chỉ đọc."""
+    if not page_id.strip() or not khoa.strip():
+        return "", "Chưa có mã Trang hoặc khóa Facebook."
+    try:
+        return str(_doc_trang(page_id, khoa.strip(), graph_version, "name").get("name") or ""), ""
+    except urllib.error.HTTPError as exc:
+        with exc:
+            loi = _doc_loi_meta(exc.code, exc.read().decode("utf-8", errors="replace"))
+    except Exception as exc:  # noqa: BLE001
+        loi = f"Không hỏi được Facebook: {exc}"
+    return "", loi.replace(khoa.strip(), "[đã che]")
+
+
+def lay_khoa_trang(page_id: str, khoa: str, graph_version: str = "v25.0") -> str:
+    """Đổi khóa người dùng sang khóa của Trang. Không đổi được thì trả lại khóa cũ, bước đăng sẽ báo lỗi rõ."""
+    if not page_id.strip() or not khoa.strip():
+        return khoa
+    try:
+        return str(_doc_trang(page_id, khoa, graph_version, "access_token").get("access_token") or khoa)
+    except Exception:  # noqa: BLE001
+        return khoa
+
+
 def _build_multipart(fields: dict[str, str], file_field: str, file_path: Path) -> tuple[bytes, str]:
     boundary = f"----UpbaseForm{uuid.uuid4().hex}"
     parts: list[bytes] = []
@@ -195,7 +242,7 @@ def publish_to_facebook_page(
     except urllib.error.HTTPError as exc:
         with exc:
             detail = exc.read().decode("utf-8", errors="replace")
-        loi = f"Meta API lỗi HTTP {exc.code}: {detail[:300]}"
+        loi = _doc_loi_meta(exc.code, detail)
     except TimeoutError:
         loi = "Meta không trả lời kịp. Chưa rõ bài đã lên hay chưa: hãy xem Fanpage trước khi duyệt lại."
     except Exception as exc:  # noqa: BLE001

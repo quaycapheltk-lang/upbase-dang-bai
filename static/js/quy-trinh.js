@@ -1,4 +1,4 @@
-import { an, api, el, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, thongBao } from "./chung.js";
+import { an, api, capNhatStatusBar, el, ganNutFb, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, taiTrangThaiFb, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const TEN_TRANG_THAI = {
@@ -146,6 +146,8 @@ function veBuoc(buoc, i) {
 }
 
 function veCacBuoc() {
+  const bat = cacBuoc().filter((b) => b.enabled).length;
+  capNhatStatusBar(`Quy trình “${quyTrinh.name}”: ${bat}/${cacBuoc().length} bước đang bật`);
   $("dsBuoc").replaceChildren(...(cacBuoc().length
     ? cacBuoc().map(veBuoc)
     : [el("li", { className: "note" }, "Chưa có bước nào. Thêm bước bên dưới hoặc khôi phục mặc định.")]));
@@ -278,8 +280,10 @@ $("nutMacDinh").addEventListener("click", an(async () => {
   veCacBuoc();
 }));
 
+ganNutFb(an(() => taiTrangThaiFb()));
 an(async () => {
   hienCheDo().catch((err) => thongBao(err.message));
+  taiTrangThaiFb().catch((err) => thongBao(err.message));
   const [loai, wf] = await Promise.all([api("GET", "/api/loai-buoc"), api("GET", "/api/workflows")]);
   loaiBuoc = Object.fromEntries(loai.loai_buoc.map((l) => [l.loai, l]));
   cacQuyTrinh = wf.workflows;

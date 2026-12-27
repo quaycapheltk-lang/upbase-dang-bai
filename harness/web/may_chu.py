@@ -13,7 +13,8 @@ from typing import Any
 
 from harness.config import BASE_DIR
 from harness.runtime import AppRuntime
-from harness.web import api_bai_dang, api_ban_nhap, api_quy_trinh
+from harness.ai_viet import LoiAiViet
+from harness.web import api_bai_dang, api_ban_nhap, api_quy_trinh, api_viet
 from harness.web.khung import LoiApi, PhanHoi, YeuCau, khong_tim_thay
 from meta_client import MAX_VIDEO_BYTES
 
@@ -21,12 +22,12 @@ STATIC_DIR = BASE_DIR / "static"
 MAX_BODY = 12 * 1024 * 1024
 MAX_BODY_UPLOAD = MAX_VIDEO_BYTES + 1024 * 1024  # chỉ dành cho form có kèm file
 TRANG = {
-    "/": "index.html",
-    "/index.html": "index.html",
+    "/": "viet.html",
+    "/bai-dang": "index.html",
     "/quy-trinh": "quy-trinh.html",
     "/ban-nhap": "ban-nhap.html",
 }
-DUONG = [*api_bai_dang.DUONG, *api_ban_nhap.DUONG, *api_quy_trinh.DUONG]
+DUONG = [*api_bai_dang.DUONG, *api_ban_nhap.DUONG, *api_quy_trinh.DUONG, *api_viet.DUONG]
 
 
 def _doc_file(root: Path, relative: str) -> PhanHoi:
@@ -79,6 +80,8 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
                 res = self._xu_ly()
             except LoiApi as exc:
                 res = PhanHoi({"error": str(exc)}, exc.status)
+            except LoiAiViet as exc:
+                res = PhanHoi({"error": str(exc)}, HTTPStatus.BAD_GATEWAY)
             except ValueError as exc:
                 res = PhanHoi({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             except Exception as exc:  # noqa: BLE001

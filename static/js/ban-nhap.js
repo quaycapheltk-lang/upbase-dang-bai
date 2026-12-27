@@ -1,4 +1,4 @@
-import { an, api, boLoc, el, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, thongBao, tuTaiLai } from "./chung.js";
+import { an, api, boLoc, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, taiTrangThaiFb, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const CAC_TRANG_THAI = ["Ý tưởng", "AI đang viết", "Chờ duyệt", "Sẵn sàng"];
@@ -159,6 +159,8 @@ function veBanNhap(draft) {
 
 function veDanhSach() {
   const loc = veTab(cacBanNhap);
+  const choDuyet = cacBanNhap.filter((d) => d.status === "Chờ duyệt").length;
+  capNhatStatusBar(`Bản nháp AI: ${cacBanNhap.length} mục (${choDuyet} Chờ duyệt)`);
   const hien = loc ? cacBanNhap.filter((d) => d.status === loc) : cacBanNhap;
   // Giữ lại những ô người dùng đang gõ dở khi vẽ lại danh sách.
   const dangGo = [...$("dsBanNhap").querySelectorAll("[data-dang-go]")];
@@ -200,8 +202,10 @@ $("formMau").addEventListener("submit", an(async (e) => {
 $("nutHuyMau").addEventListener("click", () => suaMau(null));
 
 tuTaiLai(tai);
+ganNutFb(an(() => taiTrangThaiFb()));
 an(async () => {
   hienCheDo().catch((err) => thongBao(err.message));
+  taiTrangThaiFb().catch((err) => thongBao(err.message));
   await taiMau();
   await tai();
 })();

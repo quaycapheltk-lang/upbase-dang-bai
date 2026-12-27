@@ -13,6 +13,7 @@ from db_migrations import run_migrations
 
 class BaseStore:
     def __init__(self, db_path: Path, sample_csv: Path | None = None) -> None:
+        kho_moi = not db_path.exists()
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
@@ -20,6 +21,16 @@ class BaseStore:
             run_migrations(conn)
         if sample_csv and sample_csv.is_file():
             self._seed_if_empty(sample_csv)
+            if kho_moi and not self.list_drafts():
+                self.create_draft(
+                    "[Ví dụ] Giờ nghỉ giữa buổi",
+                    generated_caption=(
+                        "Ba giờ chiều, cả phòng cùng ngẩng lên khi nghe tiếng mở ngăn kéo. "
+                        "Hóa ra có người mang thạch trái cây đi làm!\n\n"
+                        "Dâu, xoài hay táo xanh? Bình chọn xem vị nào sẽ hết đầu tiên nhé."
+                    ),
+                    status="Chờ duyệt",
+                )
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:

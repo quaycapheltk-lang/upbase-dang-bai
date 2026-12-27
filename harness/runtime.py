@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from harness.ai_viet import tao_nguoi_viet
-from harness.ai_viet.khung import ghep_loi_nhac
+from harness.ai_viet.khung import LoiAiViet, doc_cac_y, ghep_loi_nhac, loi_dan_loat, loi_dan_sua, loi_nhac_chia_y
 from harness.config import ALLOWED_IMAGE_EXTS, BASE_DIR, now_text
-from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai
+from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai, con_sua_duoc
 from harness.notion.ban_nhap import DongBoBanNhap
 from harness.notion.dong_bo import DongBoNotion
 from harness.quy_trinh import TEN_MAC_DINH, BoChay, HenGio, graph_mac_dinh
 from harness.store import PostStore
 from harness.store.drafts import LOI_AI
 from meta_client import la_video, loi_video
+
+
+VIET_CUNG_LUC = 3
 
 
 def _env(value: str | None, name: str, default: str = "") -> str:
@@ -48,6 +52,9 @@ class AppRuntime:
         self.dry_run = _env(None, "DRY_RUN", "true").lower() != "false" if dry_run is None else dry_run
         self.page_id = _env(page_id, "META_PAGE_ID")
         self.access_token = _env(access_token, "META_PAGE_ACCESS_TOKEN")
+        token_file = _env(None, "META_PAGE_ACCESS_TOKEN_FILE") if access_token is None else ""
+        self.token_file = Path(token_file).expanduser() if token_file else None
+        self.page_name = _env(None, "META_PAGE_NAME")
         self.graph_version = _env(graph_version, "META_GRAPH_VERSION", "v25.0")
         self.auto_scan_seconds = (
             auto_scan_seconds
@@ -56,10 +63,12 @@ class AppRuntime:
         )
         self.dang_bai = DichVuDangBai(
             self.store,
-            CauHinhMeta(self.page_id, self.access_token, self.graph_version, self.uploads_dir),
+            CauHinhMeta(self.page_id, self.access_token, self.graph_version, self.uploads_dir, self.token_file),
         )
         self.notion = DongBoNotion.tu_moi_truong(self.store)
         self.notion_ban_nhap = DongBoBanNhap.tu_moi_truong(self.store)
+        self.cho_viet: set[int] = set()  # bản nháp đang xếp hàng hoặc đang được viết ở nền
+        self._luot_viet = threading.Semaphore(VIET_CUNG_LUC)
         self.bo_chay = BoChay(self)
         self.hen_gio = HenGio(self, self.auto_scan_seconds)
 
@@ -73,7 +82,7 @@ class AppRuntime:
         if not self.store.list_workflows():
             self.store.create_workflow(TEN_MAC_DINH, graph=graph_mac_dinh())
 
-    def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh") -> dict[str, Any]:
+    def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh", *, them: str = "") -> dict[str, Any]:
         """AI viết một đề bài. Kết quả luôn là Chờ duyệt, không bao giờ tự duyệt."""
         if not self.store.claim_draft(draft_id):
             raise ValueError("Đề bài không còn ở trạng thái Ý tưởng.")
@@ -85,6 +94,7 @@ class AppRuntime:
                 ghep_loi_nhac(
                     draft["brief_title"], draft["brief_input"], mau.get("system_prompt", ""), mau.get("user_template", "")
                 )
+                + them
             )
         except Exception as exc:
             self.store.update_draft(draft_id, {"status": "Ý tưởng", "review_note": f"{LOI_AI}{exc}"})
@@ -100,6 +110,51 @@ class AppRuntime:
                 "status": "Chờ duyệt",
             },
         )
+
+    def viet_tu_chu_de(self, chu_de: str, so_bai: int = 1) -> list[dict[str, Any]]:
+        """Từ một chủ đề tạo `so_bai` bản nháp, mỗi bản một góc, rồi viết ở nền. Trả về ngay khi chia góc xong."""
+        if so_bai == 1:
+            dong_dau = chu_de.splitlines()[0]
+            cac_y = [dong_dau if len(dong_dau) <= 80 else dong_dau[:79].rstrip() + "…"]
+        else:
+            _, nguoi_viet = tao_nguoi_viet("mac_dinh")
+            cac_y = doc_cac_y(nguoi_viet.viet(loi_nhac_chia_y(chu_de, so_bai)).caption, so_bai)
+        drafts = [self.store.create_draft(y, brief_input=chu_de) for y in cac_y]
+        # Bài tạo sau nằm trên cùng danh sách nên được viết trước.
+        for d, y in reversed(list(zip(drafts, cac_y))):
+            self.viet_nen(d["id"], them=loi_dan_loat(cac_y, y) if so_bai > 1 else "")
+        return drafts
+
+    def viet_nen(self, draft_id: int, *, them: str = "") -> None:
+        """Viết ở nền, tối đa vài bài cùng lúc. Lỗi được ghi vào chính bản nháp đó."""
+        self.cho_viet.add(draft_id)
+
+        def chay() -> None:
+            try:
+                with self._luot_viet:
+                    self.viet_ban_nhap(draft_id, them=them)
+            except (LoiAiViet, ValueError):
+                pass  # lỗi AI đã nằm trong review_note; ValueError là bài đã bị xoá hoặc có lượt khác viết
+            finally:
+                self.cho_viet.discard(draft_id)
+
+        threading.Thread(target=chay, daemon=True).start()
+
+    def viet_lai_theo_loi_dan(self, draft_id: int, noi_dung: str, loi_dan: str) -> dict[str, Any]:
+        """Sửa bản Chờ duyệt theo lời dặn. AI lỗi thì bản đang có vẫn giữ nguyên."""
+        draft = self.store.get_draft(draft_id)
+        # Bài đăng lỗi vẫn sửa tiếp được; bài đã lên Trang hoặc đang chờ đăng thì không.
+        khoa_sua = any(p["draft_id"] == draft_id and not con_sua_duoc(p) for p in self.store.list_posts())
+        if draft is None or draft["status"] not in ("Chờ duyệt", "Sẵn sàng") or khoa_sua:
+            raise ValueError("Chỉ nhờ AI sửa được bài chưa đăng.")
+        ban_cu = {"generated_caption": noi_dung, "generated_cta": "", "generated_hashtags": ""}
+        self.store.update_draft(draft_id, {**ban_cu, "status": "Ý tưởng"})
+        try:
+            self.viet_ban_nhap(draft_id, them=loi_dan_sua(noi_dung, loi_dan))
+        except Exception:
+            self.store.update_draft(draft_id, {"status": draft["status"], "review_note": ""})
+            raise
+        return self.store.update_draft(draft_id, {"status": draft["status"]})
 
     def save_uploaded_image(self, filename: str, raw_bytes: bytes) -> str:
         """Lưu ảnh hoặc video người dùng chọn từ máy, trả về tên file trong `uploads/`."""

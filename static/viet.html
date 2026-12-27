@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viết bài | Upbase Đăng Bài</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/viet.css" />
+</head>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" aria-current="page" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/ban-nhap" title="Bản nháp" aria-label="Bản nháp"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tep"></use></svg></a>
+      <a href="/quy-trinh" title="Quy trình" aria-label="Quy trình"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#luong"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Viết bài</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right">
+      <a class="btn-link btn-secondary btn-sm" href="/bai-dang">Mở lịch bài đăng</a>
+    </div>
+  </header>
+
+  <main class="dock-main">
+    <div class="xuong">
+      <div class="trai-dock">
+        <form class="cot-viet" id="formViet">
+          <div class="dock-head">
+            <h2><label for="yeuCau" style="margin:0;font:inherit;color:inherit;">Chủ đề đợt viết</label></h2>
+            <span class="note" style="margin:0;font-size:11px;">AI viết</span>
+          </div>
+          <div class="viet-ruot">
+            <textarea id="yeuCau" required maxlength="8000" autofocus placeholder="Ví dụ: Thạch trái cây 3 vị dâu, xoài, táo xanh. Giọng vui, dành cho dân văn phòng."></textarea>
+            <div class="viet-hang">
+              <fieldset class="so-bai">
+                <legend>Số bài</legend>
+                <label><input type="radio" name="soBai" value="1" />1</label>
+                <label><input type="radio" name="soBai" value="3" />3</label>
+                <label><input type="radio" name="soBai" value="5" checked />5</label>
+                <label><input type="radio" name="soBai" value="10" />10</label>
+              </fieldset>
+              <button type="submit" class="btn-that" id="nutViet">Viết 5 bài</button>
+            </div>
+          </div>
+        </form>
+
+        <section class="cot-ds" aria-labelledby="tenDs">
+          <div class="dock-head">
+            <h2 id="tenDs">Danh sách bài viết</h2>
+            <span class="note" id="tienDo" role="status" style="margin:0;font-size:11px;"></span>
+          </div>
+          <ul id="ds"></ul>
+        </section>
+      </div>
+
+      <section class="cot-bai" id="cotBai" aria-label="Bài đang mở">
+        <div class="dock-head">
+          <h2>Xem trước &amp; Biên tập trực tiếp</h2>
+          <span class="note" id="trangThai" style="margin:0;font-size:11px;"></span>
+        </div>
+        <div class="vung-cuon">
+          <article class="bai-fb">
+            <div class="dau-fb">
+              <span class="anh-trang" id="chuCai" aria-hidden="true">T</span>
+              <div>
+                <b id="tenTrang">Trang của bạn</b>
+                <div class="note">Bấm trực tiếp vào đoạn chữ để sửa</div>
+              </div>
+              <button type="button" class="btn-nhat nut-hinh nut-xoa" id="nutXoa" title="Xoá bài" aria-label="Xoá bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thung-rac"></use></svg></button>
+            </div>
+            <textarea id="noiDung" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
+            <div class="dang-viet" id="dangViet" hidden><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="cho-trong" id="choTrong" hidden></p>
+            <div class="anh-fb" id="anhFb" hidden></div>
+          </article>
+        </div>
+
+        <form class="thanh-sua" id="formSua">
+          <div class="goi-y" id="goiY"></div>
+          <div class="o-sua">
+            <input type="text" id="loiDan" required maxlength="1000" aria-label="Muốn chỉnh gì" placeholder="Muốn chỉnh gì? Ví dụ: nhắc tới giờ tan làm" />
+            <button type="submit" class="btn-primary" id="nutSua">Sửa</button>
+          </div>
+        </form>
+
+        <div class="thanh-dang">
+          <p id="ketQua" role="status"></p>
+          <label class="chon-anh" id="chonAnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg><span id="chuAnh">Thêm ảnh</span>
+            <input type="file" id="fileAnh" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" /></label>
+          <button type="button" class="btn-secondary" id="nutChep">Chép chữ</button>
+          <button type="button" class="btn-primary" id="nutDang">Đăng lên Facebook</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span id="sbTomTat">Đang tải danh sách bài...</span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Notion sẽ cập nhật sau</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <script type="module" src="/static/js/viet.js"></script>
+</body>
+</html>

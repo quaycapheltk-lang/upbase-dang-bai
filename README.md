@@ -20,13 +20,14 @@ python3 app.py
 
 Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `Ctrl + C`. Mac, Linux có thể dùng `./chay-app.sh` thay cho lệnh cuối. Trên Windows, nếu không có lệnh `python3` thì gõ `python app.py`.
 
-Lần mở đầu tiên có sẵn 3 bài mẫu để thử.
+Lần mở đầu tiên có sẵn một bản nháp mẫu ở **Viết bài** và 3 bài mẫu ở **Bài đăng**. Khi mở trang chủ, ứng dụng ưu tiên bài mới nhất đã có nội dung.
 
-## Ba trang trong ứng dụng
+## Bốn trang trong ứng dụng
 
 | Trang | Dùng để |
 | --- | --- |
-| **Bài đăng** `/` | Thêm bài, duyệt bài, xem link hoặc lỗi, xuất file CSV |
+| **Viết bài** `/` | Nhập một chủ đề, chọn 1 đến 10 bài, AI viết mỗi bài một góc; chỉnh lại, thêm ảnh rồi đăng từng bài |
+| **Bài đăng** `/bai-dang` | Thêm bài, duyệt bài, xem link hoặc lỗi, xuất file CSV |
 | **Bản nháp AI** `/ban-nhap` | Nhập đề bài, quản lý mẫu lời nhắc, xem bản AI viết, sửa rồi duyệt thành bài đăng |
 | **Quy trình** `/quy-trinh` | Kéo thả, thêm, sửa, xoá, bật tắt các bước; tạo nhiều quy trình; chạy thử và xem nhật ký |
 
@@ -65,7 +66,7 @@ flowchart LR
 | Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
 | AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
 | AI viết bài qua Ollama | Đã nối, mới thử với Ollama giả. Miễn phí khi chạy trên máy, cần cài Ollama và điền `OLLAMA_MODEL` |
-| Đồng bộ Notion | Có cho database Đăng bài và Bản nháp, mới thử với Notion giả. Mặc định tắt |
+| Đồng bộ Notion | Cập nhật sau. Mặc định tắt, hiện mới kiểm thử với Notion giả |
 | Đăng video | MP4, MOV tối đa 100 MB, gửi một lần. Mới thử với Meta giả |
 | Gửi tóm tắt cho nhóm | Chỉ soạn chữ để tự chép, không tự gửi |
 
@@ -105,7 +106,8 @@ Chép `.env.example` thành `.env` rồi điền phần cần dùng và mở l�
 
 - **Notion:** `NOTION_SYNC_ENABLED=true`, `NOTION_TOKEN`, `NOTION_DB_PUBLISH_ID`, sau đó bật bước **Lấy bài từ Notion**. Database cần đúng tên cột: `Nội dung`, `Link ảnh/video`, `Ngày giờ đăng` (có cả giờ), `Trạng thái` (Select hoặc Status), `Link bài` (URL), `Ghi chú lỗi` (Text).
 - **Notion, bản nháp:** thêm `NOTION_DB_DRAFTS_ID`, rồi thêm bước **Đồng bộ bản nháp Notion** vào quy trình (một bước trước AI viết để lấy đề bài, một bước sau để đẩy bài lên). Cột cần có: `Tiêu đề`, `Thông tin`, `Caption`, `Hashtag`, `Lời kêu gọi` (đều kiểu Text, riêng `Tiêu đề` có thể là Title) và `Trạng thái` (Select hoặc Status, gồm Ý tưởng, Chờ duyệt, Sẵn sàng).
-- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN`, `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
+- **Claude viết bài:** `AI_WRITER_PROVIDER=claude`. Máy cần có Claude Code đã đăng nhập; mỗi lần viết dùng lượt của tài khoản đó.
+- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` (hoặc `META_PAGE_ACCESS_TOKEN_FILE`), `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Đăng lên Facebook** ở trang Viết bài đăng công khai ngay sau khi xác nhận, còn nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
 
 ## Muốn góp phần
 

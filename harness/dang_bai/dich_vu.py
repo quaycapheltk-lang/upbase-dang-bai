@@ -22,7 +22,7 @@ from typing import Any
 
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.store import PostStore
-from meta_client import PublishResult, publish_to_facebook_page
+from meta_client import PublishResult, lay_khoa_trang, publish_to_facebook_page
 
 
 def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) -> str:
@@ -43,12 +43,29 @@ def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) ->
     return ""
 
 
+def con_sua_duoc(post: dict[str, Any]) -> bool:
+    """Bài chưa lên Trang và không có lượt đăng nào đang giữ."""
+    if (post["post_url"] or "").strip():
+        return False
+    return post["status"] in ("Lỗi", "Nháp") or post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip()
+
+
 @dataclass
 class CauHinhMeta:
     page_id: str = ""
     access_token: str = ""
     graph_version: str = "v25.0"
     uploads_dir: Path | None = None
+    token_file: Path | None = None
+
+    def khoa(self) -> str:
+        """Khóa đang dùng. Đọc lại file mỗi lần, nên thay khóa mới không cần mở lại ứng dụng."""
+        if self.token_file is None:
+            return self.access_token
+        try:
+            return self.token_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
 
 
 class DichVuDangBai:
@@ -80,13 +97,17 @@ class DichVuDangBai:
             if not dry_run and not self.store.claim_post(post_id, uuid.uuid4().hex):
                 return self._ket_qua(post_id, dry_run, skipped=True, error="Bài đang được xử lý ở lượt khác")
 
+            khoa = self.cau_hinh.khoa()
+            if not dry_run and self.cau_hinh.token_file is not None:
+                # File có thể chứa khóa người dùng: đổi sang khóa của đúng Trang trước khi đăng.
+                khoa = lay_khoa_trang(self.cau_hinh.page_id, khoa, self.cau_hinh.graph_version)
             res = self.publisher(
                 post_id=post_id,
                 content=post["content"],
                 image_ref=post["image_ref"],
                 dry_run=dry_run,
                 page_id=self.cau_hinh.page_id,
-                access_token=self.cau_hinh.access_token,
+                access_token=khoa,
                 graph_version=self.cau_hinh.graph_version,
                 uploads_dir=self.cau_hinh.uploads_dir,
             )

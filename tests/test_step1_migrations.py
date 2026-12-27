@@ -106,6 +106,7 @@ class Step1MigrationAndCrudTests(unittest.TestCase):
             system_prompt="Viết ngắn gọn, tự nhiên.",
             user_template="Sản phẩm: {product}",
         )
+        mau, = runtime.store.list_drafts()
         draft = runtime.store.create_draft(
             "Bài Tết DTNEST",
             brief_input="Quà Tết cho cha mẹ",
@@ -130,7 +131,7 @@ class Step1MigrationAndCrudTests(unittest.TestCase):
 
         self.assertEqual(len(runtime.store.list_assets()), 1)
         self.assertEqual(len(runtime.store.list_prompt_templates()), 1)
-        self.assertEqual(len(runtime.store.list_drafts()), 1)
+        self.assertEqual([d["id"] for d in runtime.store.list_drafts()], [mau["id"], draft["id"]])
         self.assertIsNone(draft["writer_provider"])
         self.assertEqual(len(runtime.store.list_workflows()), 1)
         self.assertEqual(len(runtime.store.list_step_logs(run["id"])), 1)
