@@ -128,6 +128,19 @@ def viet_bai(kh: dict[str, Any], n: dict[str, Any], truoc: list[str]) -> str:
     return ln
 
 
+def soat_chinh_ta(noi_dung: str) -> str:
+    return (
+        "Soát chính tả tiếng Việt cho bài dưới đây, đọc từng chữ một. Chỉ tìm chữ gõ sai hoặc sai dấu (ví dụ “ngưới” phải là “người”), "
+        "không đổi cách diễn đạt, tên riêng, hashtag hay con số.\n"
+        'Chỉ trả về JSON: {"loi": [{"sai": "chữ sai đúng như trong bài", "dung": "chữ đúng"}]}. Không có lỗi thì "loi" là [].\n\n'
+        f"BÀI\n{noi_dung}"
+    )
+
+
+def doc_chinh_ta(text: str) -> Any:
+    return _json_dau_tien(text, "loi")["loi"]
+
+
 def ve_anh(kh: dict[str, Any], n: dict[str, Any], *, co_anh_goc: bool, sua: str = "") -> str:
     gu = kh["gu"]
     chu = (

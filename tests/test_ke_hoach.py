@@ -10,7 +10,7 @@ from unittest import mock
 from harness.ai_viet.khung import LoiAiViet
 from harness.ke_hoach import loi_nhac
 from harness.ke_hoach.dung import BoDung
-from harness.ke_hoach.kiem_tra import soat_chu
+from harness.ke_hoach.kiem_tra import soat_chu, sua_chinh_ta
 from harness.ke_hoach.ve_anh import HetLuot
 from tests.ho_tro import TestCoMayChu, TestCoRuntime
 
@@ -201,6 +201,26 @@ class LoiNhacVaSoatTest(NenKeHoach):
         self.assertIn("chỗ trống", soat_chu("Gọi [số điện thoại] nhé." + dai, ""))
         self.assertIn("250.000", soat_chu("Chỉ 250.000đ." + dai, ""))
         self.assertEqual(soat_chu("Chỉ 250.000đ." + dai, "Giá 250000 đồng"), "")
+        self.assertIn("tương tác", soat_chu("Share bài này để nhận quà." + dai, ""))
+        self.assertIn("so sánh nhất", soat_chu("Yến sữa ngon nhất." + dai, ""))
+        self.assertIn("trùng", soat_chu("Yến sữa." + dai, "", ("Yến sữa DTNEST." + dai,)))
+        self.assertEqual(soat_chu("Chia sẻ cùng gia đình." + dai, ""), "")
+
+    def test_sua_chinh_ta_chi_nhan_cho_sua_nho(self) -> None:
+        cap = [{"sai": "ngưới", "dung": "người"}, {"sai": "Ngường", "dung": "Người"}, {"sai": "quà", "dung": "hộp quà đắt tiền"},
+               {"sai": "250.000đ", "dung": "150.000đ"}, "rác"]
+        self.assertEqual(sua_chinh_ta("Ngường nhà tặng ngưới thân quà 250.000đ", cap), "Người nhà tặng người thân quà 250.000đ")
+
+    def test_logo_khong_bi_phong_to_va_giu_dung_mau(self) -> None:
+        from harness.ke_hoach.dong_logo import doc_png, dong_logo, ghi_png
+
+        nen = ghi_png(400, 400, bytearray(bytes((250, 250, 250, 255)) * 160000))
+        logo = ghi_png(40, 20, bytearray(bytes((180, 20, 30, 255)) * 800))
+        w, h, px = doc_png(dong_logo(nen, logo))
+        self.assertEqual((w, h), (400, 400))
+        do = [i // 4 for i in range(0, len(px), 4) if px[i] < 220 and px[i + 1] < 100]
+        self.assertTrue(700 <= len(do) <= 800, len(do))
+        self.assertEqual(tuple(px[do[len(do) // 2] * 4:][:3]), (180, 20, 30))
 
 
 class ApiKeHoachTest(TestCoMayChu):

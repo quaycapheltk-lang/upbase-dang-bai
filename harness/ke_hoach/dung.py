@@ -19,7 +19,7 @@ from harness.ai_viet.chon_anh import la_logo
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.ai_viet.khung import LoiAiViet
 from harness.ke_hoach import loi_nhac
-from harness.ke_hoach.kiem_tra import soat_chu
+from harness.ke_hoach.kiem_tra import soat_chu, sua_chinh_ta
 from harness.ke_hoach.ve_anh import HetLuot, tao_tho_ve
 from meta_client import la_video
 
@@ -161,17 +161,20 @@ class BoDung:
         kh = self.store.get_ke_hoach(n["ke_hoach_id"]) if n else None
         if kh is None or n["buoc"] != "viet":
             return
-        khac = [x["noi_dung"].splitlines()[0][:120] for x in self.store.ngay_cua_ke_hoach(kh["id"]) if x["noi_dung"].strip() and x["id"] != ngay_id]
+        bai_khac = tuple(x["noi_dung"] for x in self.store.ngay_cua_ke_hoach(kh["id"]) if x["noi_dung"].strip() and x["id"] != ngay_id)
+        khac = [x.strip().splitlines()[0][:120] for x in bai_khac]
         nguon = "\n".join((kh["chien_luoc"], n["dan_do"], n["yeu_cau"], n["goc"] if kh["che_do"] == "tinh_chinh" else ""))
         try:
-            _, ai = tao_nguoi_viet()
+            ten, ai = tao_nguoi_viet()
             nhac, sua = loi_nhac.viet_bai(kh, n, khac[-8:]), ""
             for lan in range(3):
                 bai = ai.viet(nhac + (f"\n\nBản vừa rồi chưa đạt, viết lại và {sua}." if sua else ""))
                 chu = "\n\n".join([bai.caption, *(x for x in (bai.cta, bai.hashtags) if x and x not in bai.caption)])
-                sua = soat_chu(chu, nguon)
+                sua = soat_chu(chu, nguon, () if ten == "gia_lap" else bai_khac)
                 if not sua:
                     break
+            if ten != "gia_lap":
+                chu = self._chinh_ta(ai, chu)
         except Exception as exc:  # noqa: BLE001
             self._hong(n, exc)
             return
@@ -182,6 +185,15 @@ class BoDung:
              "canh_bao": f"Cần đọc lại chữ: {sua}" if sua else ""},
             phien=n["phien"],
         )
+
+    @staticmethod
+    def _chinh_ta(ai: Any, chu: str) -> str:
+        """AI đôi khi gõ sai dấu. Lượt soát này hỏng thì giữ nguyên bài, không bắt viết lại."""
+        try:
+            return sua_chinh_ta(chu, loi_nhac.doc_chinh_ta(ai.hoi(loi_nhac.soat_chinh_ta(chu))))
+        except Exception as exc:  # noqa: BLE001
+            print(f"[dựng kế hoạch] chưa soát được chính tả: {exc}", file=sys.stderr, flush=True)
+            return chu
 
     # Bước 3: vẽ ảnh, soát, đóng logo --------------------------------------------
 
@@ -236,7 +248,7 @@ class BoDung:
                     return ref, nhac
                 try:
                     tep.write_bytes(dong_logo(anh, (self.rt.uploads_dir / logo["local_path"]).read_bytes(), gu["vi_tri_logo"], gu["co_logo"]))
-                except (OSError, ValueError) as exc:
+                except Exception as exc:  # noqa: BLE001  lỗi logo không được làm mất ảnh vừa vẽ
                     return ref, f"Chưa đóng được logo: {exc}"
                 return ref, nhac
             tep.unlink(missing_ok=True)

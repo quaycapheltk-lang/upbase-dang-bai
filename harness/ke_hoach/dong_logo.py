@@ -159,9 +159,8 @@ def ghi_png(rong: int, cao: int, rgba: bytes | bytearray) -> bytes:
         base = y * stride_out
         row = rgba[y * rong * 4:(y + 1) * rong * 4]
         raw[base] = 0
-        raw[base + 1:base + 1 + rong] = row[0::4]
-        raw[base + 1 + rong:base + 1 + rong * 2] = row[1::4]
-        raw[base + 1 + rong * 2:base + stride_out] = row[2::4]
+        for k in range(3):
+            raw[base + 1 + k:base + stride_out:3] = row[k::4]
     ihdr = struct.pack(">IIBBBBB", rong, cao, 8, 2, 0, 0, 0)
     return CHU_KY_PNG + _chunk_png(b"IHDR", ihdr) + _chunk_png(b"IDAT", zlib.compress(bytes(raw), 6)) + _chunk_png(b"IEND", b"")
 
@@ -214,14 +213,16 @@ def _thu_nho_vung(rong: int, cao: int, rgba: bytearray, box: tuple[int, int, int
             else:
                 mids.append((0, 0, 0, 0))
     out = bytearray(tw * th * 4)
+    dien_tich_o = [max(1, (xb - xa)) for xa, xb in bins_x]
     for j in range(th):
         ya = y0 + (j * bh) // th
-        yb = y0 + ((j + 1) * bh) // th
-        n = max(1, (yb - ya))
+        yb = max(ya + 1, y0 + ((j + 1) * bh) // th)
+        yb = min(y1, yb)
+        n = yb - ya
         for i in range(tw):
             sr = sg = sb = sa = 0
             k = (ya - y0) * tw + i
-            for _ in range(ya, yb):
+            for _ in range(n):
                 r, g, b, a = mids[k]
                 sr += r
                 sg += g
@@ -229,7 +230,8 @@ def _thu_nho_vung(rong: int, cao: int, rgba: bytearray, box: tuple[int, int, int
                 sa += a
                 k += tw
             o = (j * tw + i) * 4
-            out[o + 3] = min(255, (sa // (n * 1)) // max(1, bw and 1) if False else min(255, round(sa / (n * (bins_x[i][1] - bins_x[i][0])))))
+            dien_tich = n * dien_tich_o[i]
+            out[o + 3] = min(255, round(sa / dien_tich))
             if sa:
                 out[o] = min(255, sr // sa)
                 out[o + 1] = min(255, sg // sa)
@@ -280,12 +282,14 @@ def _xu_ly_mau_logo(tw: int, th: int, logo: bytearray, bg: bytearray, ox: int, o
             bb_s += bg[p + 2]
             b_cnt += 1
     mau_nen = (br / max(1, b_cnt), bg_s / max(1, b_cnt), bb_s / max(1, b_cnt))
-    if _tuong_phan((mr, mg, mb), mau_nen) >= 2.2:
+    if _tuong_phan((mr, mg, mb), mau_nen) >= 3:
         return
-    if _tuong_phan((255, 255, 255), mau_nen) > _tuong_phan((mr, mg, mb), mau_nen):
-        for i in range(0, len(logo), 4):
-            if logo[i + 3]:
-                logo[i] = logo[i + 1] = logo[i + 2] = 255
+    # Nền sáng thì logo đậm, nền tối thì logo trắng; hình dáng giữ nguyên.
+    trang, dam = (255, 255, 255), (28, 28, 30)
+    moi = max((trang, dam), key=lambda m: _tuong_phan(m, mau_nen))
+    for i in range(0, len(logo), 4):
+        if logo[i + 3]:
+            logo[i:i + 3] = bytes(moi)
 
 
 def dong_logo(anh_png: bytes, logo_png: bytes, vi_tri: str = "tren-trai", ti_le: float = 0.2) -> bytes:
@@ -298,7 +302,169 @@ def dong_logo(anh_png: bytes, logo_png: bytes, vi_tri: str = "tren-trai", ti_le:
     lw, lh, lraw = doc_png(logo_png)
     x0, y0, x1, y1 = _cat_vien(lw, lh, lraw)
     bw, bh = x1 - x0, y1 - y0
-    tw = max(1, round(ti_le * W))
+    tw = max(1, min(bw, round(ti_le * W)))  # logo nhỏ hơn thì giữ cỡ gốc, phóng lên sẽ vỡ
+    th = max(1, round(tw * bh / bw))
+    max_h = max(1, int(0.12 * H))
+    if th > max_h:
+        th = max_h
+        tw = max(1, round(th * bw / bh))
+    mx, my = round(0.04 * W), round(0.04 * H)
+    if vi_tri == "tren-trai":
+        ox, oy = mx, my
+    elif vi_tri == "tren-phai":
+        ox, oy = W - tw - mx, my
+    elif vi_tri == "duoi-trai":
+        ox, oy = mx, H - th - my
+    else:
+        ox, oy = W - tw - mx, H - th - my
+    ox, oy = max(0, min(W - tw, ox)), max(0, min(H - th, oy))
+    logo = _thu_nho_vung(lw, lh, lraw, (x0, y0, x1, y1), tw, th)
+    _xu_ly_mau_logo(tw, th, logo, base, ox, oy, W)
+    for y in range(th):
+        src = y * tw * 4
+        dst = ((oy + y) * W + ox) * 4
+        for x in range(tw):
+            a = logo[src + x * 4 + 3]
+            if not a:
+                continue
+            d = dst + x * 4
+            s = src + x * 4
+            if a == 255:
+                base[d] = logo[s]
+                base[d + 1] = logo[s + 1]
+                base[d + 2] = logo[s + 2]
+            else:
+                inv = 255 - a
+                base[d] = (logo[s] * a + base[d] * inv + 127) // 255
+                base[d + 1] = (logo[s + 1] * a + base[d + 1] * inv + 127) // 255
+                base[d + 2] = (logo[s + 2] * a + base[d + 2] * inv + 127) // 255
+    return ghi_png(W, H, base)    # Nền sáng thì logo đậm, nền tối thì logo trắng; hình dáng giữ nguyên.
+    trang, dam = (255, 255, 255), (28, 28, 30)
+    moi = max((trang, dam), key=lambda m: _tuong_phan(m, mau_nen))
+    for i in range(0, len(logo), 4):
+        if logo[i + 3]:
+            logo[i:i + 3] = bytes(moi)
+
+
+def dong_logo(anh_png: bytes, logo_png: bytes, vi_tri: str = "tren-trai", ti_le: float = 0.2) -> bytes:
+    """Đóng logo lên ảnh nền rồi trả về PNG RGB."""
+    if vi_tri not in ("tren-trai", "tren-phai", "duoi-trai", "duoi-phai"):
+        raise ValueError("Vị trí logo phải là tren-trai, tren-phai, duoi-trai hoặc duoi-phai.")
+    if ti_le <= 0:
+        raise ValueError("Tỉ lệ logo phải lớn hơn 0.")
+    W, H, base = doc_png(anh_png)
+    lw, lh, lraw = doc_png(logo_png)
+    x0, y0, x1, y1 = _cat_vien(lw, lh, lraw)
+    bw, bh = x1 - x0, y1 - y0
+    tw = max(1, min(bw, round(ti_le * W)))  # logo nhỏ hơn thì giữ cỡ gốc, phóng lên sẽ vỡ
+    th = max(1, round(tw * bh / bw))
+    max_h = max(1, int(0.12 * H))
+    if th > max_h:
+        th = max_h
+        tw = max(1, round(th * bw / bh))
+    mx, my = round(0.04 * W), round(0.04 * H)
+    if vi_tri == "tren-trai":
+        ox, oy = mx, my
+    elif vi_tri == "tren-phai":
+        ox, oy = W - tw - mx, my
+    elif vi_tri == "duoi-trai":
+        ox, oy = mx, H - th - my
+    else:
+        ox, oy = W - tw - mx, H - th - my
+    ox, oy = max(0, min(W - tw, ox)), max(0, min(H - th, oy))
+    logo = _thu_nho_vung(lw, lh, lraw, (x0, y0, x1, y1), tw, th)
+    _xu_ly_mau_logo(tw, th, logo, base, ox, oy, W)
+    for y in range(th):
+        src = y * tw * 4
+        dst = ((oy + y) * W + ox) * 4
+        for x in range(tw):
+            a = logo[src + x * 4 + 3]
+            if not a:
+                continue
+            d = dst + x * 4
+            s = src + x * 4
+            if a == 255:
+                base[d] = logo[s]
+                base[d + 1] = logo[s + 1]
+                base[d + 2] = logo[s + 2]
+            else:
+                inv = 255 - a
+                base[d] = (logo[s] * a + base[d] * inv + 127) // 255
+                base[d + 1] = (logo[s + 1] * a + base[d + 1] * inv + 127) // 255
+                base[d + 2] = (logo[s + 2] * a + base[d + 2] * inv + 127) // 255
+    return ghi_png(W, H, base)    # Nền sáng thì logo đậm, nền tối thì logo trắng; hình dáng giữ nguyên.
+    trang, dam = (255, 255, 255), (28, 28, 30)
+    moi = max((trang, dam), key=lambda m: _tuong_phan(m, mau_nen))
+    for i in range(0, len(logo), 4):
+        if logo[i + 3]:
+            logo[i:i + 3] = bytes(moi)
+
+
+def dong_logo(anh_png: bytes, logo_png: bytes, vi_tri: str = "tren-trai", ti_le: float = 0.2) -> bytes:
+    """Đóng logo lên ảnh nền rồi trả về PNG RGB."""
+    if vi_tri not in ("tren-trai", "tren-phai", "duoi-trai", "duoi-phai"):
+        raise ValueError("Vị trí logo phải là tren-trai, tren-phai, duoi-trai hoặc duoi-phai.")
+    if ti_le <= 0:
+        raise ValueError("Tỉ lệ logo phải lớn hơn 0.")
+    W, H, base = doc_png(anh_png)
+    lw, lh, lraw = doc_png(logo_png)
+    x0, y0, x1, y1 = _cat_vien(lw, lh, lraw)
+    bw, bh = x1 - x0, y1 - y0
+    tw = max(1, min(bw, round(ti_le * W)))  # logo nhỏ hơn thì giữ cỡ gốc, phóng lên sẽ vỡ
+    th = max(1, round(tw * bh / bw))
+    max_h = max(1, int(0.12 * H))
+    if th > max_h:
+        th = max_h
+        tw = max(1, round(th * bw / bh))
+    mx, my = round(0.04 * W), round(0.04 * H)
+    if vi_tri == "tren-trai":
+        ox, oy = mx, my
+    elif vi_tri == "tren-phai":
+        ox, oy = W - tw - mx, my
+    elif vi_tri == "duoi-trai":
+        ox, oy = mx, H - th - my
+    else:
+        ox, oy = W - tw - mx, H - th - my
+    ox, oy = max(0, min(W - tw, ox)), max(0, min(H - th, oy))
+    logo = _thu_nho_vung(lw, lh, lraw, (x0, y0, x1, y1), tw, th)
+    _xu_ly_mau_logo(tw, th, logo, base, ox, oy, W)
+    for y in range(th):
+        src = y * tw * 4
+        dst = ((oy + y) * W + ox) * 4
+        for x in range(tw):
+            a = logo[src + x * 4 + 3]
+            if not a:
+                continue
+            d = dst + x * 4
+            s = src + x * 4
+            if a == 255:
+                base[d] = logo[s]
+                base[d + 1] = logo[s + 1]
+                base[d + 2] = logo[s + 2]
+            else:
+                inv = 255 - a
+                base[d] = (logo[s] * a + base[d] * inv + 127) // 255
+                base[d + 1] = (logo[s + 1] * a + base[d + 1] * inv + 127) // 255
+                base[d + 2] = (logo[s + 2] * a + base[d + 2] * inv + 127) // 255
+    return ghi_png(W, H, base)    # Nền sáng thì logo đậm, nền tối thì logo trắng; hình dáng giữ nguyên.
+    trang, dam = (255, 255, 255), (28, 28, 30)
+    moi = max((trang, dam), key=lambda m: _tuong_phan(m, mau_nen))
+    for i in range(0, len(logo), 4):
+        if logo[i + 3]:
+            logo[i:i + 3] = bytes(moi)
+
+
+def dong_logo(anh_png: bytes, logo_png: bytes, vi_tri: str = "tren-trai", ti_le: float = 0.2) -> bytes:
+    """Đóng logo lên ảnh nền rồi trả về PNG RGB."""
+    if vi_tri not in ("tren-trai", "tren-phai", "duoi-trai", "duoi-phai"):
+        raise ValueError("Vị trí logo phải là tren-trai, tren-phai, duoi-trai hoặc duoi-phai.")
+    if ti_le <= 0:
+        raise ValueError("Tỉ lệ logo phải lớn hơn 0.")
+    W, H, base = doc_png(anh_png)
+    lw, lh, lraw = doc_png(logo_png)
+    x0, y0, x1, y1 = _cat_vien(lw, lh, lraw)
+    bw, bh = x1 - x0, y1 - y0
+    tw = max(1, min(bw, round(ti_le * W)))  # logo nhỏ hơn thì giữ cỡ gốc, phóng lên sẽ vỡ
     th = max(1, round(tw * bh / bw))
     max_h = max(1, int(0.12 * H))
     if th > max_h:
