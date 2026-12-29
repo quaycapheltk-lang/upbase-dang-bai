@@ -1,8 +1,8 @@
 // Cảnh ngày: mọi bài trong ngày xếp trên một trục giờ dọc, sửa tại chỗ thì tự lưu.
-import { api, el, icon, thongBao } from "./chung.js";
+import { api, dongHoChay, el, icon, iconChay, khungCho, khungChu, thongBao } from "./chung.js";
 import { chonTuKho } from "./kho-anh.js";
 import { ganLanChuotNgay } from "./lich-lan.js";
-import { dm, iconTT, nhanTT, tieuDeNgay, TT } from "./lich-chung.js";
+import { dm, iconTT, lopTT, nhanTT, tieuDeNgay } from "./lich-chung.js";
 
 function textareaTuGian(props, giaTri) {
   const t = el("textarea", { rows: 1, ...props });
@@ -272,7 +272,10 @@ export function taoCanhNgay(ctx) {
   }
 
   function anhBai(m) {
-    if (!m.image_ref) return m.trang_thai === "ve" ? el("div", { className: "anh-bai cho-anh" }, el("i", { className: "cham-song" }), "Đang vẽ ảnh") : "";
+    if (!m.image_ref) {
+      if (m.trang_thai !== "ve") return "";
+      return el("div", { className: "anh-bai cho-anh" }, m.dang_lam ? khungCho("Đang vẽ ảnh", "Đợi chút nhé, thường một đến hai phút.", m.lam_tu * 1000) : "Ảnh sẽ hiện ở đây");
+    }
     const src = /^https?:\/\//i.test(m.image_ref) ? m.image_ref : `/uploads/${encodeURIComponent(m.image_ref)}`;
     if (/\.(mp4|mov)(?:[?#]|$)/i.test(m.image_ref)) return el("div", { className: "anh-bai" }, el("video", { src, controls: true }));
     return el("button", {
@@ -315,17 +318,31 @@ export function taoCanhNgay(ctx) {
     return inp;
   }
 
+  // Dòng báo nhẹ: AI đang làm thật, đang xếp hàng, chờ có lượt lại, hay đợt đang tạm dừng.
+  function baoTienDo(m) {
+    if (m.trang_thai === "chot_y") return el("p", { className: "note" }, "Sửa ý bên dưới, rồi ra lịch bấm Viết và vẽ.");
+    if (m.trang_thai !== "viet" && m.trang_thai !== "ve") return "";
+    const viet = m.trang_thai === "viet";
+    if (m.dang_lam) {
+      return viet ? el("p", { className: "bao-lam", role: "status" }, iconChay(), "AI đang viết bài này, đợi chút nhé.", dongHoChay(m.lam_tu * 1000))
+        : el("p", { className: "bao-lam", role: "status" }, iconChay(), "Chữ xong rồi, AI đang vẽ ảnh.");
+    }
+    const viec = viet ? "viết" : "vẽ ảnh";
+    if (ctx.dotCua(m)?.trang_thai === "tam_dung") return el("p", { className: "note" }, `Đợt đang tạm dừng, bài này chưa ${viec}. Ra lịch bấm Chạy tiếp để làm tiếp.`);
+    if (m.hen_lai && new Date(m.hen_lai.replace(" ", "T")) > new Date()) return el("p", { className: "note" }, `AI sẽ tự thử lại lúc ${m.hen_lai.slice(11, 16)}.`);
+    return el("p", { className: "note" }, `Đang xếp hàng chờ ${viec}, tới lượt AI sẽ tự làm.`);
+  }
+
   function moc(m) {
     const loi = m.trang_thai === "loi" ? m.loi || "Bài bị lỗi khi dựng." : m.loi && !m.canh_bao?.includes(m.loi) && !m.loi.includes("Chạy thử") ? m.loi : "";
-    const cho = { viet: "Đang viết chữ, vài phút nữa sẽ xong.", ve: "Đang vẽ ảnh, vài phút nữa sẽ xong.", chot_y: "Sửa ý bên dưới, rồi ra lịch bấm Viết và vẽ." }[m.trang_thai];
     const nut = nutChinh(m);
     const lienKet = m.trang_thai === "da_dang" && !m.chay_thu && m.post_url;
-    return el("li", { className: "moc", style: `--mau-dot:${ctx.mauCua(m)}` },
+    return el("li", { className: `moc${m.dang_lam ? " dang-lam" : ""}`, style: `--mau-dot:${ctx.mauCua(m)}` },
       mocGio(m),
       el("article", { className: "the-bai", "aria-label": m.chu_de || "Bài đăng" },
         el("header", { className: "dau-bai" },
           el("span", { className: "nhan-dot" }, el("i", { className: "cham-dot", style: "background:var(--mau-dot)" }), ctx.tenDot(m)),
-          el("span", { className: `muc-tt ${(TT[m.trang_thai] || TT.len_y).lop}` }, iconTT(m), nhanTT(m)),
+          el("span", { className: `muc-tt ${lopTT(m)}` }, iconTT(m), nhanTT(m)),
           soLieu(m),
           lienKet ? el("a", { className: "btn-link btn-nhat nut-hinh btn-sm nut-toi-bai", href: m.post_url, target: "_blank", rel: "noopener", title: "Tới bài trên Facebook", "aria-label": "Tới bài trên Facebook" }, icon("mo-ngoai")) : ""),
         el("div", { className: "than-bai" },
@@ -333,7 +350,8 @@ export function taoCanhNgay(ctx) {
             el("h3", {}, m.chu_de || "(Chưa đặt tên)"),
             m.canh_bao ? el("p", { className: "canh-bao-bai" }, icon("canh-bao"), m.canh_bao) : "",
             loi ? el("p", { className: "err-text" }, loi) : "",
-            cho ? el("p", { className: "note" }, cho) : "",
+            baoTienDo(m),
+            m.dang_lam && m.trang_thai === "viet" && !m.noi_dung ? khungChu(4) : "",
             chuBai(m)),
           anhBai(m)),
         nut.length ? el("div", { className: "hang-nut" }, ...nut) : "",
@@ -346,6 +364,7 @@ export function taoCanhNgay(ctx) {
     chuKy = kyHieu();
     choVe = false;
     const ds = layMucNgay();
+    const soLam = ds.filter((m) => m.dang_lam).length;
     const dip = ctx.dipCua(iso);
     const conDang = iso >= ctx.homNay();
     const nutThem = (lop, chu) => el("a", { className: `btn-link ${lop} btn-sm`, href: `/ke-hoach?che_do=chien_luoc&ngay=${iso}` }, icon("them"), chu);
@@ -355,7 +374,8 @@ export function taoCanhNgay(ctx) {
         el("div", { className: "tieu-de-ngay" },
           el("h2", {}, tieuDeNgay(iso)),
           dip ? el("span", { className: "nhan-dip" }, icon("sao"), dip) : "",
-          ds.length ? el("span", { className: "note" }, `${ds.length} bài`) : ""),
+          ds.length ? el("span", { className: "note" }, `${ds.length} bài`) : "",
+          soLam ? el("span", { className: "muc-tt tt-chay" }, iconChay(), `AI đang làm ${soLam} bài`) : ""),
         el("div", { className: "dieuhuong-ngay" },
           ds.length && conDang ? nutThem("btn-secondary", "Thêm bài") : "",
           el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => ctx.chuyenNgay(ctx.themNgayISO(iso, -1), -1), "aria-label": "Ngày trước" }, icon("trai"), "Trước"),

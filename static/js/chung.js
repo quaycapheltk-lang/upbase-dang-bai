@@ -19,7 +19,7 @@ async function goi(path, options) {
     throw new Error("Không kết nối được ứng dụng. Kiểm tra cửa sổ lệnh còn chạy không.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra.");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Có lỗi xảy ra."), { status: res.status });
   return data;
 }
 
@@ -38,17 +38,40 @@ export function icon(ten) {
   return svg;
 }
 
+/** Icon xoay nhẹ: chỉ dùng khi việc đang chạy thật. */
+export function iconChay() {
+  const svg = icon("dang-chay");
+  svg.classList.add("xoay");
+  return svg;
+}
+
+// Đồng hồ "đã chạy bao lâu". Một nhịp chung cho cả trang, tự tìm các đồng hồ đang hiện.
+const chuDongHo = (tu) => {
+  const giay = Math.max(0, Math.floor((Date.now() - tu) / 1000));
+  return `Đã chạy ${Math.floor(giay / 60)}:${String(giay % 60).padStart(2, "0")}`;
+};
+setInterval(() => { for (const o of document.querySelectorAll("[data-chay-tu]")) o.textContent = chuDongHo(Number(o.dataset.chayTu)); }, 1000);
+export const dongHoChay = (tu) => (tu ? el("span", { className: "dong-ho-chay", "aria-hidden": "true", "data-chay-tu": String(tu) }, chuDongHo(tu)) : "");
+
+/** Khung ảnh lúc AI đang vẽ. tu: lúc bắt đầu (mili giây), bỏ trống thì không đếm giờ. */
+export function khungCho(ten, ghiChu, tu = 0) {
+  return el("div", { className: "khung-cho", role: "status" }, el("strong", {}, iconChay(), ten), el("span", {}, ghiChu), dongHoChay(tu));
+}
+
+/** Các dòng xám thay cho chữ lúc AI đang viết. */
+export const khungChu = (soDong = 4) => el("div", { className: "dang-viet", "aria-hidden": "true" }, ...Array.from({ length: soDong }, () => el("i", {})));
+
 // Mỗi trạng thái có [kiểu màu trong chung.css, icon trong icon.svg].
 const KIEU_NHAN = {
   "Nháp": ["nhap", "but"], "Đã duyệt": ["cho", "dong-ho"], "Đã đăng": ["ok", "tich"], "Lỗi": ["loi", "canh-bao"],
   "Ý tưởng": ["nhap", "bong-den"], "AI đang viết": ["thuong", "dang-chay"], "Chờ duyệt": ["cho", "mat"], "Sẵn sàng": ["ok", "tich"],
   "Đang chờ": ["nhap", "dong-ho"], "Chưa viết": ["nhap", "bong-den"], "Viết lỗi": ["loi", "canh-bao"],
   "Xong": ["ok", "tich"], "Thành công": ["ok", "tich"], "Có lỗi": ["loi", "canh-bao"],
-  "Bỏ qua": ["thuong", "bo-qua"], "Đang chạy": ["thuong", "dang-chay"],
+  "Bỏ qua": ["thuong", "bo-qua"], "Đang chạy": ["thuong", "dang-chay"], "Đang vẽ ảnh": ["thuong", "dang-chay"],
 };
 export function nhanTrangThai(chu) {
   const [mau, hinh] = KIEU_NHAN[chu] ?? ["thuong", "bo-qua"];
-  return el("span", { className: `pill p-${mau}` }, icon(hinh), chu);
+  return el("span", { className: `pill p-${mau}` }, hinh === "dang-chay" ? iconChay() : icon(hinh), chu);
 }
 
 // Hộp hỏi lại trước việc khó hoàn tác. Trả về true khi người dùng đồng ý; Esc hoặc Huỷ là false.

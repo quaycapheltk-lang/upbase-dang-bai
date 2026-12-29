@@ -1,4 +1,4 @@
-import { icon } from "./chung.js";
+import { icon, iconChay } from "./chung.js";
 
 export const THU_TU = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 export const THU_NGAN = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -42,9 +42,13 @@ export const TT = {
   da_dang: { nhan: "Đã đăng", hinh: "tich", lop: "tt-xong" },
   loi: { nhan: "Lỗi", hinh: "canh-bao", lop: "tt-loi" },
 };
-export const nhanTT = (m) => (m.trang_thai === "da_dang" && m.chay_thu ? "Đăng thử" : (TT[m.trang_thai] || TT.len_y).nhan);
+// Bài tới lượt mà AI chưa đụng tới thì nói là đang chờ, đừng báo đang làm.
+const CHO_LUOT = { viet: "Chờ viết", ve: "Chờ vẽ ảnh" };
+export const nhanTT = (m) => (!m.dang_lam && CHO_LUOT[m.trang_thai]) || (m.trang_thai === "da_dang" && m.chay_thu ? "Đăng thử" : (TT[m.trang_thai] || TT.len_y).nhan);
 
+export const lopTT = (m) => (m.dang_lam ? "tt-chay" : (TT[m.trang_thai] || TT.len_y).lop);
 export function iconTT(m) {
+  if (m.dang_lam) return iconChay();
   const tt = TT[m.trang_thai] || TT.len_y;
   return icon(m.trang_thai === "da_dang" && m.chay_thu ? "gui" : tt.hinh);
 }

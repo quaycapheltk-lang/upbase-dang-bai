@@ -95,12 +95,12 @@ def _doc_gu(rt: Any, vao: Any) -> dict[str, Any]:
     return gu
 
 
-def _mot_muc(n: dict[str, Any] | None, post: dict[str, Any] | None, dang_lam: set[int]) -> dict[str, Any]:
+def _mot_muc(n: dict[str, Any] | None, post: dict[str, Any] | None, dang_lam: dict[int, int]) -> dict[str, Any]:
     """Một bài trên lịch. Khi đã có bài đăng thì chữ, ảnh, giờ của bài đăng mới là bản đúng."""
     muc: dict[str, Any] = {"ngay_id": None, "ke_hoach_id": None, "post_id": None, "post_url": "", "chay_thu": False}
     if n is not None:
         muc |= {k: n[k] for k in ("ke_hoach_id", "ngay", "gio", "dan_do", "chu_de", "goc", "canh", "chu_tren_anh", "noi_dung", "image_ref", "canh_bao", "loi", "hen_lai", "style_id", "mau_phu")}
-        muc |= {"ngay_id": n["id"], "dac_biet": bool(n["dac_biet"]), "anh_goc_ids": json.loads(n["anh_goc_json"]), "ghim_ids": kieu.doc_ghim(n["ghim_json"]), "dang_lam": n["id"] in dang_lam}
+        muc |= {"ngay_id": n["id"], "dac_biet": bool(n["dac_biet"]), "anh_goc_ids": json.loads(n["anh_goc_json"]), "ghim_ids": kieu.doc_ghim(n["ghim_json"]), "dang_lam": n["id"] in dang_lam, "lam_tu": dang_lam.get(n["id"], 0)}
         muc["trang_thai"] = trang_thai_ngay(n, post)
     if post is not None:
         ngay, gio = post["scheduled_at"].split(" ", 1)
@@ -110,7 +110,7 @@ def _mot_muc(n: dict[str, Any] | None, post: dict[str, Any] | None, dang_lam: se
         }
         if n is None:
             dong_dau = (post["title"] or next((d for d in post["content"].splitlines() if d.strip()), "")).strip()
-            muc |= {"chu_de": dong_dau[:120], "canh_bao": "", "dang_lam": False, "trang_thai": trang_thai_ngay({}, post)}
+            muc |= {"chu_de": dong_dau[:120], "canh_bao": "", "dang_lam": False, "lam_tu": 0, "trang_thai": trang_thai_ngay({}, post)}
     return muc
 
 

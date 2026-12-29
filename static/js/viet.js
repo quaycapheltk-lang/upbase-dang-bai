@@ -1,8 +1,8 @@
-import { veMotAnh } from "./style-anh.js";
+import { choAnhVe } from "./style-anh.js";
 import { hoiVeAnh } from "./ve-bai-le.js";
 import { chonTuKho, ganThaFile, media, nutTrenAnh } from "./kho-anh.js";
 import { oChonGio } from "./lich.js";
-import { api, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, taiTrangThaiFb, thongBao } from "./chung.js";
+import { api, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, khungCho, nhanTrangThai, taiTrangThaiFb, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const GOI_Y = {
@@ -25,6 +25,14 @@ const luuTam = (id, them) => {
   localStorage.setItem("baiDangSua", JSON.stringify(tam));
 };
 
+// Lượt vẽ đang chạy, giữ theo bài để tải lại trang vẫn thấy và ảnh xong vẫn vào đúng bài.
+const DANG_VE = "Đang vẽ ảnh";
+const dangVe = JSON.parse(localStorage.getItem("baiDangVe") || "{}"); // mã bài -> { ma, luc }
+const nhoVe = (id, luot) => {
+  if (luot) dangVe[id] = luot; else delete dangVe[id];
+  localStorage.setItem("baiDangVe", JSON.stringify(dangVe));
+};
+
 const ngayGio = (gio) => `${gio.slice(11, 16)} ngày ${gio.slice(8, 10)}/${gio.slice(5, 7)}`;
 const chay = (viec) => viec().catch((err) => thongBao(err.message));
 const bai = () => ds.find((b) => b.id === chon);
@@ -35,20 +43,30 @@ const anhCua = (b) => (suaDuoc(b) ? tam[b.id]?.anh : undefined) ?? b.anh;
 
 function veDs() {
   const dangChay = ds.filter((b) => DANG_CHAY.includes(b.trang_thai)).length;
-  $("tienDo").textContent = dangChay ? `Đang viết ${dangChay} bài` : ds.length ? `${ds.length} bài` : "";
-  capNhatStatusBar(`Viết bài: ${ds.length} bài${dangChay ? ` · Đang viết ${dangChay} bài` : ""}`);
+  const soVe = ds.filter((b) => dangVe[b.id]).length;
+  const dangLam = [dangChay && `Đang viết ${dangChay} bài`, soVe && `Đang vẽ ${soVe} ảnh`].filter(Boolean).join(" · ");
+  $("tienDo").textContent = dangLam ? dangLam : ds.length ? `${ds.length} bài` : "";
+  capNhatStatusBar(`Viết bài: ${ds.length} bài${dangLam ? ` · ${dangLam}` : ""}`);
   const tieuDiem = document.activeElement?.dataset?.ma;
   $("ds").replaceChildren(...(ds.length ? ds.map((b) => el("li", {}, el("button", {
     type: "button", "data-ma": b.id, "aria-current": String(b.id === chon), onclick: () => mo(b.id, true),
-  }, el("b", {}, b.tieu_de), nhanTrangThai(b.trang_thai)))) : [el("li", { className: "trong" }, "Chưa có bài nào.")]));
+  }, el("b", {}, b.tieu_de), nhanTrangThai(dangVe[b.id] ? DANG_VE : b.trang_thai)))) : [el("li", { className: "trong" }, "Chưa có bài nào.")]));
   if (tieuDiem) $("ds").querySelector(`[data-ma="${tieuDiem}"]`)?.focus();
 }
 
 function veAnh(b) {
   const anh = b ? anhCua(b) : "";
-  $("anhFb").hidden = !anh;
-  if ($("anhFb").dataset.anh === `${chon}${anh}${suaDuoc(b)}`) return; // giữ nguyên để ảnh không nháy
-  $("anhFb").dataset.anh = `${chon}${anh}${suaDuoc(b)}`;
+  const luot = b && dangVe[b.id];
+  const dau = `${chon}${anh}${suaDuoc(b)}${luot?.ma || ""}`;
+  $("anhFb").hidden = !anh && !luot;
+  if ($("anhFb").dataset.anh === dau) return; // giữ nguyên để ảnh không nháy
+  $("anhFb").dataset.anh = dau;
+  $("anhFb").classList.toggle("co-khung-cho", Boolean(anh && luot));
+  if (luot) { // vẽ lại thì ảnh cũ mờ đi phía dưới
+    $("anhFb").replaceChildren(...(anh ? [media(anh, "Ảnh cũ của bài")] : []),
+      khungCho(anh ? "Đang vẽ lại ảnh" : DANG_VE, "Thường mất một đến hai phút. Bạn cứ làm bài khác, xong ảnh tự vào bài này.", luot.luc));
+    return;
+  }
   if (!anh) { $("anhFb").replaceChildren(); return; }
   $("anhFb").replaceChildren(media(anh, "Ảnh của bài"), suaDuoc(b) ? nutTrenAnh({
     "Đổi ảnh": () => $("fileAnh").click(),
@@ -80,6 +98,7 @@ function veBai() {
 
   $("trangThai").textContent = !b ? "Xem trước" : viec ? `${viec}...` : dung ? "Xem trước, bấm vào chữ để sửa" : b.trang_thai;
   $("dangViet").hidden = !dangViet;
+  $("chuDangViet").textContent = viec === "Đang sửa" ? "AI đang sửa bài, đợi chút nhé" : b?.trang_thai === "Đang chờ" ? "Đang chờ tới lượt viết, đợi chút nhé" : "AI đang viết bài, đợi chút nhé";
   $("choTrong").hidden = dangViet || !chuaCoChu;
   $("choTrong").textContent = b ? b.tieu_de : "Nhập chủ đề rồi bấm Viết. Bài sẽ hiện ở đây.";
   $("noiDung").hidden = dangViet || chuaCoChu;
@@ -90,7 +109,7 @@ function veBai() {
   veKetQua(b);
 
   for (const nut of [...$("goiY").children, $("nutSua"), $("loiDan"), $("fileAnh")]) nut.disabled = !dung;
-  $("vungAnh").hidden = !dung || Boolean(anhCua(b)); // có ảnh rồi thì các nút nằm ngay trên ảnh
+  $("vungAnh").hidden = !dung || Boolean(anhCua(b)) || Boolean(dangVe[b.id]); // có ảnh rồi thì các nút nằm ngay trên ảnh
   $("nutVeNhap").hidden = !(b?.trang_thai === "Đã duyệt" || laChayThu(b));
   $("nutVeNhap").disabled = Boolean(viec);
   $("nutLuuNhap").disabled = !dung;
@@ -128,6 +147,7 @@ async function tai() {
       const coChu = ds.find((b) => chuCua(b).trim() && ![...DANG_CHAY, "Chưa viết", "Viết lỗi"].includes(b.trang_thai));
       chon = coChu?.id ?? ds[0]?.id ?? null;
     }
+    for (const id of Object.keys(dangVe)) theoVe(Number(id));
     veDs();
     veBai();
   } finally {
@@ -230,13 +250,28 @@ function veAnhBai() {
     if (!chu) { $("noiDung").focus(); throw new Error("Viết nội dung trước để ảnh vẽ cho hợp."); }
     const body = await hoiVeAnh({ chu, veLai: Boolean(anhCua(b)) });
     if (!body) return;
-    await lam(b.id, "Đang vẽ ảnh, thường mất một đến hai phút", async () => {
-      const kq = await veMotAnh(body);
-      luuTam(b.id, { anh: kq.image_ref });
-      await luu(b);
-      thongBao(kq.canh_bao || "Đã vẽ xong và gắn vào bài. Ảnh cũng được lưu trong kho.");
-    });
+    const { ma } = await api("POST", "/api/ve-anh", body);
+    nhoVe(b.id, { ma, luc: Date.now() });
+    theoVe(b.id);
+    veDs();
+    if (chon === b.id) $("anhFb").scrollIntoView({ block: "nearest" });
   });
+}
+// Theo một lượt vẽ tới khi xong, kể cả lượt bắt đầu trước khi tải lại trang.
+function theoVe(id) {
+  if (ban.has(id)) return;
+  if (!suaDuoc(ds.find((b) => b.id === id))) { nhoVe(id, null); return; } // bài đã xoá hoặc đã đăng, ảnh vẫn nằm trong kho
+  chay(() => lam(id, DANG_VE, async () => {
+    let kq;
+    try { kq = await choAnhVe(dangVe[id].ma); } catch (err) {
+      if (err.status || err.veHong) nhoVe(id, null); // mất kết nối thì giữ lại để hỏi tiếp
+      throw err;
+    }
+    nhoVe(id, null);
+    luuTam(id, { anh: kq.image_ref });
+    await luu(ds.find((b) => b.id === id));
+    thongBao(kq.canh_bao || "Đã vẽ xong và gắn vào bài. Ảnh cũng được lưu trong kho.");
+  }));
 }
 $("nutVeAnh").addEventListener("click", veAnhBai);
 

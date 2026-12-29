@@ -10,6 +10,7 @@ import json
 import re
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -49,12 +50,13 @@ class BoDung:
         self.rt, self.store, self.tho_ve = runtime, runtime.store, tho_ve
         self._viet = ThreadPoolExecutor(VIET_CUNG_LUC, "viet")
         self._ve = ThreadPoolExecutor(VE_CUNG_LUC, "ve")
-        self._dang_lam: set[tuple[str, int]] = set()
+        self._dang_lam: dict[tuple[str, int], int] = {}  # việc đã giao -> lúc bắt đầu làm (giây), 0 là còn xếp hàng
         self._khoa = threading.Lock()
         self._goi = threading.Event()
         self._dung = False
         self._luong: threading.Thread | None = None
         self._ve_rieng: dict[int, dict[str, Any]] = {}
+        self._so_ve_rieng = 0
 
     # Vòng chạy -----------------------------------------------------------------
 
@@ -93,27 +95,30 @@ class BoDung:
         with self._khoa:
             if khoa in self._dang_lam or self._dung:
                 return
-            self._dang_lam.add(khoa)
+            self._dang_lam[khoa] = 0
 
         def chay() -> None:
+            with self._khoa:
+                self._dang_lam[khoa] = int(time.time())
             try:
                 viec(ma)
             except Exception as exc:  # noqa: BLE001
                 print(f"[dựng kế hoạch] {khoa}: {exc}", file=sys.stderr, flush=True)
             finally:
                 with self._khoa:
-                    self._dang_lam.discard(khoa)
+                    self._dang_lam.pop(khoa, None)
                 self.danh_thuc()
 
         try:
             be.submit(chay)
         except RuntimeError:
             with self._khoa:
-                self._dang_lam.discard(khoa)
+                self._dang_lam.pop(khoa, None)
 
-    def dang_lam(self) -> set[int]:
+    def dang_lam(self) -> dict[int, int]:
+        """Mã các ngày AI đang làm thật sự, kèm lúc bắt đầu."""
         with self._khoa:
-            return {ma for loai, ma in self._dang_lam if loai == "ngay"}
+            return {ma: luc for (loai, ma), luc in self._dang_lam.items() if loai == "ngay" and luc}
 
     # Vẽ một ảnh riêng: ảnh thử style trước khi chạy cả đợt, hoặc ảnh cho bài lẻ ------
 
@@ -124,7 +129,9 @@ class BoDung:
                 raise ValueError("Ứng dụng đang tắt.")
             if sum(v["trang_thai"] == "dang_ve" for v in self._ve_rieng.values()) >= 3:
                 raise ValueError("Đang vẽ 3 ảnh rồi, chờ một ảnh xong đã.")
-            ma = max(self._ve_rieng, default=0) + 1
+            # Mã theo đồng hồ để mở lại ứng dụng không trùng mã cũ mà trang còn đang hỏi.
+            ma = max(max(self._ve_rieng, default=0) + 1, int(time.time() * 1000))
+            self._so_ve_rieng += 1
             self._ve_rieng[ma] = {"trang_thai": "dang_ve", "image_ref": "", "canh_bao": "", "loi": ""}
             for cu in sorted(self._ve_rieng)[:-20]:
                 self._ve_rieng.pop(cu)
@@ -147,7 +154,7 @@ class BoDung:
     def so_anh_rieng(self) -> int:
         """Số lượt đã vẽ riêng, để xoay màu phụ giữa các lần."""
         with self._khoa:
-            return max(self._ve_rieng, default=0)
+            return self._so_ve_rieng
 
     def xem_ve_rieng(self, ma: int) -> dict[str, Any] | None:
         with self._khoa:

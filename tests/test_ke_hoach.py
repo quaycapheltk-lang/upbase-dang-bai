@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from datetime import date, datetime, timedelta
 from unittest import mock
@@ -172,6 +173,22 @@ class DungKeHoachTest(NenKeHoach):
         self.bo().len_y(kh)
         self.store.dat_trang_thai_ke_hoach(kh, "tam_dung")
         self.assertEqual(self.store.viec_dang_cho(), [])
+
+    def test_chi_bao_dang_lam_khi_ai_lam_that(self) -> None:
+        bo, mo, vao = self.bo(), threading.Event(), threading.Semaphore(0)
+        self.addCleanup(mo.set)
+
+        def viec(_ma: int) -> None:
+            vao.release()
+            mo.wait(5)
+
+        for ma in range(1, 6):
+            bo._giao(bo._ve, ("ngay", ma), viec, ma)
+        for _ in range(2):
+            self.assertTrue(vao.acquire(timeout=5))
+        lam = bo.dang_lam()
+        self.assertEqual(set(lam), {1, 2})  # thợ vẽ làm 2 bài một lúc, 3 bài còn lại đang xếp hàng
+        self.assertTrue(all(luc > 0 for luc in lam.values()))
 
     def test_hai_dot_chung_ngay_deu_ra_bai(self) -> None:
         a, b = self.tao(2), self.tao(1, gio="19:00")

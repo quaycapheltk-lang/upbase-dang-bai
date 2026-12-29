@@ -1,7 +1,7 @@
 // Lưới lịch cuộn liền theo tuần: tháng này nối thẳng sang tháng sau, mọi tuần cao bằng nhau.
 // Khi mở một ngày (hoặc trên điện thoại) lưới thu lại, chỉ hiện đúng một tháng.
 import { el, icon } from "./chung.js";
-import { dauThang, dauTuanISO, dm, iconTT, nhanTT, sangISO, themNgayISO, TT, tuISO } from "./lich-chung.js";
+import { dauThang, dauTuanISO, dm, iconTT, lopTT, nhanTT, sangISO, themNgayISO, tuISO } from "./lich-chung.js";
 
 const CHU_COT = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const CAO_DONG = 21; // một dòng bài trong ô, khớp với .dong-bai trong lich-thang.css
@@ -22,11 +22,11 @@ export function taoLuoiThang(ctx) {
   function dongBai(m) {
     const loi = m.trang_thai === "loi";
     return el("div", {
-      className: `dong-bai ${(TT[m.trang_thai] || TT.len_y).lop}`, style: `--mau-dot:${ctx.mauCua(m)}`,
+      className: `dong-bai ${lopTT(m)}`, style: `--mau-dot:${ctx.mauCua(m)}`,
       title: [m.gio, m.chu_de, nhanTT(m), ctx.tenDot(m), m.canh_bao].filter(Boolean).join(" · "),
     },
       el("b", {}, m.gio || ""), el("span", { className: "ten-bai" }, m.chu_de || "(Chưa đặt tên)"),
-      m.dang_lam ? el("i", { className: "cham-song" }) : m.canh_bao && !loi ? icon("canh-bao") : iconTT(m));
+      m.canh_bao && !loi && !m.dang_lam ? icon("canh-bao") : iconTT(m));
   }
 
   function toO(rec) {
@@ -52,7 +52,7 @@ export function taoLuoiThang(ctx) {
         dip ? el("span", { className: "o-dip", title: dip }, dip) : ""),
       el("div", { className: "o-bai" }, ...hien.map(dongBai),
         hien.length < ds.length ? el("span", { className: "them-bai" }, `+${ds.length - hien.length} bài`) : ""),
-      el("div", { className: "dot-mini" }, ...ds.slice(0, 3).map((m) => el("i", { className: m.trang_thai === "loi" ? "dot-loi" : "", style: `background:${ctx.mauCua(m)}` }))),
+      el("div", { className: "dot-mini" }, ...ds.slice(0, 3).map((m) => el("i", { className: m.trang_thai === "loi" ? "dot-loi" : m.dang_lam ? "dot-chay" : "", style: `background:${ctx.mauCua(m)}` }))),
     );
   }
 

@@ -160,12 +160,9 @@
 .bai-fb textarea:focus-visible { outline: 0; background: var(--surface-sub); }
 .cho-trong { min-height: 220px; margin: 0; padding: 18px 20px; font-size: 14px; color: var(--muted); }
 
-.dang-viet { min-height: 220px; padding: 14px 20px; }
-.dang-viet i { display: block; height: 12px; margin-top: 13px; border-radius: 4px; background: var(--phu); animation: nhip 1.2s ease-in-out infinite alternate; }
-.dang-viet i:nth-of-type(2n) { width: 84%; animation-delay: 0.2s; }
-.dang-viet i:nth-of-type(5) { width: 52%; animation-delay: 0.4s; }
-@keyframes nhip { to { opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) { .dang-viet i { animation: none; } }
+.ghi-chu-viet { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 20px 0; font-weight: 700; color: var(--cho-fg); }
+.bai-fb .dang-viet { min-height: 200px; padding: 6px 20px 20px; }
+.bai-fb .khung-cho { min-height: 280px; }
 
 /* Thanh lệnh AI + Thanh đăng dính đáy cột phải */
 .thanh-sua {

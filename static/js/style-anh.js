@@ -1,5 +1,5 @@
 // Bảng style ảnh: Agent viết sẵn, người dùng sửa màu, vibe, prompt hoặc tự thêm. Dùng ở Lên kế hoạch và Viết bài.
-import { api, el, icon, thongBao } from "./chung.js";
+import { api, el, icon, khungCho, thongBao } from "./chung.js";
 import { anhUrl } from "./ghim.js";
 import { taoLichNho } from "./lich-nho.js";
 
@@ -19,11 +19,20 @@ export const styleCoNoiDung = (s) => Boolean(s.prompt || s.phong_cach || s.vibe 
 
 /** Vẽ một ảnh ở máy chủ rồi chờ kết quả. */
 export async function veMotAnh(body) {
-  const { ma } = await api("POST", "/api/ve-anh", body);
+  return choAnhVe((await api("POST", "/api/ve-anh", body)).ma);
+}
+
+/** Hỏi tới khi ảnh xong. Mất kết nối thoáng qua thì hỏi lại, khoảng một phút mới báo lỗi. */
+export async function choAnhVe(ma) {
+  let truot = 0;
   for (;;) {
     await nghi(1500);
-    const kq = await api("GET", `/api/ve-anh/${ma}`);
-    if (kq.trang_thai === "loi") throw new Error(kq.loi || "Không vẽ được ảnh.");
+    let kq;
+    try { kq = await api("GET", `/api/ve-anh/${ma}`); truot = 0; } catch (err) {
+      if (err.status || ++truot > 40) throw err;
+      continue;
+    }
+    if (kq.trang_thai === "loi") throw Object.assign(new Error(kq.loi || "Không vẽ được ảnh."), { veHong: true });
     if (kq.trang_thai === "xong") return kq;
   }
 }
@@ -196,7 +205,7 @@ export function taoBangStyle(host, { state, don = false, layChienLuoc, layNgay =
 /** Khung ảnh vẽ thử: ảnh, trạng thái, cảnh báo. */
 export function veKhungThu(host, { dang = false, kq = null, loi = "", chuTrong = "" }) {
   host.replaceChildren(
-    dang ? el("p", { className: "note" }, icon("dang-chay"), " Đang vẽ thử, thường mất một đến hai phút...")
+    dang ? khungCho("Đang vẽ thử", "Thường mất một đến hai phút, đợi chút nhé.", Date.now())
       : kq ? el("img", { src: anhUrl(kq.image_ref), alt: "Ảnh vẽ thử" })
         : el("p", { className: loi ? "err-text" : "note" }, loi || chuTrong));
 }

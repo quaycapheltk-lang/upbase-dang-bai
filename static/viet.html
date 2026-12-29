@@ -83,7 +83,10 @@
               <button type="button" class="btn-nhat nut-hinh nut-xoa" id="nutXoa" title="Xoá bài" aria-label="Xoá bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thung-rac"></use></svg></button>
             </div>
             <textarea id="noiDung" maxlength="8000" placeholder="Viết nội dung cho Trang…" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
-            <div class="dang-viet" id="dangViet" hidden><i></i><i></i><i></i><i></i><i></i></div>
+            <div id="dangViet" hidden>
+              <p class="ghi-chu-viet" role="status"><svg class="icon xoay" aria-hidden="true"><use href="/static/icon.svg#dang-chay"></use></svg><span id="chuDangViet"></span></p>
+              <div class="dang-viet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
             <p class="cho-trong" id="choTrong" hidden></p>
             <div class="anh-fb" id="anhFb" hidden></div>
             <div id="vungAnh" class="vung-anh">

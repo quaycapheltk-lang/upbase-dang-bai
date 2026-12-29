@@ -1,5 +1,5 @@
 // Dải kế hoạch nằm giữa thanh trên và lưới tháng.
-import { api, el, hoiLai, icon, thongBao } from "./chung.js";
+import { api, el, hoiLai, icon, iconChay, thongBao } from "./chung.js";
 import { dm } from "./lich-chung.js";
 import { bienNhan } from "./nhan-mau.js";
 
@@ -19,7 +19,7 @@ function choDuyetDuoc(kh, dem) {
 }
 
 export function dangChayNen(data) {
-  return data.ke_hoach.some((k) => k.trang_thai === "len_y" || (k.trang_thai === "dang_dung" && ((k.dem?.viet || 0) + (k.dem?.ve || 0) > 0)));
+  return data.muc.some((m) => m.dang_lam) || data.ke_hoach.some((k) => k.trang_thai === "len_y" || (k.trang_thai === "dang_dung" && ((k.dem?.viet || 0) + (k.dem?.ve || 0) > 0)));
 }
 
 export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
@@ -138,6 +138,7 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
     const dem = demCuaKH(kh, mucKH);
     const xong = dem.da_duyet + dem.da_dang;
     const dangLam = dem.viet + dem.ve;
+    const lam = mucKH.filter((m) => m.dang_lam);
     const loi = dem.loi;
     if (xong === mucKH.length) return null; // xong hết thì dải tự gọn đi, lịch đã nói đủ
 
@@ -148,13 +149,18 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
     if (dem.cho_duyet) cacPhan.push(el("i", { className: "seg-cho", style: `flex:${dem.cho_duyet}` }));
     const du = mucKH.length - xong - dangLam - loi - dem.cho_duyet;
     if (du > 0) cacPhan.push(el("i", { className: "seg-con", style: `flex:${du}` }));
-    const thanh = el("span", { className: "kh-thanh", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(mucKH.length), "aria-valuenow": String(xong), "aria-label": `${xong} trên ${mucKH.length} bài đã duyệt` }, ...cacPhan);
+    const thanh = el("span", { className: `kh-thanh${lam.length ? " dang-chay" : ""}`, role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(mucKH.length), "aria-valuenow": String(xong), "aria-label": `${xong} trên ${mucKH.length} bài đã duyệt` }, ...cacPhan);
 
     const phan = [`${xong}/${mucKH.length} đã duyệt`];
     if (dem.cho_duyet) phan.push(`${dem.cho_duyet} chờ duyệt`);
-    if (dangLam) phan.push(`đang ${dem.ve && !dem.viet ? "vẽ" : "viết"} ${dangLam}`);
+    for (const [buoc, chu] of [["viet", "đang viết"], ["ve", "đang vẽ"]]) {
+      const n = lam.filter((m) => m.trang_thai === buoc).length;
+      if (n) phan.push(`${chu} ${n}`);
+    }
+    const cho = dangLam - lam.filter((m) => m.trang_thai === "viet" || m.trang_thai === "ve").length;
+    if (cho > 0) phan.push(kh.trang_thai === "tam_dung" ? `${cho} chưa làm` : `${cho} chờ tới lượt`);
     if (loi) phan.push(`${loi} lỗi`);
-    const chuTienDo = el("span", { className: "kh-tiend-do" }, phan.join(" · "));
+    const chuTienDo = el("span", { className: "kh-tiend-do" }, lam.length ? iconChay() : "", phan.join(" · "));
 
     const hanh = [];
     hanhDong(kh, mucKH, dem, (...ds) => hanh.push(...ds));
@@ -200,7 +206,7 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
       data = d;
       if (noiBatId !== null) idNoiBat = Number(noiBatId);
       // Dữ liệu không đổi thì để yên, kẻo nút bị thay ngay lúc đang bấm.
-      const moi = JSON.stringify([d.ke_hoach, idNoiBat, d.muc.filter((m) => m.ke_hoach_id !== null).map((m) => [m.ke_hoach_id, m.ngay, m.trang_thai, m.loi, m.canh_bao])]);
+      const moi = JSON.stringify([d.ke_hoach, idNoiBat, d.muc.filter((m) => m.ke_hoach_id !== null).map((m) => [m.ke_hoach_id, m.ngay, m.trang_thai, m.dang_lam, m.loi, m.canh_bao])]);
       if (moi === chuKy) return;
       chuKy = moi;
       if (dangNhan) { choVe = true; return; }
