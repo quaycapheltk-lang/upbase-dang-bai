@@ -94,7 +94,8 @@ export function taoLuoiThang(ctx) {
         title: `Chọn tuần từ ${dm(isoT2)}`, "aria-label": `Chọn cả tuần từ ${dm(isoT2)}`,
         tabindex: "-1",
       }, el("span", { className: "vach-tuan" }));
-      rows.push(el("div", { className: "tuan-hang", role: "row", "data-tuan-idx": String(t) },
+      const daXong = ngayTuan[6] < homNay && !ngayTuan.some((x) => ctx.mucTheoNgay().has(x));
+      rows.push(el("div", { className: `tuan-hang${daXong ? " tuan-xong" : ""}`, role: "row", "data-tuan-idx": String(t) },
         nutTuan, ...ngayTuan.map((iso, i) => taoO(iso, homNay, t, i))));
     }
     luoi.replaceChildren(head, ...rows);

@@ -114,6 +114,8 @@
   flex: 1; min-height: 0;
   display: grid; grid-template-columns: 18px repeat(7, minmax(0, 1fr));
 }
+/* Tuần đã qua mà không có bài thì thu lại, nhường chỗ cho tuần còn việc */
+.tuan-hang.tuan-xong { flex-grow: 0.45; }
 .nut-tuan {
   min-height: 0; width: 18px; padding: 0; border: 0; border-radius: 0;
   border-right: 1px solid var(--border); border-bottom: 1px solid var(--border-soft);
@@ -151,6 +153,7 @@
 .o-ngay.ngoai-thang .so-ngay { color: var(--muted); font-weight: 500; }
 .o-ngay.ngoai-thang .bai-chu-de { color: var(--muted); }
 .o-ngay.qua-khu { color: var(--muted); }
+.o-ngay.qua-khu:not(.hom-nay) .so-ngay { color: var(--muted); font-weight: 500; }
 .o-ngay.qua-khu .bai-dau { opacity: 0.62; }
 .o-ngay.qua-khu .o-thumb { opacity: 0.6; }
 
@@ -310,7 +313,6 @@
   field-sizing: content;
 }
 .chu-bai-fb:focus-visible { outline: 0; background: var(--surface-sub); }
-.da-luu { font-size: 11.5px; color: var(--ok-fg); font-weight: 600; padding: 0 16px; min-height: 16px; display: block; }
 .anh-fb-chi-tiet img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; background: var(--surface-sub); cursor: zoom-in; }
 .anh-fb-chi-tiet video { display: block; width: 100%; max-height: 480px; }
 .cho-anh { padding: 40px 16px; text-align: center; background: var(--surface-sub); color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -337,7 +339,6 @@
 .truong-y label { font-size: 12px; margin: 0 0 3px; color: var(--muted); }
 .truong-y textarea { font-size: 12.5px; padding: 5px 8px; resize: none; min-height: 32px; background: var(--surface-sub); }
 .truong-y textarea[readonly] { background: var(--card); color: var(--muted); }
-.truong-y .da-luu { position: absolute; right: 4px; top: 2px; padding: 0; }
 
 .ngay-trong-chi-tiet { padding: 36px 24px; border: 1px dashed var(--border); border-radius: 6px; text-align: center; }
 .ngay-trong-chi-tiet p { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
@@ -349,6 +350,8 @@
 ::view-transition-group(khung-chi-tiet) { animation-duration: var(--nhip); animation-timing-function: var(--duong-cong); }
 ::view-transition-old(luoi-thang), ::view-transition-new(luoi-thang),
 ::view-transition-old(khung-chi-tiet), ::view-transition-new(khung-chi-tiet) { animation-duration: var(--nhip); }
+
+@media (max-height: 960px) { .bai-chu-de { -webkit-line-clamp: 1; } }
 
 @media (max-height: 800px) and (min-width: 761px) {
   .o-ngay { padding: 3px 6px; gap: 1px; }
@@ -385,6 +388,7 @@
   .tuan-hang { flex: none; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .o-ngay { aspect-ratio: 1; min-height: 44px; padding: 4px 2px; align-items: center; justify-content: center; gap: 1px; }
   .o-dau { min-height: 0; justify-content: center; width: 100%; }
+  .so-ngay { text-align: center; }
   .sao-dip { display: none; }
   .o-dip, .o-bai, .goi-trong { display: none !important; }
   .dot-mini { display: flex; min-height: 12px; }

@@ -80,7 +80,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 97/97 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 128/128 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
 | Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |

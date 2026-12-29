@@ -50,7 +50,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
-.an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.an-chu { position: absolute; width: 1px !important; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* =====================================================================
    COMMAND DOCK FIXED SHELL (60px Icon Rail + 48px Command Bar + 28px Status Bar)
