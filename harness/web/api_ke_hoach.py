@@ -272,9 +272,10 @@ def _lam_lai(req: YeuCau, doi: dict[str, Any]) -> PhanHoi:
         raise ValueError("Kế hoạch chưa bắt đầu dựng bài.")
     if kh["trang_thai"] == "tam_dung":
         raise ValueError("Kế hoạch đang tạm dừng. Bấm Chạy tiếp trước.")
-    req.runtime.store.go_bai_cua_ngay(req.id)
     loi_dan = str(req.json().get("loi_dan") or "").strip()[:1000]
-    req.runtime.store.sua_ngay(req.id, {"yeu_cau": loi_dan, "loi": "", "canh_bao": "", "lan_thu": 0, "hen_lai": "", **doi})
+    req.runtime.store.cap_nhat_ngay_nguoi_dung(
+        req.id, {"yeu_cau": loi_dan, "loi": "", "canh_bao": "", "lan_thu": 0, "hen_lai": "", **doi}, bo_duyet=True,
+    )
     req.runtime.bo_dung.danh_thuc()
     return _tra_ngay(req)
 

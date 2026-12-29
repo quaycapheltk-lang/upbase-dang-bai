@@ -7,6 +7,7 @@ Tắt máy giữa chừng thì mở lại làm tiếp, không vẽ lại ảnh �
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -28,10 +29,18 @@ MOI_LUOT_LEN_Y = 10
 TOI_DA_THU = 4
 GIO_MAC_DINH = "09:00"
 NHIP_GIAY = 15.0
+CHO_HET_LUOT_PHUT = 30
+MAU_HET_LUOT = re.compile(
+    r"\b(?:429|usage limit|rate.limit(?:ed)?|too many requests|quota(?: exceeded)?|hết lượt)\b", re.IGNORECASE,
+)
 
 
 def _sau(phut: float) -> str:
     return (datetime.now() + timedelta(minutes=phut)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _het_luot(exc: Exception) -> bool:
+    return isinstance(exc, HetLuot) or (isinstance(exc, LoiAiViet) and bool(MAU_HET_LUOT.search(str(exc))))
 
 
 class BoDung:
@@ -117,6 +126,8 @@ class BoDung:
             con = [n for n in tat_ca if not n["chu_de"]][:MOI_LUOT_LEN_Y]
             if not con:
                 break
+            if con[0]["hen_lai"] > _sau(0):
+                return
             chon = set(kh["gu"]["san_pham_ids"])
             san_pham = [a for a in kho if not chon or a["id"] in chon]
             try:
@@ -124,6 +135,9 @@ class BoDung:
                 if not y:
                     raise ValueError("AI không trả ngày nào.")
             except Exception as exc:  # noqa: BLE001
+                if _het_luot(exc):
+                    self._cho_het_luot(con)
+                    return
                 truot += 1
                 if truot >= TOI_DA_THU:
                     for n in con:
@@ -222,9 +236,6 @@ class BoDung:
                 ref, them = self._ve_va_soat(kh, n, [self.rt.uploads_dir / a["local_path"] for a in goc])
                 if not ref and goc:
                     ref, them = goc[0]["local_path"], f"{them} Đang dùng ảnh gốc trong kho."
-        except HetLuot as exc:
-            self.store.sua_ngay(ngay_id, {"loi": f"{exc}, tự thử lại sau 30 phút", "hen_lai": _sau(30)}, phien=n["phien"])
-            return
         except Exception as exc:  # noqa: BLE001
             self._hong(n, exc)
             return
@@ -265,6 +276,9 @@ class BoDung:
         return "", f"Ảnh vẽ chưa đạt: {sua}"
 
     def _hong(self, n: dict[str, Any], exc: Exception) -> None:
+        if _het_luot(exc):
+            self._cho_het_luot([n])
+            return
         lan = n["lan_thu"] + 1
         het = lan >= TOI_DA_THU
         self.store.sua_ngay(
@@ -272,3 +286,9 @@ class BoDung:
             {"lan_thu": lan, "loi": str(exc)[:400], "buoc": "loi" if het else n["buoc"], "hen_lai": "" if het else _sau(2 ** lan / 2)},
             phien=n["phien"],
         )
+
+    def _cho_het_luot(self, ngay: list[dict[str, Any]]) -> None:
+        hen_lai = _sau(CHO_HET_LUOT_PHUT)
+        loi = f"AI tạm hết lượt dùng, tự thử lại sau {CHO_HET_LUOT_PHUT} phút"
+        for n in ngay:
+            self.store.sua_ngay(n["id"], {"loi": loi, "hen_lai": hen_lai}, phien=n["phien"])

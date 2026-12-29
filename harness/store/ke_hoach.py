@@ -125,41 +125,52 @@ class KeHoachMixin:
                 (now_text(), kh_id),
             ).rowcount
 
-    def cap_nhat_ngay_nguoi_dung(self, ngay_id: int, doi: dict[str, Any]) -> None:
+    def cap_nhat_ngay_nguoi_dung(self, ngay_id: int, doi: dict[str, Any], *, bo_duyet: bool = False) -> None:
         """Người dùng sửa ngày trên lịch: cập nhật ngày và bài đăng liên kết trong cùng một giao dịch."""
         cot = {k: v for k, v in doi.items() if k in COT_NGAY}
-        if not cot:
+        if not cot and not bo_duyet:
             return
         now = now_text()
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row_n = conn.execute("SELECT * FROM ke_hoach_ngay WHERE id = ?", (ngay_id,)).fetchone()
             if row_n is None:
                 return
             n = dict(row_n)
             row_p = conn.execute("SELECT * FROM posts WHERE id = ?", (n["post_id"],)).fetchone() if n["post_id"] else None
             post = dict(row_p) if row_p is not None else None
+            if bo_duyet and post is None and n["post_id"] is not None:
+                cot["post_id"] = None
             xoa_post_id: int | None = None
             doi_gio_post: tuple[str, int] | None = None
             if post is not None:
-                if {"ngay", "gio"} >= set(cot) and post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip() and not (post["post_url"] or "").strip():
+                if not bo_duyet and cot.keys() <= {"ngay", "gio"} and post["status"] == "Đã duyệt" and con_sua_duoc(post):
                     ngay_cu, gio_cu = post["scheduled_at"].split(" ", 1)
-                    luc_moi = f"{cot.get('ngay', ngay_cu)} {cot.get('gio', gio_cu)}"
+                    cot.setdefault("ngay", ngay_cu)
+                    cot.setdefault("gio", gio_cu)
+                    luc_moi = f"{cot['ngay']} {cot['gio']}"
                     if luc_moi <= now[:16]:
                         raise ValueError("Đã qua giờ đăng, hãy chọn giờ muộn hơn.")
                     doi_gio_post = (luc_moi, post["id"])
-                elif set(cot) & {"noi_dung", "image_ref", "ngay", "gio"}:
+                elif bo_duyet or cot.keys() & {"noi_dung", "image_ref", "ngay", "gio"}:
                     if not con_sua_duoc(post):
                         raise ValueError("Bài này đã lên Trang hoặc đang đăng nên không sửa được nữa.")
+                    ngay_cu, _, gio_cu = post["scheduled_at"].partition(" ")
+                    if gio_cu:
+                        cot.setdefault("ngay", ngay_cu)
+                        cot.setdefault("gio", gio_cu)
                     cot.setdefault("noi_dung", post["content"])
                     cot.setdefault("image_ref", post["image_ref"])
                     cot["post_id"] = None
                     xoa_post_id = post["id"]
-            if cot.keys() & {"noi_dung", "image_ref"}:
+            if doi.keys() & {"noi_dung", "image_ref"}:
                 cot["canh_bao"] = ""
                 co_chu = cot.get("noi_dung", n["noi_dung"])
                 co_anh = cot.get("image_ref", n["image_ref"])
                 if co_chu and co_anh and n["buoc"] in (VIET, VE, LOI):
                     cot |= {"buoc": XONG, "loi": "", "hen_lai": ""}
+            if not cot:
+                return
             dat = ", ".join(f"{k} = ?" for k in cot)
             try:
                 conn.execute(
@@ -228,27 +239,7 @@ class KeHoachMixin:
 
     def go_bai_cua_ngay(self, ngay_id: int) -> None:
         """Ngày vừa bị sửa: gỡ bài đã duyệt để không đăng bản cũ. Bài đã lên Trang thì báo lỗi."""
-        with self._lock, self._connect() as conn:
-            row = conn.execute(
-                "SELECT p.*, n.ngay AS ngay_kh FROM posts p JOIN ke_hoach_ngay n ON n.post_id = p.id WHERE n.id = ?", (ngay_id,)
-            ).fetchone()
-            if row is not None and not con_sua_duoc(dict(row)):
-                raise ValueError("Bài này đã lên Trang hoặc đang đăng nên không sửa được nữa.")
-            if row is not None:
-                # Chữ, ảnh (và giờ nếu cùng ngày) có thể đã được sửa ở trang Bài đăng: mang bản mới nhất về ngày rồi mới gỡ bài.
-                ngay_p, gio_p = row["scheduled_at"].split(" ", 1) if " " in row["scheduled_at"] else ("", "")
-                if ngay_p == row["ngay_kh"] and gio_p:
-                    conn.execute(
-                        "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ?, gio = ? WHERE id = ?",
-                        (row["content"], row["image_ref"], gio_p, ngay_id),
-                    )
-                else:
-                    conn.execute(
-                        "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ? WHERE id = ?",
-                        (row["content"], row["image_ref"], ngay_id),
-                    )
-                conn.execute("DELETE FROM posts WHERE id = ?", (row["id"],))
-            conn.execute("UPDATE ke_hoach_ngay SET post_id = NULL WHERE id = ?", (ngay_id,))
+        self.cap_nhat_ngay_nguoi_dung(ngay_id, {}, bo_duyet=True)
 
     def huy_ke_hoach(self, kh_id: int) -> int:
         """Gỡ mọi ngày chưa đăng cùng bài đang chờ của chúng. Bài đã lên Trang giữ nguyên trong lịch."""

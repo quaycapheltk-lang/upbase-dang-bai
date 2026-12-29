@@ -11,6 +11,8 @@ from typing import Any
 from harness.config import VALID_STATUSES, normalize_schedule, now_text
 from meta_client import LINK_CHAY_THU
 
+KHOA_CHAY_THU = "chay-thu:"
+
 
 class PostsMixin:
     def _seed_if_empty(self, sample_csv: Path) -> None:
@@ -112,7 +114,9 @@ class PostsMixin:
             row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
             return dict(row)
 
-    def update_post(self, post_id: int, updates: dict[str, Any]) -> dict[str, Any] | None:
+    def update_post(
+        self, post_id: int, updates: dict[str, Any], *, ban_da_doc: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         allowed = {
             "scheduled_at",
             "content",
@@ -155,6 +159,14 @@ class PostsMixin:
         values = list(fields.values()) + [post_id]
 
         with self._lock, self._connect() as conn:
+            if ban_da_doc is not None:
+                conn.execute("BEGIN IMMEDIATE")
+                row = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+                if row is None:
+                    return None
+                cot_kiem = ("status", "idempotency_key", "post_url", "scheduled_at", "content", "image_ref", "updated_at")
+                if any(row[k] != ban_da_doc[k] for k in cot_kiem):
+                    raise ValueError("Bài vừa được cập nhật ở lượt khác. Tải lại trước khi sửa.")
             cur = conn.execute(f"UPDATE posts SET {set_clause} WHERE id = ?", values)
             conn.commit()
             if cur.rowcount == 0:
@@ -182,21 +194,28 @@ class PostsMixin:
 
     def delete_post(self, post_id: int) -> bool:
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute(
+                "SELECT 1 FROM posts WHERE id = ? AND status = 'Đã duyệt' AND idempotency_key != ''", (post_id,),
+            ).fetchone():
+                raise ValueError("Bài đang giữ chỗ đăng, hãy kiểm tra Fanpage trước khi xoá.")
             conn.execute("UPDATE ke_hoach_ngay SET post_id = NULL WHERE post_id = ?", (post_id,))
             cur = conn.execute("DELETE FROM posts WHERE id = ?", (post_id,))
             conn.commit()
             return cur.rowcount > 0
 
-    def claim_post(self, post_id: int, key: str) -> bool:
-        """Giữ chỗ bài trước khi đăng thật. Chỉ một lượt chạy giữ được."""
+    def claim_post(self, post_id: int, key: str, *, ban_da_doc: dict[str, Any] | None = None) -> bool:
+        """Giữ đúng bản vừa đọc. Bài đã đổi lịch, chữ hoặc ảnh phải được kiểm tra lại."""
+        dieu_kien_ban = " AND scheduled_at = ? AND content = ? AND image_ref = ?" if ban_da_doc is not None else ""
+        ban = tuple(ban_da_doc[k] for k in ("scheduled_at", "content", "image_ref")) if ban_da_doc is not None else ()
         with self._lock, self._connect() as conn:
             cur = conn.execute(
                 """
-                UPDATE posts SET idempotency_key = ?
+                UPDATE posts SET idempotency_key = ?, error_note = ''
                 WHERE id = ? AND status = 'Đã duyệt'
                   AND TRIM(COALESCE(post_url, '')) = '' AND idempotency_key = ''
-                """,
-                (key, post_id),
+                """ + dieu_kien_ban,
+                (key, post_id, *ban),
             )
             return cur.rowcount == 1
 

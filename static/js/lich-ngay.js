@@ -24,6 +24,7 @@ export function taoCanhNgay(ctx) {
   let dangNhan = false;
   let soDangLuu = 0;
   let dangLuu = Promise.resolve(true); // các lần tự lưu nối đuôi nhau; nút Duyệt chờ lưu xong
+  const loiLuuTheoNgay = new Map();
   const taiTruoc = new Set();
   let hoatCanhDangChay = null, henRa = null, huongRa = 1;
 
@@ -49,12 +50,14 @@ export function taoCanhNgay(ctx) {
   }
 
   // Tự lưu: ghi nền, giữ nguyên ô đang mở. Chỉ vẽ lại nếu bài đổi trạng thái.
-  function tuLuu(m, thayDoi, loiNhan = "Đã lưu") {
+  function tuLuu(m, thayDoi, loiNhan = "Đã lưu", giuLoi = true) {
     const luc = iso, cu = m.trang_thai;
+    const cot = Object.keys(thayDoi);
     soDangLuu++;
     dangLuu = dangLuu.then(async () => {
       try {
         const { muc } = await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, thayDoi);
+        for (const k of cot) loiLuuTheoNgay.get(m.ngay_id)?.delete(k);
         Object.assign(m, muc);
         const cungBai = iso === luc && muc.ngay === luc && muc.trang_thai === cu;
         if (cungBai) choVe = false;
@@ -66,13 +69,33 @@ export function taoCanhNgay(ctx) {
         }
         thongBao(cu === "da_duyet" && muc.trang_thai === "cho_duyet" ? "Đã lưu. Bài về Chờ duyệt." : loiNhan);
         return true;
-      } catch (err) { thongBao(err.message); return false; }
+      } catch (err) {
+        if (giuLoi) {
+          const loi = loiLuuTheoNgay.get(m.ngay_id) || new Map();
+          for (const k of cot) loi.set(k, err.message);
+          loiLuuTheoNgay.set(m.ngay_id, loi);
+        }
+        thongBao(err.message);
+        return false;
+      }
       finally {
         soDangLuu = Math.max(0, soDangLuu - 1);
         if (soDangLuu === 0 && choVe) hoi();
       }
     });
     return dangLuu;
+  }
+
+  async function choLuuNgay(ngayId) {
+    await dangLuu;
+    const loi = loiLuuTheoNgay.get(ngayId)?.values().next().value;
+    if (loi) thongBao(`Hãy sửa phần chưa lưu của ngày này. ${loi}`);
+    return !loi;
+  }
+
+  function luuChu(m, cot, giaTri) {
+    if (giaTri.trim() === (m[cot] || "").trim()) loiLuuTheoNgay.get(m.ngay_id)?.delete(cot);
+    else tuLuu(m, { [cot]: giaTri });
   }
 
   function dangLoiDan(ngayId, loai) {
@@ -90,7 +113,7 @@ export function taoCanhNgay(ctx) {
         const b = e.currentTarget;
         b.disabled = true;
         try {
-          await dangLuu;
+          if (!await choLuuNgay(ngayId)) { b.disabled = false; return; }
           const m = await api("POST", `/api/ke-hoach/ngay/${ngayId}/${loai === "viet" ? "viet-lai" : "ve-lai"}`, { loi_dan: o.value });
           oDangMoLoiDan = "";
           chuLoiDan = "";
@@ -109,7 +132,7 @@ export function taoCanhNgay(ctx) {
     const chiTietChot = m.trang_thai === "chot_y";
     const oNhap = (ten, cot, dong = 2, readonly = false) => {
       const ta = textareaTuGian({ "aria-label": ten, readOnly: readonly }, m[cot] || "");
-      if (!readonly) ta.addEventListener("blur", () => { if (ta.value !== (m[cot] || "")) tuLuu(m, { [cot]: ta.value }); });
+      if (!readonly) ta.addEventListener("blur", () => luuChu(m, cot, ta.value));
       return el("div", { className: "truong-y" }, el("label", {}, ten), ta);
     };
     const oChuDe = oNhap("Chủ đề", "chu_de", 1, !chiTietChot);
@@ -139,7 +162,7 @@ export function taoCanhNgay(ctx) {
       const inp = el("input", { type: "time", value: m.gio || "09:00", "aria-label": "Giờ đăng" });
       inp.addEventListener("change", async () => {
         if (!inp.value || inp.value === m.gio) return;
-        if (!await tuLuu(m, { gio: inp.value, ngay: iso }, "Đã đổi giờ đăng.")) inp.value = m.gio;
+        if (!await tuLuu(m, { gio: inp.value, ngay: iso }, "Đã đổi giờ đăng.", false)) inp.value = m.gio;
       });
       khoi.push(el("div", { className: "cot-phan" }, el("label", { className: "nhan-nho" }, "Giờ đăng"), inp));
     } else if (m.gio) {
@@ -165,7 +188,7 @@ export function taoCanhNgay(ctx) {
           const b = e.currentTarget;
           b.disabled = true;
           try {
-            const ok = await dangLuu;
+            const ok = await choLuuNgay(m.ngay_id);
             if (!ok) { b.disabled = false; return; }
             const kq = await api("POST", `/api/ke-hoach/ngay/${m.ngay_id}/duyet`);
             ctx.thayMuc(kq.muc);
@@ -213,7 +236,7 @@ export function taoCanhNgay(ctx) {
               b.disabled = true;
               let daDoi = false;
               try {
-                const ok = await dangLuu;
+                const ok = await choLuuNgay(m.ngay_id);
                 if (!ok) { b.disabled = false; return; }
                 await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { ngay: ngayMoi.value, gio: gioMoi.value });
                 daDoi = true;
@@ -237,7 +260,7 @@ export function taoCanhNgay(ctx) {
 
     if (m.ngay_id !== null && m.trang_thai !== "len_y" && m.trang_thai !== "chot_y" && m.trang_thai !== "da_dang") {
       const batLoiDan = async (loai) => {
-        await dangLuu;
+        if (!await choLuuNgay(m.ngay_id)) return;
         const k = `${loai}:${m.ngay_id}`;
         if (oDangMoLoiDan !== k) chuLoiDan = "";
         oDangMoLoiDan = oDangMoLoiDan === k ? "" : k;
@@ -268,7 +291,7 @@ export function taoCanhNgay(ctx) {
       placeholder: m.trang_thai === "viet" || m.trang_thai === "chot_y" ? "Chờ viết nội dung..." : "Chưa có nội dung",
     }, m.noi_dung || "");
     ta.addEventListener("blur", () => {
-      if (coTheSua && ta.value.trim() !== (m.noi_dung || "").trim()) tuLuu(m, { noi_dung: ta.value });
+      if (coTheSua) luuChu(m, "noi_dung", ta.value);
     });
 
     const khungAnh = el("div", { className: "anh-fb-chi-tiet" });

@@ -136,6 +136,9 @@ def sua(req: YeuCau) -> PhanHoi:
         raise ValueError("Chỉ chuyển được bài sang Nháp hoặc Đã duyệt. Đã đăng và Lỗi do ứng dụng tự ghi.")
     if "content" in updates and not str(updates["content"] or "").strip():
         raise ValueError("Cần nhập nội dung bài.")
+    if hien_tai["status"] == "Đã duyệt" and hien_tai["idempotency_key"]:
+        if not hien_tai["error_note"] or updates != {"status": "Nháp"}:
+            raise ValueError("Bài đang giữ chỗ đăng. Nếu lượt đăng báo lỗi chưa rõ, kiểm tra Fanpage rồi bấm Về Nháp.")
     # Người duyệt chỉ đồng ý với bản họ đã xem: đổi nội dung hoặc ảnh thì phải duyệt lại.
     if hien_tai["status"] == "Đã duyệt" and any(
         str(updates.get(k, hien_tai[k])).strip() != hien_tai[k] for k in ("content", "image_ref")
@@ -145,7 +148,7 @@ def sua(req: YeuCau) -> PhanHoi:
         updates["error_note"] = ""  # duyệt lại thì bỏ lời báo lỗi cũ
     if updates.get("status") == "Nháp" and hien_tai["idempotency_key"]:
         updates["error_note"] = ""  # đã chọn kiểm tra và đưa bài về soạn lại
-    post = req.runtime.store.update_post(req.id, updates)
+    post = req.runtime.store.update_post(req.id, updates, ban_da_doc=hien_tai)
     if post is None:
         raise khong_tim_thay("bài viết")
     return PhanHoi({"post": post})

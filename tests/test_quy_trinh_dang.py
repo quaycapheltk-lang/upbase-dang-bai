@@ -45,6 +45,22 @@ class LenLich(TestCoMayChu):
         self.assertEqual(self.len_lich(99, "b", gio(60))[0], 404)
 
 
+class BaoVeBaiDangGui(TestCoMayChu):
+    def test_bai_dang_gui_khong_the_sua_hoac_xoa(self) -> None:
+        ma = self.bai("Chữ đã duyệt")
+        path = f"/api/posts/{ma}"
+
+        def dang(**tham_so):
+            self.assertEqual(self.goi("PATCH", path, {"content": "Chữ khác"})[0], 400)
+            self.assertEqual(self.goi("PATCH", path, {"status": "Nháp"})[0], 400)
+            self.assertEqual(self.goi("DELETE", path)[0], 400)
+            self.assertEqual(tham_so["content"], "Chữ đã duyệt")
+            return PublishResult(ok=True)
+
+        self.rt.dang_bai.publisher = dang
+        self.assertTrue(self.rt.dang_bai.dang_mot_bai(ma, dry_run=True)["ok"])
+
+
 class QuyTrinhDang(TestCoRuntime):
     def test_khoi_dong_khong_tu_bat_hen_gio(self) -> None:
         ma = self.bai()
@@ -74,6 +90,36 @@ class QuyTrinhDang(TestCoRuntime):
         for t in luong:
             t.join()
         self.assertEqual(self.rt.dang_bai.publisher.call_count, 1)
+
+    def test_bai_vua_doi_gio_luc_giu_cho_khong_dang_som(self) -> None:
+        ma = self.bai()
+        self.rt.dang_bai.publisher = mock.Mock()
+        claim = self.store.claim_post
+
+        def doi_gio(*args, **kwargs):
+            self.store.update_post(ma, {"scheduled_at": gio(60)})
+            return claim(*args, **kwargs)
+
+        for dry_run in (True, False):
+            with self.subTest(dry_run=dry_run), mock.patch.object(self.store, "claim_post", side_effect=doi_gio):
+                self.store.update_post(ma, {"scheduled_at": gio(-5)})
+                self.assertTrue(self.rt.dang_bai.dang_mot_bai(ma, dry_run=dry_run)["skipped"])
+        self.rt.dang_bai.publisher.assert_not_called()
+
+    def test_mo_lai_sau_khi_luot_chay_thu_bi_ngat(self) -> None:
+        ma = self.bai()
+        self.rt.dang_bai.publisher = mock.Mock(side_effect=RuntimeError("Ứng dụng tắt giữa lượt đăng"))
+        with self.assertRaises(RuntimeError):
+            self.rt.run_due_posts()
+        self.assertEqual(self.store.find_due_posts(), [])
+        ma_that = self.bai()
+        self.store.claim_post(ma_that, "dang-that-chua-biet-ket-qua")
+
+        self.rt.khoi_dong()
+        self.rt.dang_bai.publisher = mock.Mock(return_value=PublishResult(ok=True))
+        self.assertEqual([b["id"] for b in self.rt.run_due_posts()["processed"]], [ma])
+        self.assertEqual(self.store.get_post(ma_that)["status"], "Đã duyệt")
+        self.assertTrue(self.store.get_post(ma_that)["idempotency_key"])
 
 
 class HenGio(TestCoRuntime):

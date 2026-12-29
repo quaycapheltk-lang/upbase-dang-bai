@@ -36,5 +36,6 @@ class AiPiOd(NguoiViet):
             except subprocess.TimeoutExpired:
                 raise LoiAiViet(f"AI không trả lời sau {timeout} giây.") from None
         if res.returncode != 0:
-            raise LoiAiViet(f"pi-od báo lỗi (mã {res.returncode}): {res.stderr.strip()[-300:]}")
+            chi_tiet = (res.stderr.strip() or res.stdout.strip())[-300:]
+            raise LoiAiViet(f"pi-od báo lỗi (mã {res.returncode}): {chi_tiet}")
         return res.stdout

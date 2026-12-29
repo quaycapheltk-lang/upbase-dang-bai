@@ -134,6 +134,21 @@ class DungKeHoachTest(NenKeHoach):
         self.assertEqual((n["buoc"], n["lan_thu"]), ("ve", 0))
         self.assertGreater(n["hen_lai"], datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
+    def test_ai_viet_het_luot_thi_tu_thu_lai(self) -> None:
+        kh = self.tao(1)
+        bo = self.bo()
+        bo.len_y(kh)
+        nid = self.store.viec_dang_cho()[0]["id"]
+        with mock.patch("harness.ke_hoach.dung.tao_nguoi_viet", side_effect=LoiAiViet("429: rate_limit_error")):
+            bo.viet(nid)
+        n = self.store.get_ngay(nid)
+        self.assertEqual((n["buoc"], n["lan_thu"]), ("viet", 0))
+        self.assertEqual(self.store.viec_dang_cho(), [])
+        with mock.patch("harness.store.ke_hoach.now_text", return_value=n["hen_lai"]):
+            self.assertEqual([n["id"] for n in self.store.viec_dang_cho()], [nid])
+        bo.viet(nid)
+        self.assertEqual(self.store.get_ngay(nid)["buoc"], "ve")
+
     def test_loi_lien_tiep_thi_dung_o_loi_va_thu_lai_duoc(self) -> None:
         kh = self.tao(1)
         bo = self.bo(ThoThu(loi=LoiAiViet("hỏng")))
@@ -307,6 +322,21 @@ class ApiKeHoachTest(TestCoMayChu):
         self.assertEqual((ma, kq["muc"]["trang_thai"], kq["muc"]["noi_dung"]), (200, "da_duyet", moi))
         self.assertEqual(self.store.get_post(pid)["content"], moi)
         self.assertEqual(self.store.get_ngay(nid)["noi_dung"], moi)
+
+    def test_sua_chu_tren_lich_giu_ngay_gio_da_doi_o_bai_dang(self) -> None:
+        self.tao(so=1)
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 1)
+        nid = lich["muc"][0]["ngay_id"]
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[0], 200)
+        pid = self.store.get_ngay(nid)["post_id"]
+        self.assertEqual(self.goi("PATCH", f"/api/posts/{pid}", {"scheduled_at": f"{ngay(18)} 16:40"})[0], 200)
+
+        ma, kq = self.goi("PATCH", f"/api/ke-hoach/ngay/{nid}", {"noi_dung": "Bản đã sửa trên lịch"})
+        muc = kq["muc"]
+        self.assertEqual((ma, muc["ngay"], muc["gio"], muc["post_id"]), (200, ngay(18), "16:40", None))
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[0], 200)
+        post, = self.store.list_posts()
+        self.assertEqual((post["content"], post["scheduled_at"]), ("Bản đã sửa trên lịch", f"{ngay(18)} 16:40"))
 
     def test_sua_ngay_trung_khong_lam_hong_post_va_chan_doi_gio_qua_khu(self) -> None:
         kh = self.tao(so=2)[1]["id"]
