@@ -35,6 +35,11 @@ def _co_trong(tu: list[str], van: list[str], van_khong_dau: list[str]) -> bool:
     return f" {cum} " in f" {' '.join(van)} "
 
 
+def la_logo(asset: dict[str, Any]) -> bool:
+    """Logo chỉ để đóng lên ảnh, không bao giờ tự làm ảnh bài."""
+    return "logo" in asset["product_tag"].lower().split(", ")
+
+
 def loc_anh(assets: list[dict[str, Any]], de_bai: str, luot: int = 0) -> list[dict[str, Any]]:
     """Các tệp hợp đề bài, hợp nhất đứng đầu, mỗi tệp kèm `khop` (thẻ khớp) và `chac` (đủ chắc để tự ghép).
 
@@ -44,7 +49,7 @@ def loc_anh(assets: list[dict[str, Any]], de_bai: str, luot: int = 0) -> list[di
     van_khong_dau = [bo_dau(t) for t in van]
     hop: list[dict[str, Any]] = []
     for a in assets:
-        if not a["local_path"]:
+        if not a["local_path"] or la_logo(a):
             continue
         the = [t for t in a["product_tag"].split(", ") if _cac_tu(t) and _co_trong(_cac_tu(t), van, van_khong_dau)]
         ten = [t for t in _cac_tu(PurePath(a["name"]).stem) if len(t) > 1 and not t.isdigit() and t not in CHU_THUA]

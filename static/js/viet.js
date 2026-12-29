@@ -109,7 +109,7 @@ function veBai() {
 
 function mo(id, nguoiBam = false) {
   chon = id;
-  history.replaceState(null, "", id ? `?bai=${id}` : "/");
+  history.replaceState(null, "", id ? `/viet?bai=${id}` : "/viet");
   veDs();
   veBai();
   document.querySelector(".vung-cuon").scrollTop = 0;

@@ -47,12 +47,14 @@ def main() -> None:
     print("Hẹn giờ: tự đăng bài Đã duyệt khi đến giờ (kiểm tra mỗi 20 giây).")
     print("Nhấn Ctrl+C để dừng.", flush=True)
     hen_gio.bat_dau()
+    runtime.bo_dung.bat_dau()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nĐã dừng ứng dụng.")
     finally:
         hen_gio.dung()
+        runtime.bo_dung.dung()
         server.server_close()
 
 

@@ -155,6 +155,47 @@ THEO_DOI_SQL = (
 )
 
 
+KE_HOACH_SQL = (
+    """CREATE TABLE IF NOT EXISTS ke_hoach (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ten TEXT NOT NULL,
+        che_do TEXT NOT NULL,
+        chien_luoc TEXT NOT NULL,
+        gio TEXT NOT NULL DEFAULT '',
+        gu_json TEXT NOT NULL DEFAULT '{}',
+        trang_thai TEXT NOT NULL DEFAULT 'len_y',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )""",
+    # `buoc` là việc kế tiếp của ngày đó, nên tắt máy giữa chừng thì mở lại làm tiếp đúng chỗ.
+    # `phien` tăng mỗi lần người dùng sửa: kết quả AI của phiên cũ bị bỏ, không đè lên bản sửa.
+    """CREATE TABLE IF NOT EXISTS ke_hoach_ngay (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ke_hoach_id INTEGER NOT NULL REFERENCES ke_hoach(id),
+        ngay TEXT NOT NULL UNIQUE,
+        gio TEXT NOT NULL DEFAULT '',
+        dan_do TEXT NOT NULL DEFAULT '',
+        dac_biet INTEGER NOT NULL DEFAULT 0,
+        chu_de TEXT NOT NULL DEFAULT '',
+        goc TEXT NOT NULL DEFAULT '',
+        canh TEXT NOT NULL DEFAULT '',
+        chu_tren_anh TEXT NOT NULL DEFAULT '',
+        anh_goc_json TEXT NOT NULL DEFAULT '[]',
+        noi_dung TEXT NOT NULL DEFAULT '',
+        image_ref TEXT NOT NULL DEFAULT '',
+        buoc TEXT NOT NULL DEFAULT 'len_y',
+        yeu_cau TEXT NOT NULL DEFAULT '',
+        canh_bao TEXT NOT NULL DEFAULT '',
+        loi TEXT NOT NULL DEFAULT '',
+        lan_thu INTEGER NOT NULL DEFAULT 0,
+        hen_lai TEXT NOT NULL DEFAULT '',
+        phien INTEGER NOT NULL DEFAULT 0,
+        post_id INTEGER,
+        updated_at TEXT NOT NULL
+    )""",
+)
+
+
 def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
     """Chạy migration an toàn, trả về danh sách bảng và cột đã thêm."""
     existing_tables_before = {
@@ -162,7 +203,7 @@ def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
         for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     }
 
-    for ddl in (*NEW_TABLES_SQL, *THEO_DOI_SQL):
+    for ddl in (*NEW_TABLES_SQL, *THEO_DOI_SQL, *KE_HOACH_SQL):
         conn.execute(ddl)
 
     existing_post_cols = {

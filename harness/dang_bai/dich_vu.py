@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
+from harness.dang_bai.dieu_kien import con_sua_duoc
 from harness.store import PostStore
 from meta_client import PublishResult, lay_khoa_trang, publish_to_facebook_page
 
@@ -40,13 +41,6 @@ def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) ->
             "thì bấm Về Nháp rồi Duyệt lại"
         )
     return ""
-
-
-def con_sua_duoc(post: dict[str, Any]) -> bool:
-    """Bài chưa lên Trang và không có lượt đăng nào đang giữ."""
-    if (post["post_url"] or "").strip():
-        return False
-    return post["status"] in ("Lỗi", "Nháp") or post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip()
 
 
 @dataclass

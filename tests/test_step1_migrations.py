@@ -18,6 +18,8 @@ EXPECTED_TABLES = {
     "post_metrics",
     "assets",
     "content_drafts",
+    "ke_hoach",
+    "ke_hoach_ngay",
     "posts",
     "prompt_templates",
     "schema_migrations",

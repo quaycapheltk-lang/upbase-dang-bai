@@ -1,0 +1,253 @@
+"""Bộ dựng kế hoạch: chạy nền, làm từng ngày tới khi đủ bài và ảnh.
+
+Việc còn lại nằm hết trong DB (`ke_hoach.trang_thai`, `ke_hoach_ngay.buoc`), bộ nhớ chỉ giữ những ngày đang làm dở.
+Tắt máy giữa chừng thì mở lại làm tiếp, không vẽ lại ảnh đã có.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from harness.ai_viet import tao_nguoi_viet
+from harness.ai_viet.chon_anh import la_logo
+from harness.ai_viet.gia_lap import DAU_GIA_LAP
+from harness.ai_viet.khung import LoiAiViet
+from harness.ke_hoach import loi_nhac
+from harness.ke_hoach.kiem_tra import soat_chu
+from harness.ke_hoach.ve_anh import HetLuot, tao_tho_ve
+from meta_client import la_video
+
+VIET_CUNG_LUC, VE_CUNG_LUC = 3, 2
+MOI_LUOT_LEN_Y = 10
+TOI_DA_THU = 4
+GIO_MAC_DINH = "09:00"
+NHIP_GIAY = 15.0
+
+
+def _sau(phut: float) -> str:
+    return (datetime.now() + timedelta(minutes=phut)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+class BoDung:
+    def __init__(self, runtime: Any, *, tho_ve: Any = None) -> None:
+        self.rt, self.store, self.tho_ve = runtime, runtime.store, tho_ve
+        self._viet = ThreadPoolExecutor(VIET_CUNG_LUC, "viet")
+        self._ve = ThreadPoolExecutor(VE_CUNG_LUC, "ve")
+        self._dang_lam: set[tuple[str, int]] = set()
+        self._khoa = threading.Lock()
+        self._goi = threading.Event()
+        self._dung = False
+        self._luong: threading.Thread | None = None
+
+    # Vòng chạy -----------------------------------------------------------------
+
+    def bat_dau(self) -> None:
+        if self._luong is None:
+            self._luong = threading.Thread(target=self._vong, name="dung-ke-hoach", daemon=True)
+            self._luong.start()
+
+    def danh_thuc(self) -> None:
+        self._goi.set()
+
+    def dung(self) -> None:
+        self._dung = True
+        self._goi.set()
+        for be in (self._viet, self._ve):
+            be.shutdown(wait=False, cancel_futures=True)
+
+    def _vong(self) -> None:
+        while not self._dung:
+            self._goi.clear()
+            try:
+                self.quet()
+            except Exception as exc:  # noqa: BLE001  một lỗi không được làm chết bộ dựng
+                print(f"[dựng kế hoạch] lỗi: {exc}", file=sys.stderr, flush=True)
+            self._goi.wait(NHIP_GIAY)
+
+    def quet(self) -> None:
+        for kh in self.store.ds_ke_hoach():
+            if kh["trang_thai"] == "len_y":
+                self._giao(self._viet, ("ke_hoach", kh["id"]), self.len_y, kh["id"])
+        for n in self.store.viec_dang_cho():
+            be, viec = (self._viet, self.viet) if n["buoc"] == "viet" else (self._ve, self.ve)
+            self._giao(be, ("ngay", n["id"]), viec, n["id"])
+
+    def _giao(self, be: ThreadPoolExecutor, khoa: tuple[str, int], viec: Any, ma: int) -> None:
+        with self._khoa:
+            if khoa in self._dang_lam or self._dung:
+                return
+            self._dang_lam.add(khoa)
+
+        def chay() -> None:
+            try:
+                viec(ma)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[dựng kế hoạch] {khoa}: {exc}", file=sys.stderr, flush=True)
+            finally:
+                with self._khoa:
+                    self._dang_lam.discard(khoa)
+                self.danh_thuc()
+
+        be.submit(chay)
+
+    def dang_lam(self) -> set[int]:
+        with self._khoa:
+            return {ma for loai, ma in self._dang_lam if loai == "ngay"}
+
+    # Bước 1: chia chiến lược thành ý từng ngày ----------------------------------
+
+    def len_y(self, kh_id: int) -> None:
+        kho = [a for a in self.store.list_assets() if a["local_path"] and not la_logo(a) and not la_video(a["local_path"])]
+        truot = 0
+        while True:
+            kh = self.store.get_ke_hoach(kh_id)
+            if kh is None or kh["trang_thai"] != "len_y":
+                return
+            tat_ca = self.store.ngay_cua_ke_hoach(kh_id)
+            con = [n for n in tat_ca if not n["chu_de"]][:MOI_LUOT_LEN_Y]
+            if not con:
+                break
+            chon = set(kh["gu"]["san_pham_ids"])
+            san_pham = [a for a in kho if not chon or a["id"] in chon]
+            try:
+                y, gio = self._hoi_len_y(kh, con, [n["chu_de"] for n in tat_ca if n["chu_de"]], san_pham)
+                if not y:
+                    raise ValueError("AI không trả ngày nào.")
+            except Exception as exc:  # noqa: BLE001
+                truot += 1
+                if truot >= TOI_DA_THU:
+                    for n in con:
+                        self.store.sua_ngay(n["id"], {"loi": f"Chưa lên được ý: {exc}"}, phien=n["phien"])
+                    self.store.dat_trang_thai_ke_hoach(kh_id, "loi")
+                    return
+                continue
+            truot = 0
+            if not kh["gio"]:
+                kh["gio"] = gio or GIO_MAC_DINH
+                self.store.dat_trang_thai_ke_hoach(kh_id, "len_y", gio=kh["gio"])
+            for n in con:
+                if n["ngay"] in y:
+                    self.store.sua_ngay(n["id"], {**y[n["ngay"]], "loi": ""}, phien=n["phien"])
+        for n in self.store.ngay_cua_ke_hoach(kh_id):
+            if not n["gio"]:
+                self.store.sua_ngay(n["id"], {"gio": kh["gio"]}, phien=n["phien"])
+        # Tinh chỉnh: dừng cho người dùng chỉnh ý từng ngày rồi mới tốn lượt viết và vẽ.
+        tinh_chinh = kh["che_do"] == "tinh_chinh"
+        self.store.chuyen_buoc(kh_id, "len_y", "chot_y" if tinh_chinh else "viet")
+        self.store.dat_trang_thai_ke_hoach(kh_id, "cho_chot" if tinh_chinh else "dang_dung")
+
+    def _hoi_len_y(self, kh: dict, con: list[dict], da_co: list[str], san_pham: list[dict]) -> tuple[dict, str]:
+        ten, ai = tao_nguoi_viet()
+        if ten == "gia_lap":
+            anh = [a["id"] for a in san_pham] or [0]
+            return {
+                n["ngay"]: {
+                    "chu_de": f"{DAU_GIA_LAP} Ý mẫu {len(da_co) + i + 1}", "goc": n["dan_do"] or "Góc viết mẫu", "canh": "Cảnh mẫu",
+                    "chu_tren_anh": "Chữ mẫu", "anh_goc_json": json.dumps([a for a in [anh[i % len(anh)]] if a]),
+                } for i, n in enumerate(con)
+            }, ""
+        return loi_nhac.doc_len_y(ai.hoi(loi_nhac.len_y(kh, con, da_co, san_pham)), con, {a["id"] for a in san_pham})
+
+    # Bước 2: viết chữ -----------------------------------------------------------
+
+    def viet(self, ngay_id: int) -> None:
+        n = self.store.get_ngay(ngay_id)
+        kh = self.store.get_ke_hoach(n["ke_hoach_id"]) if n else None
+        if kh is None or n["buoc"] != "viet":
+            return
+        khac = [x["noi_dung"].splitlines()[0][:120] for x in self.store.ngay_cua_ke_hoach(kh["id"]) if x["noi_dung"].strip() and x["id"] != ngay_id]
+        nguon = "\n".join((kh["chien_luoc"], n["dan_do"], n["yeu_cau"], n["goc"] if kh["che_do"] == "tinh_chinh" else ""))
+        try:
+            _, ai = tao_nguoi_viet()
+            nhac, sua = loi_nhac.viet_bai(kh, n, khac[-8:]), ""
+            for lan in range(3):
+                bai = ai.viet(nhac + (f"\n\nBản vừa rồi chưa đạt, viết lại và {sua}." if sua else ""))
+                chu = "\n\n".join([bai.caption, *(x for x in (bai.cta, bai.hashtags) if x and x not in bai.caption)])
+                sua = soat_chu(chu, nguon)
+                if not sua:
+                    break
+        except Exception as exc:  # noqa: BLE001
+            self._hong(n, exc)
+            return
+        # Đã có ảnh và chỉ nhờ viết lại chữ thì giữ ảnh, đỡ tốn lượt vẽ.
+        self.store.sua_ngay(
+            ngay_id,
+            {"noi_dung": chu, "yeu_cau": "", "buoc": "xong" if n["image_ref"] else "ve", "loi": "", "lan_thu": 0, "hen_lai": "",
+             "canh_bao": f"Cần đọc lại chữ: {sua}" if sua else ""},
+            phien=n["phien"],
+        )
+
+    # Bước 3: vẽ ảnh, soát, đóng logo --------------------------------------------
+
+    def ve(self, ngay_id: int) -> None:
+        n = self.store.get_ngay(ngay_id)
+        kh = self.store.get_ke_hoach(n["ke_hoach_id"]) if n else None
+        if kh is None or n["buoc"] != "ve":
+            return
+        gu = kh["gu"]
+        goc = [a for i in json.loads(n["anh_goc_json"]) if (a := self.store.get_asset(i)) and (self.rt.uploads_dir / a["local_path"]).is_file()]
+        canh_bao = n["canh_bao"] if n["canh_bao"].startswith("Cần đọc lại chữ") else ""
+        try:
+            if gu["cach_ve"] == "kho":
+                ref = goc[0]["local_path"] if goc else ""
+                them = "" if ref else "Kho chưa có ảnh hợp ngày này, hãy chọn ảnh."
+            else:
+                ref, them = self._ve_va_soat(kh, n, [self.rt.uploads_dir / a["local_path"] for a in goc])
+                if not ref and goc:
+                    ref, them = goc[0]["local_path"], f"{them} Đang dùng ảnh gốc trong kho."
+        except HetLuot as exc:
+            self.store.sua_ngay(ngay_id, {"loi": f"{exc}, tự thử lại sau 30 phút", "hen_lai": _sau(30)}, phien=n["phien"])
+            return
+        except Exception as exc:  # noqa: BLE001
+            self._hong(n, exc)
+            return
+        self.store.sua_ngay(
+            ngay_id,
+            {"image_ref": ref, "buoc": "xong", "yeu_cau": "", "loi": "", "lan_thu": 0, "hen_lai": "", "canh_bao": " ".join(x for x in (canh_bao, them) if x)},
+            phien=n["phien"],
+        )
+
+    def _ve_va_soat(self, kh: dict, n: dict, goc: list[Path]) -> tuple[str, str]:
+        """Vẽ tối đa 2 lần. Không lần nào đạt thì trả tên rỗng kèm lý do."""
+        from harness.ke_hoach.dong_logo import dong_logo
+
+        gu, tho = kh["gu"], self.tho_ve or tao_tho_ve()
+        sua = n["yeu_cau"]
+        for _ in range(2):
+            anh = tho.ve(loi_nhac.ve_anh(kh, n, co_anh_goc=bool(goc), sua=sua), goc)
+            ref = self.rt.save_uploaded_image(f"ke-hoach-{n['ngay']}.png", anh)
+            tep = self.rt.uploads_dir / ref
+            nhac = ""
+            try:
+                dat, ly_do = loi_nhac.doc_soat_anh(
+                    tho.soat(loi_nhac.soat_anh(n, so_anh_goc=len(goc), co_chu=gu["co_chu"]), [tep, *goc])
+                )
+            except LoiAiViet as exc:  # ảnh đã vẽ xong thì giữ, chỉ nhắc người dùng xem
+                dat, nhac = True, f"Chưa tự soát được ảnh ({exc}), hãy xem lại."
+            if dat:
+                logo = self.store.get_asset(gu["logo_id"]) if gu["logo_id"] else None
+                if logo is None:
+                    return ref, nhac
+                try:
+                    tep.write_bytes(dong_logo(anh, (self.rt.uploads_dir / logo["local_path"]).read_bytes(), gu["vi_tri_logo"], gu["co_logo"]))
+                except (OSError, ValueError) as exc:
+                    return ref, f"Chưa đóng được logo: {exc}"
+                return ref, nhac
+            tep.unlink(missing_ok=True)
+            sua = ly_do
+        return "", f"Ảnh vẽ chưa đạt: {sua}"
+
+    def _hong(self, n: dict[str, Any], exc: Exception) -> None:
+        lan = n["lan_thu"] + 1
+        het = lan >= TOI_DA_THU
+        self.store.sua_ngay(
+            n["id"],
+            {"lan_thu": lan, "loi": str(exc)[:400], "buoc": "loi" if het else n["buoc"], "hen_lai": "" if het else _sau(2 ** lan / 2)},
+            phien=n["phien"],
+        )

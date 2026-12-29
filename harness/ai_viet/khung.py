@@ -107,9 +107,13 @@ def doc_ket_qua(text: str) -> BaiViet:
 
 
 class NguoiViet:
-    """Lớp cha. Nhà cung cấp mới chỉ cần đặt `ten` và viết hàm `viet`."""
+    """Lớp cha. Nhà cung cấp mới chỉ cần đặt `ten` và viết hàm `hoi`."""
 
     ten = ""
 
-    def viet(self, loi_nhac: str) -> BaiViet:
+    def hoi(self, loi_nhac: str) -> str:
+        """Gửi lời nhắc, trả nguyên văn câu trả lời."""
         raise NotImplementedError
+
+    def viet(self, loi_nhac: str) -> BaiViet:
+        return doc_ket_qua(self.hoi(loi_nhac))

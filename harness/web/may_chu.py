@@ -14,21 +14,27 @@ from typing import Any
 from harness.config import BASE_DIR
 from harness.runtime import AppRuntime
 from harness.ai_viet import LoiAiViet
-from harness.web import api_bai_dang, api_theo_doi, api_viet
+from harness.web import api_bai_dang, api_ke_hoach, api_theo_doi, api_viet
 from harness.web.khung import LoiApi, PhanHoi, YeuCau, khong_tim_thay
 from meta_client import MAX_VIDEO_BYTES
+
+# Một số máy Windows khai sai loại của file .js, khiến trình duyệt không chịu chạy giao diện.
+for _duoi, _loai in ((".js", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml")):
+    mimetypes.add_type(_loai, _duoi)
 
 STATIC_DIR = BASE_DIR / "static"
 MAX_BODY = 12 * 1024 * 1024
 MAX_BODY_UPLOAD = MAX_VIDEO_BYTES + 1024 * 1024  # chỉ dành cho form có kèm file
 TRANG = {
-    "/": "viet.html",
+    "/": "lich.html",
+    "/ke-hoach": "ke-hoach.html",
+    "/viet": "viet.html",
     "/bai-dang": "index.html",
     "/kho-anh": "kho-anh.html",
     "/so-lieu": "so-lieu.html",
     "/nhat-ky-agent": "nhat-ky-agent.html",
 }
-DUONG = [*api_bai_dang.DUONG, *api_viet.DUONG, *api_theo_doi.DUONG]
+DUONG = [*api_bai_dang.DUONG, *api_viet.DUONG, *api_theo_doi.DUONG, *api_ke_hoach.DUONG]
 
 
 def _doc_file(root: Path, relative: str) -> PhanHoi:

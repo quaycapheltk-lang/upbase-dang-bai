@@ -1,0 +1,272 @@
+"""Kế hoạch nhiều ngày: dựng nền, nối tiếp, duyệt, sửa, lỡ ngày, API. Không gọi AI thật."""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import date, datetime, timedelta
+from unittest import mock
+
+from harness.ai_viet.khung import LoiAiViet
+from harness.ke_hoach import loi_nhac
+from harness.ke_hoach.dung import BoDung
+from harness.ke_hoach.kiem_tra import soat_chu
+from harness.ke_hoach.ve_anh import HetLuot
+from tests.ho_tro import TestCoMayChu, TestCoRuntime
+
+CHIEN_LUOC = "Đợt Tết 2027: bán yến sữa DTNEST làm quà biếu, giọng ấm áp, đăng lúc 9 giờ sáng."
+
+
+def ngay(n: int) -> str:
+    return (date.today() + timedelta(days=n)).isoformat()
+
+
+class ThoThu:
+    """Thợ vẽ giả: đếm số lần gọi, soát theo kịch bản cho trước."""
+
+    def __init__(self, soat=(), loi=None) -> None:
+        self.ds_soat, self.loi, self.lan_ve, self.nhac = list(soat), loi, 0, []
+
+    def ve(self, nhac, goc):
+        self.lan_ve += 1
+        self.nhac.append(nhac)
+        if self.loi:
+            raise self.loi
+        return b"\x89PNG anh gia"
+
+    def soat(self, nhac, anh):
+        return self.ds_soat.pop(0) if self.ds_soat else '{"dat": true}'
+
+
+class NenKeHoach(TestCoRuntime):
+    def setUp(self) -> None:
+        super().setUp()
+        self.addCleanup(self.rt.bo_dung.dung)
+
+    def tao(self, so=3, che_do="chien_luoc", gio="09:00", **gu) -> int:
+        from harness.web.api_ke_hoach import _doc_gu
+
+        return self.store.tao_ke_hoach("Thử", che_do, CHIEN_LUOC, gio, _doc_gu(self.rt, gu), [
+            {"ngay": ngay(i + 1), "gio": "", "dan_do": "", "dac_biet": False} for i in range(so)
+        ])
+
+    def chay(self, bo: BoDung, kh: int) -> list[dict]:
+        """Chạy tuần tự trong luồng test tới khi hết việc."""
+        if self.store.get_ke_hoach(kh)["trang_thai"] == "len_y":
+            bo.len_y(kh)
+        while viec := self.store.viec_dang_cho():
+            for n in viec:
+                (bo.viet if n["buoc"] == "viet" else bo.ve)(n["id"])
+        return self.store.ngay_cua_ke_hoach(kh)
+
+    def bo(self, tho=None) -> BoDung:
+        bo = BoDung(self.rt, tho_ve=tho or ThoThu())
+        self.addCleanup(bo.dung)
+        return bo
+
+
+class DungKeHoachTest(NenKeHoach):
+    def test_chien_luoc_dung_du_bai_roi_duyet_mot_lan(self) -> None:
+        kh = self.tao(12)
+        ds = self.chay(self.bo(), kh)
+        self.assertEqual({n["buoc"] for n in ds}, {"xong"})
+        self.assertTrue(all(n["noi_dung"] and n["image_ref"] for n in ds))
+        self.assertEqual(self.store.list_posts(), [])  # chưa duyệt thì chưa có bài nào chờ đăng
+        kq = self.store.duyet_ngay([n["id"] for n in ds], "thử")
+        self.assertEqual(kq, {"da_duyet": 12, "bo_qua": []})
+        self.assertEqual({p["status"] for p in self.store.list_posts()}, {"Đã duyệt"})
+        self.assertEqual({p["scheduled_at"][11:] for p in self.store.list_posts()}, {"09:00"})
+        self.assertEqual(self.store.duyet_ngay([n["id"] for n in ds], "thử")["da_duyet"], 0)  # bấm lại không tạo trùng
+        self.assertEqual(len(self.store.list_posts()), 12)
+
+    def test_tinh_chinh_dung_lai_cho_chot_y(self) -> None:
+        kh = self.tao(2, "tinh_chinh")
+        tho = ThoThu()
+        ds = self.chay(self.bo(tho), kh)
+        self.assertEqual({n["buoc"] for n in ds}, {"chot_y"})
+        self.assertEqual(self.store.get_ke_hoach(kh)["trang_thai"], "cho_chot")
+        self.assertEqual(tho.lan_ve, 0)
+
+    def test_mo_lai_ung_dung_lam_tiep_khong_ve_lai(self) -> None:
+        kh = self.tao(3)
+        bo, tho = self.bo(), ThoThu()
+        bo.len_y(kh)
+        dau = self.store.viec_dang_cho()[0]["id"]
+        bo.viet(dau)
+        bo.ve(dau)
+        self.chay(self.bo(tho), kh)  # bộ dựng mới tinh, như vừa mở lại máy
+        self.assertEqual(tho.lan_ve, 2)
+
+    def test_nguoi_dung_sua_luc_ai_dang_ve_thi_bo_ket_qua_cu(self) -> None:
+        kh = self.tao(1)
+        store = self.store
+        nid = store.ngay_cua_ke_hoach(kh)[0]["id"]
+
+        class ThoCham(ThoThu):
+            def ve(self, nhac, goc):
+                store.sua_ngay(nid, {"image_ref": "cua-toi.png", "buoc": "xong"})
+                return super().ve(nhac, goc)
+
+        self.chay(self.bo(ThoCham()), kh)
+        self.assertEqual(store.get_ngay(nid)["image_ref"], "cua-toi.png")
+
+    def test_anh_truot_thi_ve_lai_kem_ly_do_roi_lui_ve_anh_goc(self) -> None:
+        truot = '{"dat": false, "ly_do": "sai dấu chữ Tết"}'
+        kh = self.tao(1)
+        tho = ThoThu([truot])
+        n = self.chay(self.bo(tho), kh)[0]
+        self.assertEqual((tho.lan_ve, n["canh_bao"]), (2, ""))
+        self.assertIn("sai dấu chữ Tết", tho.nhac[1])
+
+        ref = self.rt.save_uploaded_image("goc.png", b"\x89PNG goc")
+        a = self.store.create_asset("DTNEST", local_path=ref, product_tag="yến")
+        ma = a["id"] if isinstance(a, dict) else a
+        kh2 = self.store.tao_ke_hoach("Hai", "chien_luoc", CHIEN_LUOC, "09:00", self.store.get_ke_hoach(kh)["gu"],
+                                      [{"ngay": ngay(9), "gio": "", "dan_do": "", "dac_biet": False}])
+        n2 = self.chay(self.bo(ThoThu([truot, truot])), kh2)[0]
+        self.assertEqual(json.loads(n2["anh_goc_json"]), [ma])
+        self.assertEqual(n2["image_ref"], ref)
+        self.assertIn("ảnh gốc", n2["canh_bao"])
+
+    def test_het_luot_codex_thi_cho_khong_tinh_la_loi(self) -> None:
+        kh = self.tao(1)
+        n = self.chay(self.bo(ThoThu(loi=HetLuot("Codex tạm hết lượt dùng"))), kh)[0]
+        self.assertEqual((n["buoc"], n["lan_thu"]), ("ve", 0))
+        self.assertGreater(n["hen_lai"], datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+    def test_loi_lien_tiep_thi_dung_o_loi_va_thu_lai_duoc(self) -> None:
+        kh = self.tao(1)
+        bo = self.bo(ThoThu(loi=LoiAiViet("hỏng")))
+        self.chay(bo, kh)
+        nid = self.store.ngay_cua_ke_hoach(kh)[0]["id"]
+        for _ in range(3):
+            bo.ve(nid)
+        self.assertEqual(self.store.get_ngay(nid)["buoc"], "loi")
+        self.store.thu_lai_ngay_loi(kh)
+        self.assertEqual(self.store.get_ngay(nid)["buoc"], "ve")  # chữ đã có thì chỉ vẽ lại
+
+    def test_tam_dung_thi_khong_con_viec(self) -> None:
+        kh = self.tao(2)
+        self.bo().len_y(kh)
+        self.store.dat_trang_thai_ke_hoach(kh, "tam_dung")
+        self.assertEqual(self.store.viec_dang_cho(), [])
+
+    def test_ngay_da_co_ke_hoach_thi_khong_tao_trung(self) -> None:
+        self.tao(2)
+        with self.assertRaisesRegex(ValueError, "đã nằm trong một kế hoạch"):
+            self.tao(1)
+
+    def test_lo_ngay_thi_bao_loi_khong_dang_don(self) -> None:
+        kh = self.tao(2)
+        ds = self.chay(self.bo(), kh)
+        self.store.duyet_ngay([n["id"] for n in ds], "thử")
+        hom_qua, bay_gio = ngay(-1), datetime.now() - timedelta(minutes=1)
+        a, b = (n["post_id"] for n in self.store.ngay_cua_ke_hoach(kh))
+        self.store.update_post(a, {"scheduled_at": f"{hom_qua} 09:00"})
+        self.store.update_post(b, {"scheduled_at": bay_gio.strftime("%Y-%m-%d %H:%M")})
+        rieng = self.bai("Bài lẻ hôm qua", phut=-60 * 30)
+        self.store.danh_dau_lo_ngay(ngay(0))
+        tt = {p["id"]: p["status"] for p in self.store.list_posts()}
+        self.assertEqual((tt[a], tt[b], tt[rieng]), ("Lỗi", "Đã duyệt", "Đã duyệt"))
+
+    def test_huy_giu_bai_da_dang(self) -> None:
+        kh = self.tao(2)
+        ds = self.chay(self.bo(), kh)
+        self.store.duyet_ngay([n["id"] for n in ds], "thử")
+        da_dang = self.store.ngay_cua_ke_hoach(kh)[0]["post_id"]
+        self.store.update_post(da_dang, {"status": "Đã đăng"})
+        with self.store._connect() as conn:
+            conn.execute("UPDATE posts SET post_url = 'https://facebook.com/1' WHERE id = ?", (da_dang,))
+        self.assertEqual(self.store.huy_ke_hoach(kh), 1)
+        self.assertEqual([p["id"] for p in self.store.list_posts()], [da_dang])
+
+
+class LoiNhacVaSoatTest(NenKeHoach):
+    def test_doc_y_bo_ngay_la_va_ma_anh_la(self) -> None:
+        cac = [{"ngay": "2027-02-01"}, {"ngay": "2027-02-02"}]
+        tra = 'Đây: {"gio": "19h30", "cac_ngay": [{"ngay": "2027-02-01", "chu_de": "A", "anh": [3, 99, "3"]}, {"ngay": "2030-01-01", "chu_de": "B"}]}'
+        y, gio = loi_nhac.doc_len_y(tra, cac, {3})
+        self.assertEqual(list(y), ["2027-02-01"])
+        self.assertEqual(json.loads(y["2027-02-01"]["anh_goc_json"]), [3, 3][:len(json.loads(y["2027-02-01"]["anh_goc_json"]))])
+        self.assertEqual(gio, "19:30")
+
+    def test_dip_tet(self) -> None:
+        self.assertEqual(loi_nhac.dip_cua_ngay("2027-02-06"), "Mùng 1 Tết")
+        self.assertEqual(loi_nhac.dip_cua_ngay("2027-02-05"), "Giao thừa")
+
+    def test_soat_chu(self) -> None:
+        dai = " Món quà nhỏ gửi người thân trong những ngày cuối năm, gói gọn sự quan tâm."
+        self.assertEqual(soat_chu("Yến sữa DTNEST." + dai, ""), "")
+        self.assertIn("sức khoẻ", soat_chu("Yến giúp chữa bệnh mất ngủ." + dai, ""))
+        self.assertIn("chỗ trống", soat_chu("Gọi [số điện thoại] nhé." + dai, ""))
+        self.assertIn("250.000", soat_chu("Chỉ 250.000đ." + dai, ""))
+        self.assertEqual(soat_chu("Chỉ 250.000đ." + dai, "Giá 250000 đồng"), "")
+
+
+class ApiKeHoachTest(TestCoMayChu):
+    def setUp(self) -> None:
+        super().setUp()
+        self.rt.bo_dung.tho_ve = ThoThu()
+        self.rt.bo_dung.bat_dau()
+        self.addCleanup(self.rt.bo_dung.dung)
+
+    def tao(self, che_do="chien_luoc", so=2, **them):
+        return self.goi("POST", "/api/ke-hoach", {
+            "che_do": che_do, "chien_luoc": CHIEN_LUOC, "gio": "09:00", "cac_ngay": [{"ngay": ngay(i + 1)} for i in range(so)], **them,
+        })
+
+    def cho(self, dieu_kien) -> dict:
+        for _ in range(200):
+            lich = self.goi("GET", "/api/lich")[1]
+            if dieu_kien(lich):
+                return lich
+            time.sleep(0.02)
+        self.fail(f"Chờ quá lâu: {lich['ke_hoach']}")
+
+    def test_luong_chien_luoc_tu_dau_toi_cuoi(self) -> None:
+        self.bai("Bài lẻ", phut=60)
+        ma, kq = self.tao()
+        self.assertEqual((ma, kq["so_ngay"]), (201, 2))
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 2)
+        self.assertEqual(len(lich["muc"]), 3)
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/{kq['id']}/duyet")[1]["da_duyet"], 2)
+        muc = [m for m in self.goi("GET", "/api/lich")[1]["muc"] if m["ke_hoach_id"]]
+        self.assertEqual({m["trang_thai"] for m in muc}, {"da_duyet"})
+
+        nid = muc[0]["ngay_id"]
+        # Dời giờ vẫn giữ duyệt; sửa chữ thì phải duyệt lại.
+        self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid}", {"gio": "20:15"})[1]["muc"]["trang_thai"], "da_duyet")
+        sua = self.goi("PATCH", f"/api/ke-hoach/ngay/{nid}", {"noi_dung": "Chữ mới do người dùng sửa"})[1]["muc"]
+        self.assertEqual((sua["trang_thai"], sua["gio"], sua["noi_dung"]), ("cho_duyet", "20:15", "Chữ mới do người dùng sửa"))
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[1]["muc"]["trang_thai"], "da_duyet")
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/bo-duyet")[1]["muc"]["trang_thai"], "cho_duyet")
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/viet-lai", {"loi_dan": "ngắn hơn"})[0], 200)
+        self.cho(lambda d: all(m["trang_thai"] in ("cho_duyet", "da_duyet") for m in d["muc"]))
+        self.assertEqual(self.goi("DELETE", f"/api/ke-hoach/{kq['id']}")[0], 200)
+        self.assertEqual(len(self.goi("GET", "/api/lich")[1]["muc"]), 1)
+
+    def test_tinh_chinh_phai_chot_y_va_duyet_tung_ngay(self) -> None:
+        kh = self.tao("tinh_chinh")[1]["id"]
+        lich = self.cho(lambda d: d["ke_hoach"][0]["trang_thai"] == "cho_chot")
+        nid = lich["muc"][0]["ngay_id"]
+        self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid}", {"chu_de": "Ý của tôi", "dac_biet": True})[0], 200)
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/{kh}/dung")[0], 200)
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 2)
+        self.assertEqual(lich["muc"][0]["chu_de"], "Ý của tôi")
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/{kh}/duyet")[0], 400)
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[0], 200)
+
+    def test_chan_dau_vao_sai(self) -> None:
+        for sai in ({"che_do": "x"}, {"chien_luoc": "ngắn"}, {"cac_ngay": []}, {"cac_ngay": [{"ngay": ngay(-2)}]},
+                    {"gio": "25:00"}, {"cac_ngay": [{"ngay": "hôm nay"}]}, {"cac_ngay": [{"ngay": ngay(i)} for i in range(1, 70)]}):
+            with self.subTest(sai=sai):
+                ma, kq = self.tao(**sai)
+                self.assertEqual(ma, 400)
+                self.assertTrue(kq["error"])
+
+    def test_trang_moi_mo_duoc(self) -> None:
+        import urllib.request
+
+        for duong in ("/", "/ke-hoach", "/viet", "/bai-dang"):
+            with urllib.request.urlopen(self.url + duong, timeout=5) as r:
+                self.assertEqual(r.status, 200)
