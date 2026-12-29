@@ -1,109 +1,112 @@
-# Upbase Đăng Bài (Nhóm 4)
+# Upbase Đăng Bài
 
-Ứng dụng chạy trên máy cá nhân, giúp nhóm **nhờ AI viết nháp, duyệt, lên lịch và đăng bài lên Fanpage** theo một quy trình cố định.
+Công cụ giúp nhóm viết, duyệt, lên lịch và đăng bài lên Trang Facebook. AI viết bản nháp và gợi ý ảnh, người dùng đọc lại, duyệt rồi chọn giờ để ứng dụng tự đăng (hoặc bấm đăng ngay). Ứng dụng chạy trên máy cá nhân, dữ liệu cũng lưu trên máy đó.
 
-> **An toàn mặc định:** ứng dụng luôn ở chế độ **chạy thử** (`DRY_RUN=true`). Bài "đăng" chỉ là giả lập, không chạm vào Fanpage thật.
+Đây là sản phẩm của Nhóm 4 trong kỳ thực tập AI Marketing tại Upbase.
 
-**Không biết code?** Đọc [Hướng dẫn sử dụng có ảnh chụp](docs/huong-dan-su-dung.md).
+![Trang Viết bài](docs/anh/viet-bai.png)
 
-![Trang Bài đăng](docs/anh/bai-dang.png)
+Ứng dụng mở ra ở chế độ chạy thử: mọi lượt đăng, kể cả tự động khi đến giờ, chỉ tạo kết quả giả lập và không gửi gì lên Facebook.
 
-## Mở ứng dụng trong 3 lệnh
+## Cài và mở
 
-Cần có Python 3.11 trở lên (và Git). Không phải cài thêm thư viện nào.
+Cần Python 3.11 trở lên và Git, không phải cài thêm thư viện.
 
 ```bash
-git clone https://github.com/quaycapheltk-lang/upbase-dang-bai.git upbase-harness
-cd upbase-harness
+git clone https://github.com/quaycapheltk-lang/upbase-dang-bai.git
+cd upbase-dang-bai
 python3 app.py
 ```
 
-Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `Ctrl + C`. Mac, Linux có thể dùng `./chay-app.sh` thay cho lệnh cuối. Trên Windows, nếu không có lệnh `python3` thì gõ `python app.py`.
+Mở trình duyệt vào http://127.0.0.1:8787. Trên Windows, dùng `python app.py` nếu máy không có lệnh `python3`. Bấm `Ctrl + C` để tắt.
 
-Lần mở đầu tiên có sẵn một bản nháp mẫu ở **Viết bài** và 3 bài mẫu ở **Bài đăng**. Khi mở trang chủ, ứng dụng ưu tiên bài mới nhất đã có nội dung.
+Muốn xem giao diện mà chưa cần gọi AI thì mở bằng AI giả lập:
 
-## Các trang trong ứng dụng
+```bash
+AI_WRITER_PROVIDER=gia_lap python3 app.py
+```
 
-| Trang | Dùng để |
-| --- | --- |
-| **Viết bài** `/` | Tự soạn hoặc nhờ AI viết, chỉnh, gắn ảnh, rồi lên lịch hoặc đăng |
-| **Bài đăng** `/bai-dang` | Xem trước và sửa từng bài, kiểm tra lịch theo tuần, đăng bài đến giờ hoặc xuất CSV |
-| **Kho ảnh** `/kho-anh` | Tải ảnh/video, đặt tên, gắn thẻ, tìm nhanh theo tên, thẻ hoặc mã |
-| **Số liệu Meta** `/so-lieu` | Đọc lượt xem, cảm xúc, bình luận và chia sẻ của bài đã đăng từ ứng dụng |
-| **Nhật ký Agent** `/nhat-ky-agent` | Xem lượt đăng, lỗi thường gặp, lời dặn sửa bài và ghi chú theo kỳ 7, 30 hoặc 90 ngày |
+Windows PowerShell: `$env:AI_WRITER_PROVIDER="gia_lap"; python app.py`
 
-Khi viết bài, ứng dụng lọc kho theo tên và thẻ (`harness/ai_viet/chon_anh.py`) rồi đưa tối đa 8 tệp hợp nhất cho AI chọn. AI chỉ đọc tên và thẻ, không nhìn ảnh; không tệp nào hợp thì bài để trống ảnh.
+Người không viết code có thể đọc [hướng dẫn sử dụng](docs/huong-dan-su-dung.md).
 
-Ảnh hoặc video tải từ trang Viết bài có ID trong kho. Dùng cú pháp `#ảnh-12` trong chủ đề để tự gắn ảnh ID 12 vào các bài tạo từ chủ đề đó.
-
-Số liệu Meta cần khóa Trang có quyền `read_insights`, `pages_read_engagement` và người cấp khóa có quyền phân tích Trang. Bài giả lập không có số liệu. Nút cập nhật chỉ đọc từ Meta, kể cả khi đang ở chế độ chạy thử.
-
-### Thử nhanh một lượt
-
-1. Mở ứng dụng bằng AI giả lập nếu không muốn gọi AI thật (Mac, Linux): `AI_WRITER_PROVIDER=gia_lap python3 app.py`
-2. Ở **Viết bài**, nhập chủ đề, bấm **Viết**, đọc và sửa bài.
-3. Bấm **Lên lịch**, chọn hôm nay và một giờ đã qua để thử ngay.
-4. Sang **Bài đăng**, bấm **Chạy thử bài đến giờ**: bài thành Đã đăng, kèm link giả có chữ `dry-run`.
-
-## Quy trình đăng bài
+## Cách hoạt động
 
 ```mermaid
 flowchart LR
-    A["Viết bài"] --> B["Người đọc và bấm Lên lịch"] --> C["Đến giờ, người bấm nút"] --> D["Kiểm tra điều kiện"] --> E["Đăng (hoặc chạy thử)"] --> F["Ghi kết quả"]
-    A --> G["Người bấm Đăng"] --> D
+    A["Nhập chủ đề"] --> B["AI viết nháp<br/>và chọn ảnh"]
+    B --> C["Người dùng<br/>đọc, sửa, duyệt"]
+    C --> D["Lên lịch"]
+    D --> E["Đến giờ,<br/>tự đăng"]
+    E --> F["Kiểm tra<br/>điều kiện"]
+    F --> G["Gửi Meta<br/>hoặc chạy thử"]
+    G --> H["Lưu kết quả<br/>và số liệu"]
 ```
 
-- Quy trình viết cố định trong `harness/runtime.py`, không sắp xếp hay tắt bước được.
-- **Không có gì tự đăng ở nền.** Đến giờ, bài nằm chờ cho tới khi có người bấm nút.
-- AI viết xong thì bài là bản nháp. AI không tự duyệt.
-- Bài chỉ được đăng khi: Đã duyệt, đã đến giờ, chưa có link. Bài còn chữ `[GIẢ LẬP]` bị chặn khi đăng thật.
+AI chỉ tạo bản nháp; người dùng đọc, sửa, duyệt và chọn giờ. Khi đã duyệt và đến giờ, bộ hẹn giờ trong ứng dụng tự đăng bài (hoặc chạy thử nếu đang ở chế độ chạy thử). Bộ hẹn giờ kiểm tra mỗi 20 giây và chỉ chạy khi ứng dụng đang mở; tắt ứng dụng thì mở lại sẽ đăng bù các bài đã quá giờ.
 
-## Cái gì là thật, cái gì là giả lập
+Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ và chưa từng đăng. Nếu Meta không trả lời rõ, bài được giữ lại để người dùng xem Trang trước, tránh đăng trùng.
 
-| Phần | Tình trạng |
+## Các trang
+
+| Trang | Dùng để |
 | --- | --- |
-| Lưu bài, duyệt, lên lịch, nhật ký | Chạy thật trên máy (SQLite, file `data/posts.db`) |
-| Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
-| AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
-| AI viết bài qua Ollama | Đã nối, mới thử với Ollama giả. Miễn phí khi chạy trên máy, cần cài Ollama và điền `OLLAMA_MODEL` |
-| Đồng bộ Notion | Chưa dùng được trong ứng dụng. Mã nằm ở `harness/notion/`, mới kiểm thử với Notion giả |
-| Đăng video | MP4, MOV tối đa 100 MB, gửi một lần. Mới thử với Meta giả |
+| Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
+| Bài đăng | Xem lịch theo tuần, sửa bài, theo dõi bài tự đăng khi đến giờ, xuất CSV |
+| Kho ảnh | Tải ảnh và video, gắn thẻ, tìm theo tên hoặc thẻ |
+| Số liệu Meta | Xem lượt xem, cảm xúc, bình luận, chia sẻ của bài đã đăng |
+| Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp và những lần nhờ AI sửa bài |
 
-## Cấu trúc thư mục
+**AI chọn ảnh thế nào?** Ứng dụng so chủ đề với tên và thẻ trong kho, lấy tối đa 8 tệp hợp nhất rồi để AI chọn một. AI không nhìn được nội dung ảnh, nên thẻ càng rõ thì chọn càng đúng. Không có tệp hợp thì bài để trống ảnh. Muốn dùng đúng một ảnh, ghi mã của ảnh vào chủ đề, ví dụ `#ảnh-12`.
+
+## Tình trạng hiện tại
+
+| Phần | Đã kiểm tra đến đâu |
+| --- | --- |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 97/97 kiểm thử đạt |
+| AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
+| AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
+| Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
+| Đọc số liệu từ Meta | Đã đọc thật lượt xem, cảm xúc, bình luận của bài đăng ngày 29/12/2026; bài mới nên số liệu còn 0, chưa kiểm tra chỉ số chia sẻ |
+| Đồng bộ Notion | Có mã và kiểm thử, chưa nối vào ứng dụng |
+
+Video nhận định dạng MP4 hoặc MOV, tối đa 100 MB.
+
+## Kết nối dịch vụ thật
+
+Chép `.env.example` thành `.env`, điền phần cần dùng rồi mở lại ứng dụng.
+
+- **AI viết bài:** đặt `AI_WRITER_PROVIDER` là `claude`, `pi_od` hoặc `ollama`. Máy phải cài sẵn công cụ tương ứng.
+- **Trang Facebook:** điền `META_PAGE_ID` và `META_PAGE_ACCESS_TOKEN`. Muốn đọc số liệu, khóa cần thêm quyền `read_insights` và `pages_read_engagement`.
+- **Đăng thật:** đổi `DRY_RUN=false`. Từ lúc này, bài đã duyệt sẽ tự lên Trang khi đến giờ, còn nút Đăng lên Facebook đăng ngay sau khi xác nhận; hãy thử trên Trang thử nghiệm trước.
+
+File `.env` chứa khóa bí mật và đã được chặn khỏi Git. Không gửi file này lên GitHub hay nhóm chat.
+
+## Cấu trúc mã nguồn
 
 ```text
-app.py              điểm mở ứng dụng
-meta_client.py      gọi Meta Graph API
-db_migrations.py    tạo và nâng cấp bảng SQLite
+app.py              mở ứng dụng
+meta_client.py      đăng bài và đọc số liệu qua Meta Graph API
+db_migrations.py    tạo và nâng cấp bảng dữ liệu
 harness/
-  runtime.py        ghép các phần lại, chứa quy trình đăng cố định
-  ai_viet/          mỗi file là một AI viết bài
-  notion/           đọc và ghi Notion
-  dang_bai/         đăng bài, có chốt chống đăng nhầm và đăng trùng
+  runtime.py        quy trình viết và đăng
+  hen_gio.py        bộ hẹn giờ tự đăng bài đã duyệt khi đến giờ
+  ai_viet/          các AI viết bài, phần chọn ảnh
+  dang_bai/         điều kiện trước khi đăng, chống đăng trùng
   store/            đọc và ghi SQLite
   web/              máy chủ và API
-static/             giao diện (HTML, CSS, JS); màu khai báo ở css/chung.css, phông ở font/
+  notion/           đồng bộ Notion, chưa dùng
+static/             giao diện
 tests/              kiểm thử tự động
-docs/               hướng dẫn sử dụng, thiết kế và bảng chia việc
+docs/               tài liệu
 ```
 
-`docs/buoc-0-thiet-ke-he-thong.md` là bản thiết kế ban đầu. Khi khác với README này thì theo README, ví dụ quy trình hiện viết cố định trong mã, không còn màn hình cấu hình.
-
-## Chạy kiểm thử
+Chạy kiểm thử bằng lệnh dưới đây. Kiểm thử không gọi Meta, Notion hay AI thật.
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-Thấy chữ `OK` ở dòng cuối là đạt. Kiểm thử không gọi Meta, Notion hay AI thật.
+## Tham gia phát triển
 
-## Nối dịch vụ thật (chỉ khi anh Kiệt duyệt)
-
-Chép `.env.example` thành `.env` rồi điền phần cần dùng và mở lại ứng dụng. File `.env` đã bị chặn khỏi git: **không gửi token lên GitHub hay nhóm chat**.
-
-- **Claude viết bài:** `AI_WRITER_PROVIDER=claude`. Máy cần có Claude Code đã đăng nhập; mỗi lần viết dùng lượt của tài khoản đó.
-- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` (hoặc `META_PAGE_ACCESS_TOKEN_FILE`), `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Đăng lên Facebook** ở trang Viết bài đăng công khai ngay sau khi xác nhận, còn nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay.
-
-## Muốn góp phần
-
-Đọc [CONTRIBUTING.md](CONTRIBUTING.md), rồi chọn việc trong [docs/chia-viec.md](docs/chia-viec.md).
+Xem [các phần của hệ thống](docs/chia-viec.md) để chọn phần phụ trách và [cách gửi code](CONTRIBUTING.md) trước khi mở PR.

@@ -168,7 +168,7 @@ class AppRuntime:
         return stored_name
 
     def dang_cac_bai(self, post_ids: list[int], nguon: str) -> list[dict[str, Any]]:
-        """Quy trình đăng cố định. Chỉ chạy khi có người bấm nút, không có gì tự chạy ở nền.
+        """Quy trình đăng cố định, dùng chung cho bộ hẹn giờ và nút Đăng ngay.
 
         Từng bài lần lượt: kiểm tra điều kiện, đăng (hoặc chạy thử), ghi kết quả, ghi nhật ký.
         """
@@ -193,7 +193,7 @@ class AppRuntime:
         return xong
 
     def run_due_posts(self) -> dict[str, Any]:
-        """Nút "Chạy thử / Đăng thật bài đến giờ" ở trang Bài đăng."""
+        """Đăng các bài Đã duyệt đã đến giờ. Bộ hẹn giờ gọi mỗi 20 giây khi ứng dụng đang mở."""
         due = [p["id"] for p in self.store.find_due_posts()]
         return {
             "checked_at": now_text(),

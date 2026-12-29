@@ -35,7 +35,7 @@
     </div>
     <div class="cmd-right">
       <button class="btn-secondary" id="nutThemBai"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Thêm bài</button>
-      <button class="btn-primary" id="nutQuet" disabled>Đang kiểm tra...</button>
+      <span class="hen-gio" id="henGio" title="Ứng dụng kiểm tra mỗi 20 giây. Cần để ứng dụng mở."><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#dong-ho"></use></svg><span>Tự đăng khi đến giờ</span></span>
     </div>
   </header>
 
@@ -43,7 +43,7 @@
     <section class="kpi-strip" id="kpiStrip" aria-label="Tổng quan hàng đợi">
       <div class="kpi-cell"><div><div class="kpi-label">Tổng bài trong lịch</div><div class="kpi-sub">Tất cả trạng thái</div></div><div class="kpi-val" id="kpiTong">0</div></div>
       <div class="kpi-cell"><div><div class="kpi-label">Chờ duyệt (Nháp)</div><div class="kpi-sub">Chưa được phép đăng</div></div><div class="kpi-val" id="kpiNhap">0</div></div>
-      <div class="kpi-cell"><div><div class="kpi-label">Đã duyệt · Sẵn sàng</div><div class="kpi-sub">Đến giờ thì bấm nút để đăng</div></div><div class="kpi-val cho" id="kpiDuyet">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Đã duyệt · Sẵn sàng</div><div class="kpi-sub">Tới giờ ứng dụng tự đăng</div></div><div class="kpi-val cho" id="kpiDuyet">0</div></div>
       <div class="kpi-cell"><div><div class="kpi-label">Đã đăng</div><div class="kpi-sub" id="kpiLoiSub">0 bài lỗi</div></div><div class="kpi-val ok" id="kpiDang">0</div></div>
     </section>
 
@@ -98,7 +98,7 @@
           <label for="trangThai">Trạng thái ban đầu</label>
           <select id="trangThai">
             <option value="Nháp" selected>Nháp (chờ duyệt)</option>
-            <option value="Đã duyệt">Đã duyệt (sẵn sàng đăng)</option>
+            <option value="Đã duyệt">Đã duyệt (tự đăng khi đến giờ)</option>
           </select>
         </div>
         <div class="full">

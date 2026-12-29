@@ -1,13 +1,15 @@
-"""Quy trình đăng cố định: lên lịch, đến giờ người dùng bấm nút, ghi kết quả."""
+"""Quy trình đăng cố định: lên lịch, bộ hẹn giờ tự đăng khi đến giờ, ghi kết quả."""
 
 from __future__ import annotations
 
 import threading
+import time
 import unittest
 from unittest import mock
 
 from ho_tro import TestCoMayChu, TestCoRuntime, gio
 
+from harness.hen_gio import BoHenGio
 from meta_client import PublishResult
 
 
@@ -44,7 +46,7 @@ class LenLich(TestCoMayChu):
 
 
 class QuyTrinhDang(TestCoRuntime):
-    def test_mo_ung_dung_khong_tu_dang(self) -> None:
+    def test_khoi_dong_khong_tu_bat_hen_gio(self) -> None:
         ma = self.bai()
         truoc = threading.active_count()
         self.rt.khoi_dong()
@@ -62,6 +64,42 @@ class QuyTrinhDang(TestCoRuntime):
     def test_khong_co_bai_thi_khong_ghi_luot(self) -> None:
         self.rt.run_due_posts()
         self.assertEqual(self.store.bao_cao_agent(1)["runs"], [])
+
+
+class HenGio(TestCoRuntime):
+    def test_tu_dang_bai_den_gio_khong_dung_bai_tuong_lai(self) -> None:
+        dung, sau = self.bai(), self.bai(phut=60)
+        bo = BoHenGio(self.rt, chu_ky=60, ghi=lambda _: None)
+        kq = bo.chay_mot_luot()
+        self.assertEqual({x["id"]: x["status"] for x in kq["processed"]}, {dung: "Đã đăng"})
+        self.assertEqual(self.store.get_post(sau)["status"], "Đã duyệt")
+
+    def test_hai_luot_lien_tiep_khong_dang_hai_lan(self) -> None:
+        self.bai()
+        bo = BoHenGio(self.rt, ghi=lambda _: None)
+        self.rt.dang_bai.publisher = mock.Mock(return_value=PublishResult(ok=True, post_url="https://facebook.com/1_2"))
+        bo.chay_mot_luot()
+        bo.chay_mot_luot()
+        self.assertEqual(self.rt.dang_bai.publisher.call_count, 1)
+
+    def test_loi_mot_luot_khong_lam_chet_bo_hen_gio(self) -> None:
+        dong = []
+        bo = BoHenGio(self.rt, ghi=dong.append)
+        with mock.patch.object(self.rt, "run_due_posts", side_effect=RuntimeError("hỏng")):
+            self.assertIsNone(bo.chay_mot_luot())
+        self.assertTrue(any("hỏng" in x for x in dong))
+
+    def test_bat_dau_va_dung_luong_nen(self) -> None:
+        ma = self.bai()
+        bo = BoHenGio(self.rt, chu_ky=0.05, ghi=lambda _: None)
+        bo.bat_dau()
+        for _ in range(100):
+            if self.store.get_post(ma)["status"] == "Đã đăng":
+                break
+            time.sleep(0.02)
+        bo.dung()
+        self.assertEqual(self.store.get_post(ma)["status"], "Đã đăng")
+        self.assertFalse(any(t.name == "hen-gio-dang-bai" and t.is_alive() for t in threading.enumerate()))
 
 
 class DangThat(TestCoRuntime):
