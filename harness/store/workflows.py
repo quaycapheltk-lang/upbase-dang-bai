@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from harness.config import now_text
+from harness.store.posts import KHOA_CHAY_THU
 
 TEN_QUY_TRINH = "Quy trình đăng bài"
 
@@ -115,6 +116,12 @@ class WorkflowsMixin:
     def recover_interrupted(self) -> None:
         """Gọi một lần khi mở ứng dụng: dọn lượt chạy và bản nháp bị ngắt giữa chừng."""
         with self._lock, self._connect() as conn:
+            # Lượt chạy thử không có tác động trên Facebook, nên có thể chạy lại sau khi app tắt.
+            conn.execute("UPDATE posts SET idempotency_key = '' WHERE idempotency_key LIKE ?", (KHOA_CHAY_THU + "%",))
+            conn.execute(
+                """UPDATE posts SET error_note = 'Ứng dụng bị tắt giữa lượt đăng. Kiểm tra Fanpage trước khi đưa về Nháp.'
+                   WHERE status = 'Đã duyệt' AND idempotency_key != '' AND error_note = ''""",
+            )
             conn.execute(
                 "UPDATE workflow_runs SET status = 'failed', finished_at = ?, summary_json = ? WHERE status = 'running'",
                 (now_text(), json.dumps({"loi": "Ứng dụng bị tắt giữa chừng"}, ensure_ascii=False)),

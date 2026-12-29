@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lên kế hoạch | Upbase Đăng Bài</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/style-anh.css" />
+  <link rel="stylesheet" href="/static/css/ke-hoach.css" />
+</head>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" aria-current="page" title="Lịch đăng" aria-label="Lịch đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#lich"></use></svg></a>
+      <a href="/viet" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Lên kế hoạch</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right">
+      <a class="btn-link btn-secondary btn-sm" href="/">Về lịch</a>
+    </div>
+  </header>
+
+  <main class="dock-main">
+    <form class="ke-hoach-luoi" id="formKeHoach" novalidate>
+      <div class="cot-trai">
+        <div class="noi-dung-trai">
+          <header class="dau-ke-hoach">
+            <div class="ten-dot-hang">
+              <label class="an-chu" for="tenDot">Tên đợt</label>
+              <input type="text" id="tenDot" class="ten-dot-lon" maxlength="120" autocomplete="off" placeholder="Đặt tên cho đợt này" />
+              <div class="chon-nhan" id="mauNhan" role="radiogroup" aria-label="Màu nhãn của đợt"></div>
+            </div>
+            <p class="sub dong-phu"><span id="tieuDeSoBai"></span><span id="ghiNhoGuCu"></span></p>
+
+            <fieldset class="doi-che-do" id="nhomCheDo">
+              <legend class="an-chu">Cách lên bài</legend>
+              <label class="o-che-do">
+                <input type="radio" name="cheDo" value="chien_luoc" id="cheDoChienLuoc" checked />
+                <span class="che-do-chu"><b>Lên chiến lược</b><small>Duyệt một lần cho cả loạt</small></span>
+              </label>
+              <label class="o-che-do">
+                <input type="radio" name="cheDo" value="tinh_chinh" id="cheDoTinhChinh" />
+                <span class="che-do-chu"><b>Tinh chỉnh</b><small>Chốt ý và duyệt từng ngày</small></span>
+              </label>
+            </fieldset>
+          </header>
+
+          <section class="phan" aria-labelledby="tenPhanLich">
+            <div class="dau-phan">
+              <h3 id="tenPhanLich">Ngày lên bài</h3>
+              <span class="note">Bấm một ngày để thêm hoặc bỏ</span>
+            </div>
+            <div id="lichNho" tabindex="-1"></div>
+          </section>
+
+          <section class="phan" aria-labelledby="tenPhanChienLuoc">
+            <div class="dau-phan">
+              <h3 id="tenPhanChienLuoc">Chiến lược</h3>
+              <span class="note" id="demChu">0 / 40.000 ký tự</span>
+            </div>
+            <div class="o-chien-luoc" id="khuVucTha">
+              <label class="an-chu" for="chienLuoc">Nội dung chiến lược</label>
+              <textarea id="chienLuoc" maxlength="40000" placeholder="Dán chiến lược của bạn vào đây, ví dụ:&#10;- Sản phẩm: tổ yến chưng và yến sữa DTNEST, quà biếu Tết cho bố mẹ và đối tác lớn tuổi.&#10;- Khách hàng: nhân viên văn phòng mua quà Tết, gia đình muốn mua quà tặng cha mẹ.&#10;- Ưu đãi thật: mua 5 hộp tặng 1 hộp, giao hàng miễn phí trước 20/1.&#10;- Mốc ngày: 1/1 mở đợt, 10/1 ra mắt set quà mới, 18/1 chốt đơn giao trước Tết.&#10;&#10;Có thể kéo thả file .md, .txt, .doc, .docx hoặc .pdf vào ô này."></textarea>
+              <div class="chan-o-nhap">
+                <div class="actions">
+                  <button type="button" class="btn-secondary btn-sm" id="nutChonFile">
+                    <svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tep"></use></svg>Chọn file
+                  </button>
+                  <input type="file" id="fileChienLuoc" accept=".md,.txt,.doc,.docx,.pdf" class="an-chu" />
+                  <button type="button" class="btn-nhat btn-sm" id="nutHoanTac" hidden>Hoàn tác</button>
+                </div>
+                <span class="note" id="thongTinFile" role="status"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="phan" aria-labelledby="tenPhanGio">
+            <h3 id="tenPhanGio">Giờ đăng</h3>
+            <div class="hang-gio">
+              <label class="nhan-gio" for="gioChung">Mỗi ngày lúc</label>
+              <input type="time" id="gioChung" value="09:00" aria-label="Giờ đăng mỗi ngày" />
+              <div class="goi-y-gio" id="goiYGio">
+                <button type="button" class="btn-secondary btn-sm" data-gio="08:00" aria-pressed="false">08:00</button>
+                <button type="button" class="btn-secondary btn-sm" data-gio="11:30" aria-pressed="false">11:30</button>
+                <button type="button" class="btn-secondary btn-sm" data-gio="19:30" aria-pressed="false">19:30</button>
+                <button type="button" class="btn-secondary btn-sm" data-gio="20:30" aria-pressed="false">20:30</button>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" id="theoChienLuoc" aria-pressed="false">Theo chiến lược</button>
+            </div>
+            <p class="note" id="chuThichGio">Để trống giờ riêng của ngày nào thì ngày đó dùng giờ chung này.</p>
+          </section>
+
+          <section class="phan" aria-labelledby="tenPhanGu">
+            <h3 id="tenPhanGu">Hình ảnh</h3>
+
+            <div class="truong">
+              <span class="nhan-truong" id="nhanCachLamAnh">Cách làm ảnh</span>
+              <div class="hai-lua-chon" role="radiogroup" aria-labelledby="nhanCachLamAnh">
+                <label class="o-lua">
+                  <input type="radio" name="cachVe" value="codex" checked />
+                  <span><b>Vẽ ảnh mới từ sản phẩm thật</b><small>Giữ đúng bao bì, hợp gu và từng ngày</small></span>
+                </label>
+                <label class="o-lua">
+                  <input type="radio" name="cachVe" value="kho" />
+                  <span><b>Dùng ảnh có sẵn trong kho</b><small>Đăng thẳng ảnh thật, nhanh hơn</small></span>
+                </label>
+              </div>
+            </div>
+
+            <div id="khoiAiGu">
+              <div class="truong">
+                <span class="nhan-truong">Style ảnh</span>
+                <div id="bangStyle"></div>
+              </div>
+
+              <div class="truong">
+                <div class="hang-cong-tac">
+                  <label class="o-bat" for="coChu">Chữ trên ảnh</label>
+                  <input type="checkbox" class="cong-tac" id="coChu" checked />
+                </div>
+              </div>
+
+              <div class="truong">
+                <span class="nhan-truong">Khổ ảnh</span>
+                <div class="cum-chip" role="group" aria-label="Khổ ảnh">
+                  <button type="button" class="chip" data-ti-le="1:1" aria-pressed="true">Vuông 1:1</button>
+                  <button type="button" class="chip" data-ti-le="4:5" aria-pressed="false">Dọc 4:5</button>
+                </div>
+              </div>
+
+              <div class="truong">
+                <div class="hang-cong-tac">
+                  <label class="o-bat" for="dongLogo">Đóng logo lên ảnh</label>
+                  <input type="checkbox" class="cong-tac" id="dongLogo" checked />
+                </div>
+                <div id="logoNhom" class="logo-khu">
+                  <div id="khungLogo" class="luoi-logo"></div>
+                  <div class="logo-chinh" id="logoChinhKhoi">
+                    <div class="vi-tri-logo">
+                      <span class="nhan-nho">Vị trí đặt logo</span>
+                      <div class="khung-goc" role="group" aria-label="Vị trí đặt logo">
+                        <button type="button" data-goc="tren-trai" aria-label="Góc trên bên trái" aria-pressed="true"></button>
+                        <button type="button" data-goc="tren-phai" aria-label="Góc trên bên phải" aria-pressed="false"></button>
+                        <button type="button" data-goc="duoi-trai" aria-label="Góc dưới bên trái" aria-pressed="false"></button>
+                        <button type="button" data-goc="duoi-phai" aria-label="Góc dưới bên phải" aria-pressed="false"></button>
+                      </div>
+                      <span class="note" id="chuViTriLogo">Góc trên bên trái</span>
+                    </div>
+                    <div class="co-logo">
+                      <span class="nhan-nho">Cỡ logo</span>
+                      <div class="cum-chip" role="group" aria-label="Cỡ logo">
+                        <button type="button" class="chip" data-co-logo="nho" aria-pressed="false">Nhỏ</button>
+                        <button type="button" class="chip" data-co-logo="vua" aria-pressed="true">Vừa</button>
+                        <button type="button" class="chip" data-co-logo="lon" aria-pressed="false">Lớn</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="truong" id="truongSanPham">
+              <div class="dau-truong">
+                <span class="nhan-truong" id="tenSanPham">Sản phẩm ghim cho cả đợt</span>
+                <button type="button" class="nut-chu" id="nutBoChonSanPham" hidden>Bỏ ghim hết</button>
+              </div>
+              <p class="note" id="ghiChuSanPham"></p>
+              <div class="luoi-san-pham" id="sanPhamLuoi"></div>
+            </div>
+          </section>
+
+          <section class="phan" aria-labelledby="tenPhanGiong">
+            <h3 id="tenPhanGiong">Giọng văn</h3>
+            <div class="cum-chip" id="giongVanChips" role="group" aria-label="Gợi ý giọng văn"></div>
+            <input type="text" id="giongVan" aria-label="Giọng văn" maxlength="500" placeholder="Ví dụ: ấm áp, chân thành, như trò chuyện với bạn bè thân" />
+          </section>
+
+          <section class="phan phan-ngay" aria-labelledby="tenPhanNgay">
+            <div class="dau-phan">
+              <h3 id="tenPhanNgay">Dặn riêng từng ngày</h3>
+              <button type="button" class="nut-chu" id="nutDangRieng" aria-expanded="false">Dặn riêng cho vài ngày</button>
+            </div>
+            <div id="khoiTungNgay" hidden>
+              <p class="note chu-thich-ngay">Giờ và sản phẩm để trống thì theo cả đợt. Ô dặn dò bấm Enter để xuống ngày kế, dán nhiều dòng để điền lần lượt.</p>
+              <div class="ds-ngay" id="danhSachNgay"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <aside class="cot-phai" aria-label="Xem trước và tạo kế hoạch">
+        <div class="ruot-phai">
+          <div id="khoiVeThu">
+            <h3 class="tieu-de-xem">Vẽ thử trước khi chạy cả đợt</h3>
+            <div class="khung-thu" id="khungThu" role="status"></div>
+            <button type="button" class="btn-secondary btn-sm nut-ve-thu" id="nutVeThu"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg>Vẽ thử 1 ảnh</button>
+          </div>
+
+          <dl class="tom-tat-xem">
+            <div><dt>Số bài</dt><dd id="tomTatBai"></dd></div>
+            <div><dt>Giờ</dt><dd id="tomTatGio"></dd></div>
+            <div><dt>Style</dt><dd id="tomTatStyle"></dd></div>
+            <div><dt>Duyệt</dt><dd id="tomTatDuyet"></dd></div>
+          </dl>
+          <p class="thoi-gian-ve" id="tomTatVe"></p>
+          <p class="nhac-ghim" id="nhacGhim" hidden></p>
+        </div>
+
+        <div class="chan-gui">
+          <p class="err-text" id="loiGui" role="alert" hidden></p>
+          <button type="submit" class="btn-that nut-tao-chinh" id="nutTao">Lên 30 bài</button>
+        </div>
+      </aside>
+    </form>
+  </main>
+
+  <footer class="statusbar">
+    <span id="sbTomTat" role="status">Đang chuẩn bị...</span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Máy chủ cục bộ</span>
+  </footer>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <script type="module" src="/static/js/ke-hoach.js"></script>
+</body>
+</html>

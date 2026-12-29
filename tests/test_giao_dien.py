@@ -38,7 +38,7 @@ class GiaoDienTest(unittest.TestCase):
     def test_mau_chi_khai_bao_mot_cho(self) -> None:
         sau_bien = CSS.split("\n}\n", 1)[1]
         khac = [sau_bien, *(p.read_text(encoding="utf-8") for p in STATIC.rglob("*") if p.suffix in (".html", ".js"))]
-        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("viet", "bien-tap", "theo-doi")]
+        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("viet", "bien-tap", "theo-doi", "lich-thang", "ke-hoach", "style-anh")]
         for text in khac:
             self.assertNotRegex(text, r"#[0-9a-fA-F]{3,8}\b(?=\s*[;,)\"'])|rgba?\(")
 
@@ -46,7 +46,7 @@ class GiaoDienTest(unittest.TestCase):
         pages = {
             "viet": "viet", "bai-dang": "index", "so-lieu": "so-lieu",
             "nhat-ky-agent": "nhat-ky-agent",
-            "kho-anh-trang": "kho-anh",
+            "kho-anh-trang": "kho-anh", "lich-thang": "lich", "ke-hoach": "ke-hoach",
         }
         for module, page in pages.items():
             with self.subTest(page=page):

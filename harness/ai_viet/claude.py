@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from harness.ai_viet.khung import BaiViet, LoiAiViet, NguoiViet, doc_ket_qua
+from harness.ai_viet.khung import LoiAiViet, NguoiViet
 
 # Không công cụ, không cài đặt riêng, không lưu phiên: Claude chỉ được trả lời chữ.
 THAM_SO = (
@@ -32,7 +32,7 @@ def _moi_truong() -> dict[str, str]:
 class AiClaude(NguoiViet):
     ten = "Claude (tài khoản trên máy)"
 
-    def viet(self, loi_nhac: str) -> BaiViet:
+    def hoi(self, loi_nhac: str) -> str:
         lenh = shutil.which(str(Path(os.environ.get("CLAUDE_BIN", "").strip() or "claude").expanduser()))
         if lenh is None:
             raise LoiAiViet("Máy này chưa có Claude Code. Cài và đăng nhập Claude Code, hoặc chọn AI khác.")
@@ -56,4 +56,4 @@ class AiClaude(NguoiViet):
         tra_loi = str(data.get("result") or "")
         if data.get("is_error") or res.returncode != 0:
             raise LoiAiViet(f"Claude báo lỗi: {tra_loi[:300] or data.get('subtype') or res.returncode}")
-        return doc_ket_qua(tra_loi)
+        return tra_loi

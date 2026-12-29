@@ -10,6 +10,7 @@ import json
 import mimetypes
 import os
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -104,6 +105,15 @@ def lay_khoa_trang(page_id: str, khoa: str, graph_version: str = "v25.0") -> str
         return str(_doc_trang(page_id, khoa, graph_version, "access_token").get("access_token") or khoa)
     except Exception:  # noqa: BLE001
         return khoa
+
+
+def co_mang() -> bool:
+    """Nối thử tới máy chủ Meta, không gửi gì."""
+    try:
+        with socket.create_connection(("graph.facebook.com", 443), timeout=8):
+            return True
+    except OSError:
+        return False
 
 
 def _build_multipart(fields: dict[str, str], file_field: str, file_path: Path) -> tuple[bytes, str]:

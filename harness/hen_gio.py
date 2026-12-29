@@ -10,11 +10,22 @@ Tắt ứng dụng thì không có gì được đăng; mở lại ứng dụng 
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import sys
 import threading
 from typing import Any, Callable
 
 CHU_KY_GIAY = 20.0
+
+
+def bao_man_hinh(noi_dung: str) -> None:
+    """Hiện thông báo của máy khi có bài lỗi, để không phải mở ứng dụng mới biết. Máy không có `notify-send` thì bỏ qua."""
+    if lenh := shutil.which("notify-send"):
+        try:
+            subprocess.run([lenh, "-u", "critical", "-a", "Upbase Đăng Bài", "Bài hẹn giờ gặp lỗi", noi_dung[:300]], timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
 
 
 class BoHenGio:
@@ -28,6 +39,7 @@ class BoHenGio:
         self.runtime = runtime
         self.chu_ky = chu_ky
         self.ghi = ghi or (lambda dong: print(dong, file=sys.stderr, flush=True))
+        self.bao = bao_man_hinh if ghi is None else self.ghi
         self._dung = threading.Event()
         self._luong: threading.Thread | None = None
         self._khoa = threading.Lock()  # mỗi lúc chỉ một lượt kiểm tra
@@ -42,6 +54,8 @@ class BoHenGio:
                 xong = sum(1 for x in ket_qua["processed"] if x["ok"])
                 che_do = " (chạy thử)" if ket_qua["dry_run"] else ""
                 self.ghi(f"[hẹn giờ] {ket_qua['checked_at']}: {xong}/{ket_qua['due_count']} bài được xử lý{che_do}")
+                if hong := [x["error"] for x in ket_qua["processed"] if not x["ok"] and not x["skipped"]]:
+                    self.bao(f"{len(hong)} bài chưa đăng được: {hong[0]}")
             return ket_qua
         except Exception as exc:  # không để một lỗi làm chết cả bộ hẹn giờ
             self.ghi(f"[hẹn giờ] lỗi lượt kiểm tra: {exc}")

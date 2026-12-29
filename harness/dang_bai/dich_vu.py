@@ -20,7 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
+from harness.dang_bai.dieu_kien import con_sua_duoc
 from harness.store import PostStore
+from harness.store.posts import KHOA_CHAY_THU
 from meta_client import PublishResult, lay_khoa_trang, publish_to_facebook_page
 
 
@@ -40,13 +42,6 @@ def ly_do_chua_duoc_dang(post: dict[str, Any] | None, now: str | None = None) ->
             "thì bấm Về Nháp rồi Duyệt lại"
         )
     return ""
-
-
-def con_sua_duoc(post: dict[str, Any]) -> bool:
-    """Bài chưa lên Trang và không có lượt đăng nào đang giữ."""
-    if (post["post_url"] or "").strip():
-        return False
-    return post["status"] in ("Lỗi", "Nháp") or post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip()
 
 
 @dataclass
@@ -93,10 +88,11 @@ class DichVuDangBai:
                 )
                 self.ghi_ket_qua(ket_qua)
                 return ket_qua
-            if not dry_run and not self.store.claim_post(post_id, uuid.uuid4().hex):
-                return self._ket_qua(post_id, dry_run, skipped=True, error="Bài đang được xử lý ở lượt khác")
+            khoa_giu = (KHOA_CHAY_THU if dry_run else "") + uuid.uuid4().hex
+            if not self.store.claim_post(post_id, khoa_giu, ban_da_doc=post):
+                return self._ket_qua(post_id, dry_run, skipped=True, error="Bài vừa thay đổi hoặc đang được xử lý ở lượt khác")
 
-            khoa = self.cau_hinh.khoa()
+            khoa = "" if dry_run else self.cau_hinh.khoa()
             if not dry_run and self.cau_hinh.token_file is not None:
                 # File có thể chứa khóa người dùng: đổi sang khóa của đúng Trang trước khi đăng.
                 khoa = lay_khoa_trang(self.cau_hinh.page_id, khoa, self.cau_hinh.graph_version)
@@ -113,9 +109,8 @@ class DichVuDangBai:
             ket_qua = self._ket_qua(
                 post_id, dry_run, ok=res.ok, post_url=res.post_url, error=res.error, chua_ro=res.chua_ro,
             )
-            if not dry_run:
-                # Đăng thật: ghi ngay khi còn giữ khoá.
-                self.ghi_ket_qua(ket_qua)
+            # Ghi kết quả ngay khi còn giữ khoá để hai lượt chạy đồng thời (cả chạy thử) không đăng trùng.
+            self.ghi_ket_qua(ket_qua)
             return ket_qua
 
     def ghi_ket_qua(self, ket_qua: dict[str, Any]) -> dict[str, Any] | None:
@@ -129,6 +124,8 @@ class DichVuDangBai:
             updates = {"error_note": ket_qua["error"]}
         else:
             updates = {"status": "Lỗi", "error_note": ket_qua["error"]}
+        if ket_qua["dry_run"]:
+            updates["idempotency_key"] = ""
         return self.store.update_post(ket_qua["id"], updates)
 
     @staticmethod

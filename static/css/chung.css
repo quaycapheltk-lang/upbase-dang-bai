@@ -31,8 +31,12 @@
   --bong: 0 8px 24px rgb(15 23 42 / 6%);
   --bong-noi: 0 12px 32px rgb(11 31 77 / 24%);
   --phu-man: rgb(11 31 77 / 55%);
+  /* Ô màu để chọn gu hình ảnh, không dùng cho chữ. */
+  --gu-do: #b3202a; --gu-hong: #e8a0b0; --gu-cam: #e8742a; --gu-vang: #d9a441; --gu-kem: #f3e7cf; --gu-la: #3f7d4e;
+  --gu-ngoc: #1f7a7a; --gu-troi: #5aa3d6; --gu-xanh: #17325c; --gu-tim: #6c4a86; --gu-nau: #7a5236; --gu-trang: #ffffff; --gu-xam: #d5d8dc; --gu-den: #1d1d1f;
   --bo-the: 6px;
   --bo-nut: 5px;
+  --nhip: 240ms; --nhip-nhanh: 110ms; --duong-cong: cubic-bezier(.2, 0, .38, .9);
 }
 
 * { box-sizing: border-box; }
@@ -46,7 +50,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
-.an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.an-chu { position: absolute; width: 1px !important; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* =====================================================================
    COMMAND DOCK FIXED SHELL (60px Icon Rail + 48px Command Bar + 28px Status Bar)
@@ -427,7 +431,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-that:hover:not(:disabled) { background: var(--nhan-hover); }
 .btn-danger { background: var(--err-fg); color: var(--primary-fg); }
 .btn-danger:hover:not(:disabled) { background: var(--err-hover); }
-:is(button, .tab) span:empty:not(.cham, .rail-dot) { display: none; }
+:is(button, .tab) span:empty:not(.cham, .rail-dot, .cham-mau, .cham-dot) { display: none; }
 .btn-sm { min-height: 28px; padding: 0 9px; font-size: 12px; }
 .nut-hinh { min-height: 28px; width: 28px; padding: 0; font-size: 14px; }
 .nut-xoa:hover:not(:disabled), .nut-xoa:focus-visible { background: var(--err-bg); color: var(--err-fg); }
@@ -535,3 +539,24 @@ dialog form > .actions { margin-top: 20px; justify-content: flex-end; }
   .cot-nut .actions { justify-content: flex-start; }
   .cot-nut .nut-xoa { margin-left: auto; }
 }
+
+/* AI đang làm: icon xoay, dòng chữ xám và khung ảnh có vệt sáng chạy qua. */
+.xoay { animation: xoay 1.6s linear infinite; }
+.dong-ho-chay { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: var(--muted); }
+.dang-viet i { display: block; height: 12px; margin-top: 13px; border-radius: 4px; background: var(--phu); animation: nhip 1.2s ease-in-out infinite alternate; }
+.dang-viet i:nth-of-type(2n) { width: 84%; animation-delay: 0.2s; }
+.dang-viet i:last-of-type { width: 52%; animation-delay: 0.4s; }
+.khung-cho {
+  width: 100%; min-height: 132px; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  text-align: center; font-size: 12.5px; color: var(--muted);
+  background: linear-gradient(100deg, var(--phu) 35%, var(--card) 50%, var(--phu) 65%) 0 0 / 300% 100%;
+  animation: vet-sang 2.4s linear infinite;
+}
+.khung-cho strong { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--cho-fg); }
+.co-khung-cho { position: relative; }
+.co-khung-cho > .khung-cho { position: absolute; inset: 0; min-height: 0; opacity: 0.93; }
+@keyframes xoay { to { transform: rotate(360deg); } }
+@keyframes nhip { to { opacity: 0.4; } }
+@keyframes vet-sang { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .xoay, .dang-viet i, .khung-cho { animation: none; } }

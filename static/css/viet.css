@@ -47,39 +47,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-.so-bai {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: var(--bo-nut);
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-}
-.so-bai legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.so-bai label {
-  width: 36px;
-  height: 32px;
-  margin: 0;
-  display: grid;
-  place-items: center;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--card);
-  border-right: 1px solid var(--border-soft);
-  cursor: pointer;
-}
-.so-bai label:last-child { border-right: 0; }
-.so-bai label:hover { background: var(--phu); color: var(--text); }
-.so-bai label:has(:checked) { background: var(--primary); color: var(--primary-fg); }
-.so-bai label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
-.so-bai input { position: absolute; opacity: 0; pointer-events: none; }
 #nutViet { min-height: 34px; padding: 0 14px; font-size: 12.5px; }
 
 /* Danh sách bài viết */
@@ -193,12 +160,9 @@
 .bai-fb textarea:focus-visible { outline: 0; background: var(--surface-sub); }
 .cho-trong { min-height: 220px; margin: 0; padding: 18px 20px; font-size: 14px; color: var(--muted); }
 
-.dang-viet { min-height: 220px; padding: 14px 20px; }
-.dang-viet i { display: block; height: 12px; margin-top: 13px; border-radius: 4px; background: var(--phu); animation: nhip 1.2s ease-in-out infinite alternate; }
-.dang-viet i:nth-of-type(2n) { width: 84%; animation-delay: 0.2s; }
-.dang-viet i:nth-of-type(5) { width: 52%; animation-delay: 0.4s; }
-@keyframes nhip { to { opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) { .dang-viet i { animation: none; } }
+.ghi-chu-viet { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 20px 0; font-weight: 700; color: var(--cho-fg); }
+.bai-fb .dang-viet { min-height: 200px; padding: 6px 20px 20px; }
+.bai-fb .khung-cho { min-height: 280px; }
 
 /* Thanh lệnh AI + Thanh đăng dính đáy cột phải */
 .thanh-sua {
@@ -287,3 +251,15 @@
   #ketQua:empty { display: none; }
   #nutDang { flex: 1; }
 }
+
+/* Vẽ ảnh cho bài lẻ */
+.hai-nut-anh { display: grid; gap: 8px; }
+.hop-ve { width: min(680px, calc(100vw - 24px)); }
+.ruot-hop-ve { display: grid; gap: 18px; max-height: min(66vh, 640px); overflow-y: auto; margin: 12px -8px 0; padding: 0 8px; }
+.ruot-hop-ve h3 { margin: 0 0 6px; font-size: 13.5px; }
+.ruot-hop-ve .luoi-san-pham { max-height: 200px; overflow-y: auto; }
+.o-hop-ve { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.o-hop-ve label { margin: 0; }
+.o-hop-ve .hang-logo { grid-column: 2; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+@media (max-width: 560px) { .o-hop-ve { grid-template-columns: 1fr; } .o-hop-ve .hang-logo { grid-column: 1; } }
+.hop-ve > .actions { margin-top: 16px; justify-content: flex-end; }

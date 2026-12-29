@@ -8,12 +8,14 @@
   <link rel="stylesheet" href="/static/css/chung.css" />
   <link rel="stylesheet" href="/static/css/viet.css" />
   <link rel="stylesheet" href="/static/css/bien-tap.css" />
+  <link rel="stylesheet" href="/static/css/style-anh.css" />
 </head>
 <body class="app-shell">
   <aside class="rail" aria-label="Điều hướng chính">
     <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
     <nav class="rail-nav" aria-label="Các trang">
-      <a href="/" aria-current="page" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/" title="Lịch đăng" aria-label="Lịch đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#lich"></use></svg></a>
+      <a href="/viet" aria-current="page" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
       <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
       <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
       <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
@@ -44,20 +46,14 @@
       <div class="trai-dock">
         <form class="cot-viet" id="formViet">
           <div class="dock-head">
-            <h2><label for="yeuCau" style="margin:0;font:inherit;color:inherit;">Chủ đề đợt viết</label></h2>
+            <h2><label for="yeuCau" style="margin:0;font:inherit;color:inherit;">Chủ đề bài viết</label></h2>
             <button class="btn-secondary btn-sm" id="nutTuViet" type="button"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Tự viết bài</button>
           </div>
           <div class="viet-ruot">
             <textarea id="yeuCau" required maxlength="8000" autofocus placeholder="Ví dụ: Thạch trái cây 3 vị dâu, xoài, táo xanh. Giọng vui, dành cho dân văn phòng. AI tự tìm ảnh hợp trong kho, hoặc gõ #ảnh-12 để chỉ định."></textarea>
             <div class="viet-hang">
-              <fieldset class="so-bai">
-                <legend>Số bài</legend>
-                <label><input type="radio" name="soBai" value="1" />1</label>
-                <label><input type="radio" name="soBai" value="3" />3</label>
-                <label><input type="radio" name="soBai" value="5" checked />5</label>
-                <label><input type="radio" name="soBai" value="10" />10</label>
-              </fieldset>
-              <button type="submit" class="btn-that" id="nutViet">Viết 5 bài</button>
+              <a class="note" href="/ke-hoach">Cần nhiều bài? Lên chiến lược</a>
+              <button type="submit" class="btn-that" id="nutViet">Viết bài</button>
             </div>
           </div>
         </form>
@@ -87,7 +83,10 @@
               <button type="button" class="btn-nhat nut-hinh nut-xoa" id="nutXoa" title="Xoá bài" aria-label="Xoá bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thung-rac"></use></svg></button>
             </div>
             <textarea id="noiDung" maxlength="8000" placeholder="Viết nội dung cho Trang…" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
-            <div class="dang-viet" id="dangViet" hidden><i></i><i></i><i></i><i></i><i></i></div>
+            <div id="dangViet" hidden>
+              <p class="ghi-chu-viet" role="status"><svg class="icon xoay" aria-hidden="true"><use href="/static/icon.svg#dang-chay"></use></svg><span id="chuDangViet"></span></p>
+              <div class="dang-viet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
             <p class="cho-trong" id="choTrong" hidden></p>
             <div class="anh-fb" id="anhFb" hidden></div>
             <div id="vungAnh" class="vung-anh">
@@ -99,7 +98,10 @@
                 <span><strong>Thêm ảnh hoặc video</strong><small>Bấm chọn hoặc kéo thả ảnh/video vào đây</small></span>
                 <input type="file" id="fileAnh" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
               </label>
-              <button type="button" class="btn-secondary" id="nutKhoAnh">Chọn từ kho</button>
+              <div class="hai-nut-anh">
+                <button type="button" class="btn-secondary" id="nutVeAnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg>Vẽ ảnh</button>
+                <button type="button" class="btn-secondary" id="nutKhoAnh">Chọn từ kho</button>
+              </div>
             </div>
           </article>
         </div>

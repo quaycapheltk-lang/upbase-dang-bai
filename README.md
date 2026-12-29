@@ -43,14 +43,31 @@ flowchart LR
     G --> H["Lưu kết quả<br/>và số liệu"]
 ```
 
-AI chỉ tạo bản nháp; người dùng đọc, sửa, duyệt và chọn giờ. Khi đã duyệt và đến giờ, bộ hẹn giờ trong ứng dụng tự đăng bài (hoặc chạy thử nếu đang ở chế độ chạy thử). Bộ hẹn giờ kiểm tra mỗi 20 giây và chỉ chạy khi ứng dụng đang mở; tắt ứng dụng thì mở lại sẽ đăng bù các bài đã quá giờ.
+AI chỉ tạo bản nháp; người dùng đọc, sửa, duyệt và chọn giờ. Khi đã duyệt và đến giờ, bộ hẹn giờ trong ứng dụng tự đăng bài (hoặc chạy thử nếu đang ở chế độ chạy thử). Bộ hẹn giờ kiểm tra mỗi 20 giây và chỉ chạy khi ứng dụng đang mở; tắt ứng dụng thì mở lại sẽ đăng bù các bài đã quá giờ (riêng bài thuộc kế hoạch nhiều ngày chỉ đăng bù trong đúng ngày đó).
 
 Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ và chưa từng đăng. Nếu Meta không trả lời rõ, bài được giữ lại để người dùng xem Trang trước, tránh đăng trùng.
+
+## Lập lịch nhiều ngày
+
+Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn trống nhìn là thấy. Kéo chuột chọn một cụm ngày, một tuần hoặc cả tháng rồi chọn cách làm:
+
+| Chế độ | Cách chạy |
+| --- | --- |
+| Lên chiến lược | Đưa file chiến lược (`.md`, `.docx`, `.doc`, `.pdf`) hoặc gõ thẳng, chọn gu hình ảnh. AI lên ý, viết bài, vẽ ảnh cho từng ngày. Bạn duyệt một lần cho cả đợt |
+| Tinh chỉnh | Như trên, thêm bước chỉnh ý và dặn riêng từng ngày trước khi viết. Bạn duyệt từng ngày |
+
+- **Ảnh** do Codex vẽ từ ảnh sản phẩm thật trong kho, rồi được soát lại với ảnh gốc. Ứng dụng tự đóng logo từ kho, AI không vẽ logo. Vẽ hai lần chưa đạt thì dùng ảnh gốc và ghi cảnh báo.
+- **Chữ** được soát lời hứa sức khoẻ, con số không có trong chiến lược, câu đổi quà lấy tương tác, bài trùng nhau và lỗi chính tả.
+- **Tắt máy giữa chừng** thì mở lại làm tiếp. Bài lỡ hẳn sang ngày khác không bị đăng dồn, mà chờ bạn chọn ngày mới.
+- **Mất mạng đúng giờ đăng** thì ứng dụng chờ có mạng rồi đăng trong ngày. Bài lỗi hiện thông báo trên màn hình máy (Linux).
+
+Đọc file `.doc` cần LibreOffice trên máy. Muốn ứng dụng tự mở cùng máy Linux, xem [docs/chay-lien-tuc.md](docs/chay-lien-tuc.md).
 
 ## Các trang
 
 | Trang | Dùng để |
 | --- | --- |
+| Lịch đăng | Xem cả tháng, chọn cụm ngày để lập kế hoạch, xem và duyệt từng ngày |
 | Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
 | Bài đăng | Xem lịch theo tuần, sửa bài, theo dõi bài tự đăng khi đến giờ, xuất CSV |
 | Kho ảnh | Tải ảnh và video, gắn thẻ, tìm theo tên hoặc thẻ |
@@ -63,7 +80,7 @@ Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 97/97 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 128/128 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
 | Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
@@ -92,6 +109,7 @@ harness/
   runtime.py        quy trình viết và đăng
   hen_gio.py        bộ hẹn giờ tự đăng bài đã duyệt khi đến giờ
   ai_viet/          các AI viết bài, phần chọn ảnh
+  ke_hoach/         lập kế hoạch nhiều ngày: đọc file, lên ý, viết, vẽ, đóng logo
   dang_bai/         điều kiện trước khi đăng, chống đăng trùng
   store/            đọc và ghi SQLite
   web/              máy chủ và API

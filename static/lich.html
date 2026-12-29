@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch đăng | Upbase Đăng Bài</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/lich-thang.css" />
+</head>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" aria-current="page" title="Lịch đăng" aria-label="Lịch đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#lich"></use></svg></a>
+      <a href="/viet" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Lịch đăng</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right">
+      <a class="btn-link btn-secondary btn-sm" href="/viet">Viết bài lẻ</a>
+    </div>
+  </header>
+  <main class="dock-main">
+    <div class="san-chinh" id="sanChinh">
+      <div class="thanh-lich">
+        <div class="thang-trai">
+          <div class="nhom-doi-thang">
+            <button type="button" class="btn-nhat nut-hinh" id="nutThangTruoc" title="Tháng trước" aria-label="Tháng trước"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#trai"></use></svg></button>
+            <button type="button" class="btn-nhat nut-hinh" id="nutThangSau" title="Tháng sau" aria-label="Tháng sau"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#phai"></use></svg></button>
+          </div>
+          <h2 id="tieuDeThang">Lịch</h2>
+          <button type="button" class="btn-secondary btn-sm" id="nutHomNay">Hôm nay</button>
+        </div>
+        <div class="thang-phai">
+          <span class="tom-tat-thang" id="tomTatThang"></span>
+          <div class="loc-lich" id="locTrangThai" role="group" aria-label="Lọc theo trạng thái">
+            <button type="button" data-loc="" aria-pressed="true">Tất cả</button>
+            <button type="button" data-loc="chua" aria-pressed="false">Chưa đăng</button>
+            <button type="button" data-loc="da_dang" aria-pressed="false">Đã đăng</button>
+          </div>
+          <label class="loc-dot"><i class="cham-dot" id="chamDot"></i><select id="locDot" aria-label="Lọc theo chiến lược"><option value="">Mọi chiến lược</option></select></label>
+          <button type="button" class="btn-nhat btn-sm" id="nutChonTrong">Chọn ngày trống</button>
+          <button type="button" class="btn-nhat btn-sm" id="nutCaThang">Cả tháng</button>
+          <button type="button" class="btn-secondary btn-sm" id="nutVeLich" hidden>Về lịch tháng</button>
+        </div>
+      </div>
+      <div class="dai-ke-hoach" id="daiKeHoach"></div>
+      <p class="goi-khung" id="goiKhung" hidden>Kéo chuột qua các ngày muốn đăng để bắt đầu.</p>
+      <div class="khu-luoi" id="khuLuoi">
+        <div class="khung-luoi-thang" id="khungLuoiThang">
+          <div class="luoi-ngay" id="luoiNgay" role="grid" aria-multiselectable="true" aria-label="Lịch theo tháng"></div>
+        </div>
+        <div class="thanh-hanh-dong" id="thanhHanhDong" hidden>
+          <b id="chuDaChon"></b>
+          <button type="button" class="btn-nhat btn-sm" id="nutBoChon">Bỏ chọn</button>
+          <a class="btn-link btn-secondary btn-sm" id="linkTinhChinh" title="Chốt ý và duyệt từng ngày" href="/ke-hoach">Tinh chỉnh từng ngày</a>
+          <a class="btn-link btn-that btn-sm" id="linkChienLuoc" title="Duyệt một lần cho cả loạt" href="/ke-hoach">Lên chiến lược</a>
+        </div>
+        <section class="khung-chi-tiet" id="khungChiTiet" aria-label="Chi tiết ngày" hidden></section>
+      </div>
+    </div>
+    <div class="an-chu" id="vungDoc" aria-live="polite"></div>
+  </main>
+  <footer class="statusbar">
+    <span id="sbTomTat" role="status">Đang tải lịch...</span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Máy chủ cục bộ</span>
+  </footer>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <script type="module" src="/static/js/lich-thang.js"></script>
+</body>
+</html>

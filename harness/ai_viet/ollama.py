@@ -11,7 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from harness.ai_viet.khung import BaiViet, LoiAiViet, NguoiViet, doc_ket_qua
+from harness.ai_viet.khung import LoiAiViet, NguoiViet
 
 TREN_MAY = {"localhost", "127.0.0.1", "::1"}
 
@@ -30,7 +30,7 @@ def _mo(req: urllib.request.Request, timeout: int):  # noqa: ANN202
 class AiOllama(NguoiViet):
     ten = "Ollama (miễn phí, chạy trên máy)"
 
-    def viet(self, loi_nhac: str) -> BaiViet:
+    def hoi(self, loi_nhac: str) -> str:
         dia_chi = (os.environ.get("OLLAMA_URL", "").strip() or "http://127.0.0.1:11434").rstrip("/")
         model = os.environ.get("OLLAMA_MODEL", "").strip()
         khoa = os.environ.get("OLLAMA_API_KEY", "").strip()
@@ -70,7 +70,7 @@ class AiOllama(NguoiViet):
             chu = json.loads(raw)["message"]["content"]
         except (ValueError, KeyError, TypeError):
             raise LoiAiViet("Ollama trả lời sai mẫu, không đọc được nội dung.") from None
-        return doc_ket_qua(str(chu))
+        return str(chu)
 
     @staticmethod
     def _loi_http(ma: int, model: str, chi_tiet: str, khoa: str) -> str:

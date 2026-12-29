@@ -16,9 +16,10 @@ from harness.ai_viet.chon_anh import chot_anh, loc_anh, loi_nhac_chon_anh
 from harness.ai_viet.khung import LoiAiViet, doc_cac_y, ghep_loi_nhac, loi_dan_loat, loi_dan_sua, loi_nhac_chia_y
 from harness.config import ALLOWED_IMAGE_EXTS, BASE_DIR, now_text
 from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai, con_sua_duoc
+from harness.ke_hoach.dung import BoDung
 from harness.store import PostStore
 from harness.store.drafts import LOI_AI
-from meta_client import la_video, loi_video
+from meta_client import co_mang, la_video, loi_video
 
 
 VIET_CUNG_LUC = 3
@@ -59,6 +60,7 @@ class AppRuntime:
             self.store,
             CauHinhMeta(self.page_id, self.access_token, self.graph_version, self.uploads_dir, self.token_file),
         )
+        self.bo_dung = BoDung(self)
         self.cho_viet: set[int] = set()  # bản nháp đang xếp hàng hoặc đang được viết ở nền
         self._luot_viet = threading.Semaphore(VIET_CUNG_LUC)
 
@@ -179,7 +181,7 @@ class AppRuntime:
         try:
             for post_id in post_ids:
                 ket_qua = self.dang_bai.dang_mot_bai(post_id, dry_run=self.dry_run)
-                bai = self.dang_bai.ghi_ket_qua(ket_qua)
+                bai = self.store.get_post(post_id)
                 xong.append({**ket_qua, "status": bai["status"] if bai else "Lỗi"})
                 self.store.append_step_log(
                     run_id, f"bai-{post_id}", "dang_bai",
@@ -194,7 +196,11 @@ class AppRuntime:
 
     def run_due_posts(self) -> dict[str, Any]:
         """Đăng các bài Đã duyệt đã đến giờ. Bộ hẹn giờ gọi mỗi 20 giây khi ứng dụng đang mở."""
+        self.store.danh_dau_lo_ngay(now_text()[:10])
         due = [p["id"] for p in self.store.find_due_posts()]
+        # Mất mạng thì để nguyên bài, lượt sau 20 giây thử lại: gọi Meta lúc này chỉ làm bài thành Lỗi.
+        if due and not self.dry_run and not co_mang():
+            due = []
         return {
             "checked_at": now_text(),
             "dry_run": self.dry_run,
