@@ -38,9 +38,23 @@ class GiaoDienTest(unittest.TestCase):
     def test_mau_chi_khai_bao_mot_cho(self) -> None:
         sau_bien = CSS.split("\n}\n", 1)[1]
         khac = [sau_bien, *(p.read_text(encoding="utf-8") for p in STATIC.rglob("*") if p.suffix in (".html", ".js"))]
-        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("quy-trinh", "viet")]
+        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("viet", "bien-tap", "theo-doi")]
         for text in khac:
             self.assertNotRegex(text, r"#[0-9a-fA-F]{3,8}\b(?=\s*[;,)\"'])|rgba?\(")
+
+    def test_cac_id_giao_dien_trung_khop_javascript(self) -> None:
+        pages = {
+            "viet": "viet", "bai-dang": "index", "so-lieu": "so-lieu",
+            "nhat-ky-agent": "nhat-ky-agent",
+            "kho-anh-trang": "kho-anh",
+        }
+        for module, page in pages.items():
+            with self.subTest(page=page):
+                script = (STATIC / f"js/{module}.js").read_text(encoding="utf-8")
+                html = (STATIC / f"{page}.html").read_text(encoding="utf-8")
+                ids = set(re.findall(r'\$\("([\w-]+)"\)', script))
+                found = set(re.findall(r'id="([\w-]+)"', html))
+                self.assertEqual(ids - found, set())
 
     def test_du_icon_va_khong_tai_tu_mang(self) -> None:
         co = set(re.findall(r'<symbol id="([\w-]+)"', (STATIC / "icon.svg").read_text(encoding="utf-8")))

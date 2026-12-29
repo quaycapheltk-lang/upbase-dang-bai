@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,6 +56,7 @@ class PublishResult:
     error: str = ""
     dry_run: bool = True
     endpoint: str = ""
+    chua_ro: bool = False
 
 
 LOI_KHOA_HET_HAN = "Khóa Facebook đã hết hạn hoặc không còn dùng được. Bài vẫn được giữ lại: thay khóa mới rồi bấm đăng lại."
@@ -201,6 +203,7 @@ def publish_to_facebook_page(
             endpoint=endpoint,
         )
 
+    da_goi_meta = False
     try:
         if local_image_path is not None:
             body, content_type = _build_multipart(
@@ -232,22 +235,104 @@ def publish_to_facebook_page(
             ).encode("utf-8")
             req = urllib.request.Request(endpoint, data=encoded, method="POST")
 
+        da_goi_meta = True
         with urllib.request.urlopen(req, timeout=CHO_VIDEO if video else CHO_ANH_CHU) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-            fb_post_id = payload.get("post_id") or payload.get("id") or ""
+            fb_post_id = payload.get("post_id") or payload.get("id")
+            if type(fb_post_id) not in (str, int) or not str(fb_post_id).strip():
+                return PublishResult(
+                    ok=False, error="Meta trả lời thiếu mã bài. Hãy xem Fanpage trước khi duyệt lại.",
+                    dry_run=False, endpoint=endpoint, chua_ro=True,
+                )
+            duong_dan_bai = urllib.parse.quote(str(fb_post_id).strip(), safe="")
             if video and not payload.get("post_id"):
-                fb_post_id = f"{page_id.strip()}/videos/{fb_post_id}" if fb_post_id else ""
-            post_url = f"https://www.facebook.com/{fb_post_id}" if fb_post_id else ""
+                duong_dan_bai = f"{page_id.strip()}/videos/{duong_dan_bai}"
+            post_url = f"https://www.facebook.com/{duong_dan_bai}"
             return PublishResult(ok=True, post_url=post_url, dry_run=False, endpoint=endpoint)
     except urllib.error.HTTPError as exc:
         with exc:
             detail = exc.read().decode("utf-8", errors="replace")
         loi = _doc_loi_meta(exc.code, detail)
+        chua_ro = exc.code == 408 or exc.code >= 500
+        if chua_ro:
+            loi += " Hãy xem Fanpage trước khi duyệt lại."
     except TimeoutError:
         loi = "Meta không trả lời kịp. Chưa rõ bài đã lên hay chưa: hãy xem Fanpage trước khi duyệt lại."
+        chua_ro = da_goi_meta
     except Exception as exc:  # noqa: BLE001
-        loi = f"Lỗi kết nối Meta API: {exc}. Hãy xem Fanpage trước khi duyệt lại."
+        chua_ro = da_goi_meta
+        loi = (f"Không đọc được kết quả từ Meta: {exc}. Hãy xem Fanpage trước khi duyệt lại."
+               if chua_ro else f"Không chuẩn bị được yêu cầu đăng bài: {exc}")
     # Meta đôi khi nhắc lại token trong câu báo lỗi: che đi trước khi lưu và hiện ra.
     return PublishResult(
-        ok=False, error=loi.replace(access_token.strip(), "[đã che]"), dry_run=False, endpoint=endpoint
+        ok=False, error=loi.replace(access_token.strip(), "[đã che]"), dry_run=False, endpoint=endpoint, chua_ro=chua_ro,
     )
+
+
+def ma_bai_tu_link(link: str, page_id: str) -> str:
+    """Đọc lại các dạng liên kết số do ứng dụng ghi khi đăng thật."""
+    url = urllib.parse.urlsplit(link)
+    if url.scheme != "https" or url.netloc not in ("facebook.com", "www.facebook.com"):
+        return ""
+    direct = re.fullmatch(r"/(\d+(?:_\d+)?)/?", url.path)
+    if direct:
+        ma = direct[1]
+        if "_" in ma and page_id and ma.split("_", 1)[0] != page_id:
+            return ""
+        return ma
+    page_post = re.fullmatch(r"/(\d+)/posts/(\d+)/?", url.path)
+    if page_post and (not page_id or page_post[1] == page_id):
+        return f"{page_post[1]}_{page_post[2]}"
+    video = re.fullmatch(r"/(\d+)/videos/(\d+)/?", url.path)
+    if video and (not page_id or video[1] == page_id):
+        return video[2]
+    return ""
+
+
+def doc_so_lieu_bai(post_id: str, token: str, version: str) -> tuple[dict, str]:
+    """Đọc hai nguồn độc lập để số tương tác vẫn hiện khi Meta thiếu lượt xem."""
+    metrics = dict.fromkeys(("views", "reactions", "comments", "shares"))
+    errors = []
+
+    def doc(path: str, query: dict, nhan: str) -> dict:
+        request = urllib.request.Request(
+            f"https://graph.facebook.com/{version}/{post_id}{path}?{urllib.parse.urlencode(query)}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=8) as resp:
+                data = json.loads(resp.read())
+                if isinstance(data, dict) and "error" not in data:
+                    return data
+                errors.append(f"{nhan}: phản hồi Meta không hợp lệ.")
+        except urllib.error.HTTPError as exc:
+            with exc:
+                text = exc.read().decode("utf-8", errors="replace")
+            errors.append(f"{nhan}: {_doc_loi_meta(exc.code, text).replace(token, '[đã che]')}")
+        except (OSError, ValueError):
+            errors.append(f"{nhan}: không đọc được phản hồi Meta.")
+        return {}
+
+    def count(value) -> int | None:
+        return value if type(value) is int and value >= 0 else None
+
+    fields = doc("", {"fields": "reactions.limit(0).summary(true),comments.limit(0).summary(true),shares"}, "Tương tác")
+    for key in ("reactions", "comments"):
+        edge = fields.get(key)
+        summary = edge.get("summary") if isinstance(edge, dict) else None
+        if isinstance(summary, dict):
+            metrics[key] = count(summary.get("total_count"))
+    shares = fields.get("shares")
+    if isinstance(shares, dict):
+        metrics["shares"] = count(shares.get("count"))
+
+    insight = doc("/insights", {"metric": "post_media_view", "period": "lifetime"}, "Lượt xem")
+    for metric in insight.get("data") or []:
+        if not isinstance(metric, dict) or metric.get("name") != "post_media_view":
+            continue
+        values = metric.get("values") or []
+        if isinstance(values, list) and values and isinstance(values[-1], dict):
+            metrics["views"] = count(values[-1].get("value"))
+    if all(value is None for value in metrics.values()) and not errors:
+        errors.append("Meta chưa trả số liệu cho bài này.")
+    return metrics, " ".join(errors)

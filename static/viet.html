@@ -7,6 +7,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/css/chung.css" />
   <link rel="stylesheet" href="/static/css/viet.css" />
+  <link rel="stylesheet" href="/static/css/bien-tap.css" />
 </head>
 <body class="app-shell">
   <aside class="rail" aria-label="Điều hướng chính">
@@ -14,8 +15,9 @@
     <nav class="rail-nav" aria-label="Các trang">
       <a href="/" aria-current="page" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
       <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
-      <a href="/ban-nhap" title="Bản nháp" aria-label="Bản nháp"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tep"></use></svg></a>
-      <a href="/quy-trinh" title="Quy trình" aria-label="Quy trình"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#luong"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
     </nav>
     <div class="rail-bottom">
       <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
@@ -43,10 +45,10 @@
         <form class="cot-viet" id="formViet">
           <div class="dock-head">
             <h2><label for="yeuCau" style="margin:0;font:inherit;color:inherit;">Chủ đề đợt viết</label></h2>
-            <span class="note" style="margin:0;font-size:11px;">AI viết</span>
+            <button class="btn-secondary btn-sm" id="nutTuViet" type="button"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#them"></use></svg>Tự viết bài</button>
           </div>
           <div class="viet-ruot">
-            <textarea id="yeuCau" required maxlength="8000" autofocus placeholder="Ví dụ: Thạch trái cây 3 vị dâu, xoài, táo xanh. Giọng vui, dành cho dân văn phòng."></textarea>
+            <textarea id="yeuCau" required maxlength="8000" autofocus placeholder="Ví dụ: Thạch trái cây 3 vị dâu, xoài, táo xanh. Giọng vui, dành cho dân văn phòng. AI tự tìm ảnh hợp trong kho, hoặc gõ #ảnh-12 để chỉ định."></textarea>
             <div class="viet-hang">
               <fieldset class="so-bai">
                 <legend>Số bài</legend>
@@ -84,10 +86,21 @@
               </div>
               <button type="button" class="btn-nhat nut-hinh nut-xoa" id="nutXoa" title="Xoá bài" aria-label="Xoá bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#thung-rac"></use></svg></button>
             </div>
-            <textarea id="noiDung" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
+            <textarea id="noiDung" maxlength="8000" placeholder="Viết nội dung cho Trang…" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
             <div class="dang-viet" id="dangViet" hidden><i></i><i></i><i></i><i></i><i></i></div>
             <p class="cho-trong" id="choTrong" hidden></p>
             <div class="anh-fb" id="anhFb" hidden></div>
+            <div id="vungAnh" class="vung-anh">
+              <label class="o-tha-anh" id="chonAnh">
+                <span class="o-tha-icon" aria-hidden="true">
+                  <svg class="icon plus-lon"><use href="/static/icon.svg#them"></use></svg>
+                  <svg class="icon hinh-phu"><use href="/static/icon.svg#anh"></use></svg>
+                </span>
+                <span><strong>Thêm ảnh hoặc video</strong><small>Bấm chọn hoặc kéo thả ảnh/video vào đây</small></span>
+                <input type="file" id="fileAnh" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
+              </label>
+              <button type="button" class="btn-secondary" id="nutKhoAnh">Chọn từ kho</button>
+            </div>
           </article>
         </div>
 
@@ -101,9 +114,13 @@
 
         <div class="thanh-dang">
           <p id="ketQua" role="status"></p>
-          <label class="chon-anh" id="chonAnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg><span id="chuAnh">Thêm ảnh</span>
-            <input type="file" id="fileAnh" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" /></label>
+          <button type="button" class="btn-secondary" id="nutLuuNhap">Lưu nháp</button>
+          <button type="button" class="btn-nhat" id="baiTruoc" aria-label="Bài trước" title="Cuộn chuột hoặc bấm để xem bài trước">↑</button>
+          <span class="vi-tri-bai" id="viTriBai" title="Cuộn chuột ở khung xem trước hoặc bấm mũi tên để chuyển bài"></span>
+          <button type="button" class="btn-nhat" id="baiSau" aria-label="Bài tiếp theo" title="Cuộn chuột hoặc bấm để xem bài tiếp theo">↓</button>
           <button type="button" class="btn-secondary" id="nutChep">Chép chữ</button>
+          <button type="button" class="btn-secondary" id="nutVeNhap" hidden>Về Nháp</button>
+          <button type="button" class="btn-secondary" id="nutLenLich">Lên lịch</button>
           <button type="button" class="btn-primary" id="nutDang">Đăng lên Facebook</button>
         </div>
       </section>
@@ -113,8 +130,22 @@
   <footer class="statusbar">
     <span id="sbTomTat">Đang tải danh sách bài...</span>
     <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
-    <span>Notion sẽ cập nhật sau</span>
+    <span>Máy chủ cục bộ</span>
   </footer>
+
+  <dialog id="hopLich" aria-labelledby="tenHopLich">
+    <form id="formLich">
+      <h2 id="tenHopLich">Lên lịch bài này</h2>
+      <p class="note">Bấm Lên lịch nghĩa là bạn đã đọc và duyệt bài. Chưa có gì được đăng: đến giờ, bạn bấm nút ở trang Bài đăng.</p>
+      <input type="datetime-local" id="gioLich" aria-label="Ngày giờ đăng" />
+      <div id="chonGioLich"></div>
+      <p class="err-text" id="loiLich" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn-nhat" id="huyLich">Huỷ</button>
+        <button type="submit" class="btn-primary">Lên lịch</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" popover="manual"></div>
   <script type="module" src="/static/js/viet.js"></script>

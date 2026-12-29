@@ -6,6 +6,7 @@
   <title>Bài đăng | Upbase Đăng Bài</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/bien-tap.css" />
 </head>
 <body class="app-shell">
   <aside class="rail" aria-label="Điều hướng chính">
@@ -13,8 +14,9 @@
     <nav class="rail-nav" aria-label="Các trang">
       <a href="/" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
       <a href="/bai-dang" aria-current="page" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
-      <a href="/ban-nhap" title="Bản nháp" aria-label="Bản nháp"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#tep"></use></svg></a>
-      <a href="/quy-trinh" title="Quy trình" aria-label="Quy trình"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#luong"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
     </nav>
     <div class="rail-bottom">
       <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
@@ -40,11 +42,12 @@
   <main class="dock-main">
     <section class="kpi-strip" id="kpiStrip" aria-label="Tổng quan hàng đợi">
       <div class="kpi-cell"><div><div class="kpi-label">Tổng bài trong lịch</div><div class="kpi-sub">Tất cả trạng thái</div></div><div class="kpi-val" id="kpiTong">0</div></div>
-      <div class="kpi-cell"><div><div class="kpi-label">Chờ duyệt (Nháp)</div><div class="kpi-sub">Chưa tự đăng</div></div><div class="kpi-val" id="kpiNhap">0</div></div>
-      <div class="kpi-cell"><div><div class="kpi-label">Đã duyệt · Sẵn sàng</div><div class="kpi-sub">Tự đăng khi đến giờ</div></div><div class="kpi-val cho" id="kpiDuyet">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Chờ duyệt (Nháp)</div><div class="kpi-sub">Chưa được phép đăng</div></div><div class="kpi-val" id="kpiNhap">0</div></div>
+      <div class="kpi-cell"><div><div class="kpi-label">Đã duyệt · Sẵn sàng</div><div class="kpi-sub">Đến giờ thì bấm nút để đăng</div></div><div class="kpi-val cho" id="kpiDuyet">0</div></div>
       <div class="kpi-cell"><div><div class="kpi-label">Đã đăng</div><div class="kpi-sub" id="kpiLoiSub">0 bài lỗi</div></div><div class="kpi-val ok" id="kpiDang">0</div></div>
     </section>
 
+    <section id="lichTuan" class="lich-tuan" aria-label="Lịch bài đăng theo tuần"></section>
     <div class="thanh-loc">
       <div class="tabs" id="boLoc"></div>
       <div class="loc-phai">
@@ -74,7 +77,7 @@
   <footer class="statusbar">
     <span id="sbTomTat">Đang tải hàng đợi bài đăng...</span>
     <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
-    <span>Local · 127.0.0.1:8787</span>
+    <span>Máy chủ cục bộ</span>
   </footer>
 
   <dialog id="hopThem" aria-labelledby="tieuDeThem">
@@ -89,6 +92,7 @@
         <div>
           <label for="gioDang">Ngày giờ đăng</label>
           <input type="datetime-local" id="gioDang" required />
+          <div id="chonGioThem"></div>
         </div>
         <div>
           <label for="trangThai">Trạng thái ban đầu</label>
@@ -97,11 +101,18 @@
             <option value="Đã duyệt">Đã duyệt (sẵn sàng đăng)</option>
           </select>
         </div>
-        <div>
-          <label for="fileAnh">Ảnh, video từ máy (tuỳ chọn)</label>
-          <input type="file" id="fileAnh" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
-        </div>
-        <div>
+        <div class="full">
+          <div class="hang-anh-form">
+            <label class="o-tha-anh" id="vungAnhThem" for="fileAnh">
+              <span class="o-tha-icon" aria-hidden="true">
+                <svg class="icon plus-lon"><use href="/static/icon.svg#them"></use></svg>
+                <svg class="icon hinh-phu"><use href="/static/icon.svg#anh"></use></svg>
+              </span>
+              <span><strong id="chuAnhThem">Thêm ảnh hoặc video</strong><small>Bấm chọn hoặc kéo thả tệp vào đây</small></span>
+              <input type="file" id="fileAnh" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
+            </label>
+            <button type="button" id="khoThem" class="btn-secondary">Chọn từ kho</button>
+          </div>
           <label for="linkAnh">Hoặc dán link ảnh, video</label>
           <input type="text" id="linkAnh" placeholder="https://..." />
         </div>
@@ -117,21 +128,49 @@
     <form id="formSua">
       <div class="dau-the">
         <h2 id="tieuDeSua">Sửa bài</h2>
-        <button type="button" class="btn-nhat nut-hinh" data-dong aria-label="Đóng" title="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#dong"></use></svg></button>
+        <button type="button" class="btn-nhat nut-hinh" data-dong-sua aria-label="Đóng" title="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#dong"></use></svg></button>
       </div>
-      <p class="note" id="ghiChuSua">Bài này đã duyệt. Đổi nội dung hoặc ảnh thì bài về Nháp và cần duyệt lại.</p>
-      <label for="suaNoiDung">Nội dung bài đăng</label>
-      <textarea id="suaNoiDung" required autofocus></textarea>
-      <label for="suaGio">Ngày giờ đăng</label>
-      <input type="datetime-local" id="suaGio" required />
-      <label for="suaFile">Đổi ảnh hoặc video từ máy (tuỳ chọn)</label>
-      <input type="file" id="suaFile" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
-      <label for="suaAnh">Ảnh, video đang dùng (link hoặc tên file; xoá trống để bỏ)</label>
-      <input type="text" id="suaAnh" />
+      <article class="the-bai-xem" id="theBai">
+        <header>
+          <span class="anh-trang" id="chuCaiXem" aria-hidden="true">T</span>
+          <div>
+            <b id="tenTrangXem">Trang Facebook</b>
+            <button type="button" class="nut-gio" id="gioXem" aria-expanded="false" aria-controls="khungGio"></button>
+          </div>
+          <div id="trangThaiXem"></div>
+        </header>
+        <div id="khungGio" class="khung-gio" hidden>
+          <input type="datetime-local" id="suaGio" aria-label="Lịch đăng" />
+          <div id="chonGioSua"></div>
+        </div>
+        <textarea id="suaNoiDung" class="than-bai-xem" required maxlength="8000" aria-label="Nội dung bài, sửa trực tiếp được"></textarea>
+        <div class="anh-fb" id="anhXem"></div>
+        <div class="vung-anh" id="vungAnhSua">
+          <label class="o-tha-anh" for="suaFile">
+            <span class="o-tha-icon" aria-hidden="true">
+              <svg class="icon plus-lon"><use href="/static/icon.svg#them"></use></svg>
+              <svg class="icon hinh-phu"><use href="/static/icon.svg#anh"></use></svg>
+            </span>
+            <span><strong>Thêm ảnh hoặc video</strong><small>Bấm để tải hoặc thả tệp vào bài</small></span>
+            <input type="file" id="suaFile" class="an-chu" accept="image/png,image/jpeg,image/webp,image/gif,.mp4,.mov" />
+          </label>
+          <div class="nut-canh-anh">
+            <button type="button" id="khoSua" class="btn-secondary">Chọn từ kho</button>
+            <button type="button" id="danLink" class="btn-nhat">Dán link</button>
+          </div>
+        </div>
+        <div class="o-link" id="oLink" hidden>
+          <input type="text" id="suaAnh" placeholder="https://..." aria-label="Link ảnh hoặc video" />
+        </div>
+        <div class="fb-tuong-tac" aria-hidden="true"><span>Thích</span><span>Bình luận</span><span>Chia sẻ</span></div>
+        <div class="chan-bai-xem" id="chanXem"></div>
+      </article>
       <p class="err-text" id="loiSua" role="alert"></p>
-      <div class="actions">
-        <button type="button" class="btn-nhat" data-dong>Huỷ</button>
-        <button type="submit" class="btn-primary">Lưu</button>
+      <div class="actions chan-hop-bai">
+        <button type="button" class="btn-secondary" id="veNhapSua">Về Nháp</button>
+        <p class="note" id="ghiChuSua"></p>
+        <button type="button" class="btn-nhat" data-dong-sua>Đóng</button>
+        <button type="submit" class="btn-primary" id="luuSua">Lưu thay đổi</button>
       </div>
     </form>
   </dialog>

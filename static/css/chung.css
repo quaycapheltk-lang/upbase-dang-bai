@@ -372,7 +372,7 @@ a { color: var(--link); text-underline-offset: 2px; }
 
 /* Inputs */
 label { display: block; font-size: 12.5px; font-weight: 700; margin: 12px 0 5px; color: var(--text); }
-input[type="text"], input[type="number"], input[type="datetime-local"], input[type="file"], select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="file"], select, textarea {
   width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--o-nhap);
   border-radius: var(--bo-nut); font: inherit; font-size: 13px; background: var(--card); color: var(--text);
 }
@@ -459,36 +459,6 @@ tbody tr:hover td { background: var(--phu); }
 .cot-nut .actions { flex-wrap: nowrap; justify-content: flex-end; gap: 4px; }
 .thumb { display: block; width: 38px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex: none; }
 .nut-chu { min-height: 0; padding: 2px 0; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
-
-/* Flat Hairline List (Bản nháp & Mẫu lời nhắc) */
-.ds-phang { list-style: none; margin: 0; padding: 0; }
-.ds-phang > * { border-bottom: 1px solid var(--border-soft); }
-summary { cursor: pointer; }
-.dong { list-style: none; display: flex; align-items: center; gap: 16px; padding: 13px 18px; }
-.dong:hover { background: var(--surface-sub); }
-.dong::-webkit-details-marker { display: none; }
-.dong .than { flex: 1; min-width: 0; }
-.dong .than > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dong .ten { font-weight: 700; font-size: 13.5px; }
-.dong .note, .dong .err-text { margin-top: 2px; }
-.dong .viec { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 112px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
-.dong:hover .viec { color: var(--text); }
-.dong .viec .icon { transition: rotate 0.2s; }
-details[open] > .dong { background: var(--surface-sub); border-bottom: 1px solid var(--border-soft); }
-details[open] > .dong .viec .icon { rotate: 180deg; }
-details[open] > .dong .than > :not(.ten) { display: none; }
-.than-dong { padding: 16px 20px 20px; background: var(--surface-sub); }
-.than-dong .actions { margin-top: 16px; }
-.than-dong > .actions .nut-xoa { margin-left: auto; }
-
-.ds-mau { margin-top: 12px; border-top: 1px solid var(--border-soft); }
-.ds-mau li { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 10px 0; }
-.ds-mau .than-mau { min-width: 0; }
-.ds-mau .than-mau strong { font-weight: 700; }
-.ds-mau .than-mau .note { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ds-mau .actions { flex-wrap: nowrap; }
-.ds-mau .tat strong { color: var(--muted); }
-#formMau { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 16px; }
 
 /* Dialogs & Toast */
 dialog { width: min(600px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 8px; padding: 20px; color: var(--text); box-shadow: var(--bong-noi); }

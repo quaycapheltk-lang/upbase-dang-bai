@@ -191,7 +191,7 @@ class KhoaTrang(TestCoRuntime):
     def test_doc_khoa_tu_file(self) -> None:
         f = self.tmp / "khoa"
         with mock.patch.dict(os.environ, {"META_PAGE_ACCESS_TOKEN_FILE": str(f)}):
-            rt = AppRuntime(data_dir=self.tmp / "d", uploads_dir=self.tmp / "u", auto_scan_seconds=0, seed_sample=False)
+            rt = AppRuntime(data_dir=self.tmp / "d", uploads_dir=self.tmp / "u", seed_sample=False)
         self.assertEqual(rt.dang_bai.cau_hinh.khoa(), "")
         f.write_text("moi\n")
         self.assertEqual(rt.dang_bai.cau_hinh.khoa(), "moi")

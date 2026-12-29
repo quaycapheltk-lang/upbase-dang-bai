@@ -30,17 +30,11 @@ class Notion(TestCoRuntime):
         self.client = mock.Mock()
         self.client.goi.return_value = trang()
         self.client.sua_trang.return_value = {"last_edited_time": "2026-12-24T03:00:00.000Z"}
-        self.nt = self.rt.notion = DongBoNotion(self.store, self.client, "db", bat=True)
+        self.nt = DongBoNotion(self.store, self.client, "db", bat=True)
 
     def keo(self, *pages):
         self.client.doc_database.return_value = list(pages)
         return self.nt.pull_publish_queue()
-
-    def test_khong_co_token_thi_bo_qua(self) -> None:
-        self.rt.notion = DongBoNotion(self.store, bat=True)
-        run, logs = self.chay(self.quy_trinh("source_notion", "source_db"))
-        self.assertEqual([x["status"] for x in logs], ["skipped", "ok"])
-        self.assertEqual(run["status"], "success")
 
     def test_keo_ve_them_va_cap_nhat(self) -> None:
         self.assertEqual(self.keo(trang())["them"], 1)
@@ -74,11 +68,6 @@ class Notion(TestCoRuntime):
         self.assertEqual((ma, props["Trạng thái"]), ("p1", {"select": {"name": "Đã đăng"}}))
         self.assertEqual(props["Link bài"], {"url": "https://facebook.com/1"})
         self.assertFalse(self.nt.push_publish_result(self.bai()))
-
-    def test_chay_thu_khong_day_len_notion(self) -> None:
-        self.keo(trang())
-        self.chay(self.quy_trinh("source_db", "action_publish", ("action_writeback", {"sync_notion": True})))
-        self.client.sua_trang.assert_not_called()
 
     def test_client_doc_het_cac_trang(self) -> None:
         tra = [

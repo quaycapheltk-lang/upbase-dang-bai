@@ -1,7 +1,6 @@
 """Đăng một bài, có chốt an toàn.
 
-Mọi đường đăng (nút quét, quy trình, hẹn giờ) đều đi qua `dang_mot_bai`, nên các
-chốt dưới đây luôn có hiệu lực dù người dùng xếp các bước theo thứ tự nào:
+Mọi đường đăng đều đi qua `dang_mot_bai`, nên các chốt dưới đây luôn có hiệu lực:
 
 - đọc lại bài từ DB ngay trước khi đăng: phải Đã duyệt, đến giờ, chưa có link;
 - bài còn chữ [GIẢ LẬP] thì không bao giờ được đăng thật;
@@ -111,9 +110,11 @@ class DichVuDangBai:
                 graph_version=self.cau_hinh.graph_version,
                 uploads_dir=self.cau_hinh.uploads_dir,
             )
-            ket_qua = self._ket_qua(post_id, dry_run, ok=res.ok, post_url=res.post_url, error=res.error)
+            ket_qua = self._ket_qua(
+                post_id, dry_run, ok=res.ok, post_url=res.post_url, error=res.error, chua_ro=res.chua_ro,
+            )
             if not dry_run:
-                # Đăng thật: ghi ngay, không chờ bước "Ghi kết quả" (bước đó có thể bị tắt).
+                # Đăng thật: ghi ngay khi còn giữ khoá.
                 self.ghi_ket_qua(ket_qua)
             return ket_qua
 
@@ -123,13 +124,17 @@ class DichVuDangBai:
         if ket_qua["ok"]:
             note = "[Chạy thử] Không đăng thật lên Facebook" if ket_qua["dry_run"] else ""
             updates = {"status": "Đã đăng", "post_url": ket_qua["post_url"], "error_note": note}
+        elif ket_qua["chua_ro"]:
+            # Giữ trạng thái và khóa chống đăng trùng cho tới khi người dùng đối chiếu Fanpage.
+            updates = {"error_note": ket_qua["error"]}
         else:
             updates = {"status": "Lỗi", "error_note": ket_qua["error"]}
         return self.store.update_post(ket_qua["id"], updates)
 
     @staticmethod
     def _ket_qua(
-        post_id: int, dry_run: bool, *, ok: bool = False, skipped: bool = False, post_url: str = "", error: str = ""
+        post_id: int, dry_run: bool, *, ok: bool = False, skipped: bool = False, post_url: str = "",
+        error: str = "", chua_ro: bool = False,
     ) -> dict[str, Any]:
         return {
             "id": post_id,
@@ -138,4 +143,5 @@ class DichVuDangBai:
             "post_url": post_url,
             "error": error,
             "dry_run": dry_run,
+            "chua_ro": chua_ro,
         }

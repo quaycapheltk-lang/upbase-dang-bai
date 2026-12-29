@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhật ký Agent | Upbase Đăng Bài</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/theo-doi.css" />
+</head>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" aria-current="page" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Nhật ký Agent</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right"><label for="ngayBaoCao" class="an-chu">Kỳ báo cáo</label><select id="ngayBaoCao"><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="90">90 ngày qua</option></select></div>
+  </header>
+  <main class="dock-main theo-doi">
+    <div class="theo-doi-noi-dung">
+      <div class="dau-theo-doi"><h2>Điều Agent ghi nhận</h2><p>Tổng hợp thực tế từ lượt chạy, bản nháp, bài đăng và lời dặn sửa bài đã lưu.</p></div>
+      <div id="theAgent" class="theo-doi-the"></div>
+      <section class="khung-theo-doi tom-tat-agent" aria-label="Tổng kết Agent tự rút ra">
+        <h3>Tổng kết Agent tự rút ra trong kỳ</h3>
+        <ul id="baiHocAgent"></ul>
+      </section>
+      <div class="theo-doi-doi">
+        <section class="khung-theo-doi"><h3>Điều được yêu cầu chỉnh</h3><ul id="nhanXet"></ul></section>
+        <section class="khung-theo-doi"><h3>Lỗi thường gặp</h3><ul id="loiAgent"></ul></section>
+      </div>
+      <section class="khung-theo-doi"><h3>Ghi nhận và bằng chứng</h3><ul id="ghiNhan"></ul>
+        <form id="ghiNhanForm"><label for="nhapGhiNhan">Thêm ghi chú sau khi đối chiếu</label>
+          <textarea id="nhapGhiNhan" required maxlength="2000" placeholder="Ghi điều quan sát được, kèm mã bài hoặc lượt chạy nếu có."></textarea>
+          <div class="actions"><button type="submit" class="btn-primary">Lưu ghi chú</button></div>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer class="statusbar">
+    <span id="sbTomTat" role="status"></span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Máy chủ cục bộ</span>
+  </footer>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <script type="module" src="/static/js/nhat-ky-agent.js"></script>
+</body>
+</html>

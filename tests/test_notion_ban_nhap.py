@@ -43,30 +43,17 @@ class NotionBanNhap(TestCoRuntime):
     def setUp(self) -> None:
         super().setUp()
         self.nt = NotionGia()
-        self.rt.notion_ban_nhap = DongBoBanNhap(self.store, self.nt, "db", bat=True)
+        self.dong_bo_nhap = DongBoBanNhap(self.store, self.nt, "db", bat=True)
         self.nt.dat("p1", **{"Tiêu đề": "Trà sen", "Thông tin": "Hộp 100 g"})
 
     def dong_bo(self) -> dict:
-        return self.rt.notion_ban_nhap.sync_drafts()
+        return self.dong_bo_nhap.sync_drafts()
 
     def viet(self) -> int:
         self.dong_bo()
         [d] = self.store.list_drafts()
         self.rt.viet_ban_nhap(d["id"])
         return d["id"]
-
-    def test_khong_co_token_thi_bo_qua(self) -> None:
-        self.rt.notion_ban_nhap = DongBoBanNhap(self.store, bat=True)
-        run, logs = self.chay(self.quy_trinh("sync_notion_drafts", "source_db"))
-        self.assertEqual([x["status"] for x in logs], ["skipped", "ok"])
-        self.assertEqual(run["status"], "success")
-
-    def test_mot_luot_keo_ve_viet_roi_day_len(self) -> None:
-        run, logs = self.chay(self.quy_trinh("sync_notion_drafts", "ai_writer", "sync_notion_drafts"))
-        self.assertEqual(run["status"], "success", logs)
-        trang = self.nt.trang["p1"]
-        self.assertIn("Trà sen", trang["Caption"])
-        self.assertEqual((trang["Hashtag"], trang["Trạng thái"]), ("#GiaLap", "Chờ duyệt"))
 
     def test_chay_hai_lan_khong_trung(self) -> None:
         self.assertEqual(self.dong_bo()["them"], 1)

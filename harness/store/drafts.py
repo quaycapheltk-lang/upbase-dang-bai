@@ -12,7 +12,7 @@ LOI_AI = "[Lỗi AI] "
 COT_DUOC_SUA = {
     "brief_title", "brief_input", "prompt_template_id", "writer_provider", "generated_caption",
     "generated_hashtags", "generated_cta", "review_note", "reviewer", "status",
-    "notion_synced_at", "notion_snapshot",
+    "notion_synced_at", "notion_snapshot", "asset_ids_json",
 }
 
 
@@ -95,11 +95,6 @@ class DraftsMixin:
         with self._lock, self._connect() as conn:
             return conn.execute("DELETE FROM content_drafts WHERE id = ?", (draft_id,)).rowcount > 0
 
-    def list_drafts_to_write(self, limit: int) -> list[dict[str, Any]]:
-        """Đề bài chờ viết. Đề bài vừa bị lỗi AI phải được bấm Thử lại, tránh gọi AI lặp mãi."""
-        cho = [d for d in self.list_drafts() if d["status"] == "Ý tưởng" and not d["review_note"].startswith(LOI_AI)]
-        return cho[:limit]
-
     def claim_draft(self, draft_id: int) -> bool:
         """Đổi Ý tưởng sang AI đang viết. Chỉ một lượt giành được."""
         with self._lock, self._connect() as conn:
@@ -109,7 +104,7 @@ class DraftsMixin:
             )
             return cur.rowcount == 1
 
-    def approve_draft(self, draft_id: int, *, scheduled_at: str, reviewer: str, image_ref: str = "") -> dict[str, Any]:
+    def approve_draft(self, draft_id: int, *, scheduled_at: str, reviewer: str, image_ref: str | None = None) -> dict[str, Any]:
         """Người duyệt chuyển bản nháp thành bài Đã duyệt. Làm trọn trong một giao dịch."""
         reviewer = reviewer.strip()
         if not reviewer:
@@ -131,11 +126,16 @@ class DraftsMixin:
             content = "\n\n".join(
                 x for x in (d["generated_caption"], d["generated_cta"], d["generated_hashtags"]) if x.strip()
             )
+            if image_ref is None:
+                asset_ids = json.loads(d["asset_ids_json"])
+                if asset_ids:
+                    asset = conn.execute("SELECT local_path FROM assets WHERE id = ?", (asset_ids[0],)).fetchone()
+                    image_ref = asset["local_path"] if asset else ""
             cur = conn.execute(
                 """
                 INSERT INTO posts (scheduled_at, content, image_ref, status, title, draft_id, approved_by, created_at, updated_at)
                 VALUES (?, ?, ?, 'Đã duyệt', ?, ?, ?, ?, ?)
                 """,
-                (sched, content, image_ref.strip(), d["brief_title"], draft_id, reviewer, now, now),
+                (sched, content, (image_ref or "").strip(), d["brief_title"], draft_id, reviewer, now, now),
             )
             return dict(conn.execute("SELECT * FROM posts WHERE id = ?", (cur.lastrowid,)).fetchone())

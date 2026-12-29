@@ -192,9 +192,6 @@
 }
 .bai-fb textarea:focus-visible { outline: 0; background: var(--surface-sub); }
 .cho-trong { min-height: 220px; margin: 0; padding: 18px 20px; font-size: 14px; color: var(--muted); }
-.anh-fb { position: relative; background: var(--draft-bg); border-top: 1px solid var(--border-soft); }
-.anh-fb :is(img, video) { display: block; width: 100%; max-height: 380px; object-fit: contain; }
-.anh-fb button { position: absolute; top: 8px; right: 8px; background: var(--card); border: 1px solid var(--border); }
 
 .dang-viet { min-height: 220px; padding: 14px 20px; }
 .dang-viet i { display: block; height: 12px; margin-top: 13px; border-radius: 4px; background: var(--phu); animation: nhip 1.2s ease-in-out infinite alternate; }

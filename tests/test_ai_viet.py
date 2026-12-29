@@ -13,23 +13,11 @@ from harness.ai_viet.khung import doc_ket_qua, ghep_loi_nhac
 
 
 class AiViet(TestCoRuntime):
-    def test_ba_de_bai_thanh_ban_nhap_cho_duyet(self) -> None:
-        for i in range(4):
-            self.store.create_draft(f"Đề {i}")
-        self.chay(self.quy_trinh("ai_writer"))
-        self.assertEqual([d["status"] for d in self.store.list_drafts()], ["Chờ duyệt"] * 3 + ["Ý tưởng"])
-        self.assertIn("[GIẢ LẬP]", self.store.list_drafts()[0]["generated_caption"])
+    def test_viet_xong_cho_duyet_khong_tu_vao_lich(self) -> None:
+        d = self.rt.viet_ban_nhap(self.store.create_draft("Đề")["id"])
+        self.assertEqual(d["status"], "Chờ duyệt")
+        self.assertIn("[GIẢ LẬP]", d["generated_caption"])
         self.assertEqual(self.store.list_posts(), [])
-
-    def test_loi_ai_khong_goi_lap_lai(self) -> None:
-        self.store.create_draft("Đề")
-        wf = self.quy_trinh("ai_writer")
-        with mock.patch("harness.ai_viet.gia_lap.AiGiaLap.viet", side_effect=LoiAiViet("hết hạn mức")) as viet:
-            run, logs = self.chay(wf)
-            self.chay(wf)
-            self.assertEqual(viet.call_count, 1)
-        self.assertEqual((run["status"], logs[0]["status"]), ("failed", "error"))
-        self.assertEqual(self.store.list_drafts()[0]["review_note"], "[Lỗi AI] hết hạn mức")
 
     def test_duyet_thanh_bai_dung_mot_lan(self) -> None:
         d = self.store.create_draft("Đề")["id"]

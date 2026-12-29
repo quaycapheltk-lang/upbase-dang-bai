@@ -22,4 +22,5 @@
   <symbol id="thung-rac" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5.5M14 11v5.5"/></symbol>
   <symbol id="anh" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 2.8L16 12l4.5 4.5"/></symbol>
   <symbol id="keo" viewBox="0 0 24 24"><path d="M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01" stroke-width="3"/></symbol>
+  <symbol id="bieu-do" viewBox="0 0 24 24"><path d="M4 3v17h17M8 15v-3m5 3V7m5 8V4"/></symbol>
 </svg>

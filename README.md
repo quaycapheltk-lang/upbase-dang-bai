@@ -1,6 +1,6 @@
 # Upbase Đăng Bài (Nhóm 4)
 
-Ứng dụng chạy trên máy cá nhân, giúp nhóm **nhờ AI viết nháp, duyệt, hẹn giờ và đăng bài lên Fanpage** theo một quy trình kéo thả.
+Ứng dụng chạy trên máy cá nhân, giúp nhóm **nhờ AI viết nháp, duyệt, lên lịch và đăng bài lên Fanpage** theo một quy trình cố định.
 
 > **An toàn mặc định:** ứng dụng luôn ở chế độ **chạy thử** (`DRY_RUN=true`). Bài "đăng" chỉ là giả lập, không chạm vào Fanpage thật.
 
@@ -22,53 +22,52 @@ Mở trình duyệt vào **http://127.0.0.1:8787**. Dừng ứng dụng bằng `
 
 Lần mở đầu tiên có sẵn một bản nháp mẫu ở **Viết bài** và 3 bài mẫu ở **Bài đăng**. Khi mở trang chủ, ứng dụng ưu tiên bài mới nhất đã có nội dung.
 
-## Bốn trang trong ứng dụng
+## Các trang trong ứng dụng
 
 | Trang | Dùng để |
 | --- | --- |
-| **Viết bài** `/` | Nhập một chủ đề, chọn 1 đến 10 bài, AI viết mỗi bài một góc; chỉnh lại, thêm ảnh rồi đăng từng bài |
-| **Bài đăng** `/bai-dang` | Thêm bài, duyệt bài, xem link hoặc lỗi, xuất file CSV |
-| **Bản nháp AI** `/ban-nhap` | Nhập đề bài, quản lý mẫu lời nhắc, xem bản AI viết, sửa rồi duyệt thành bài đăng |
-| **Quy trình** `/quy-trinh` | Kéo thả, thêm, sửa, xoá, bật tắt các bước; tạo nhiều quy trình; chạy thử và xem nhật ký |
+| **Viết bài** `/` | Tự soạn hoặc nhờ AI viết, chỉnh, gắn ảnh, rồi lên lịch hoặc đăng |
+| **Bài đăng** `/bai-dang` | Xem trước và sửa từng bài, kiểm tra lịch theo tuần, đăng bài đến giờ hoặc xuất CSV |
+| **Kho ảnh** `/kho-anh` | Tải ảnh/video, đặt tên, gắn thẻ, tìm nhanh theo tên, thẻ hoặc mã |
+| **Số liệu Meta** `/so-lieu` | Đọc lượt xem, cảm xúc, bình luận và chia sẻ của bài đã đăng từ ứng dụng |
+| **Nhật ký Agent** `/nhat-ky-agent` | Xem lượt đăng, lỗi thường gặp, lời dặn sửa bài và ghi chú theo kỳ 7, 30 hoặc 90 ngày |
+
+Khi viết bài, ứng dụng lọc kho theo tên và thẻ (`harness/ai_viet/chon_anh.py`) rồi đưa tối đa 8 tệp hợp nhất cho AI chọn. AI chỉ đọc tên và thẻ, không nhìn ảnh; không tệp nào hợp thì bài để trống ảnh.
+
+Ảnh hoặc video tải từ trang Viết bài có ID trong kho. Dùng cú pháp `#ảnh-12` trong chủ đề để tự gắn ảnh ID 12 vào các bài tạo từ chủ đề đó.
+
+Số liệu Meta cần khóa Trang có quyền `read_insights`, `pages_read_engagement` và người cấp khóa có quyền phân tích Trang. Bài giả lập không có số liệu. Nút cập nhật chỉ đọc từ Meta, kể cả khi đang ở chế độ chạy thử.
 
 ### Thử nhanh một lượt
 
-1. Vào trang **Quy trình**, bấm **Chạy thử**.
-2. Xem **Nhật ký chạy**: mỗi bước có một dòng Xong, Lỗi hoặc Bỏ qua, bấm **Chi tiết** để xem dữ liệu.
-3. Về trang **Bài đăng**: bài Đã duyệt và đến giờ chuyển thành Đã đăng, kèm link giả có chữ `dry-run`.
+1. Mở ứng dụng bằng AI giả lập nếu không muốn gọi AI thật (Mac, Linux): `AI_WRITER_PROVIDER=gia_lap python3 app.py`
+2. Ở **Viết bài**, nhập chủ đề, bấm **Viết**, đọc và sửa bài.
+3. Bấm **Lên lịch**, chọn hôm nay và một giờ đã qua để thử ngay.
+4. Sang **Bài đăng**, bấm **Chạy thử bài đến giờ**: bài thành Đã đăng, kèm link giả có chữ `dry-run`.
 
-**Lưu ý:** nếu trang Bản nháp AI có đề bài đang chờ, nút Chạy thử sẽ gọi AI thật (mặc định là lệnh `pi-od`). Máy không có `pi-od`, hoặc không muốn gọi AI, thì mở ứng dụng bằng lệnh này (Mac, Linux):
-
-```bash
-AI_WRITER_PROVIDER=gia_lap python3 app.py
-```
-
-Cách khác cho mọi máy: ở trang Quy trình, sửa bước **AI viết bản nháp**, chọn **Giả lập**.
-
-## Quy trình mặc định
+## Quy trình đăng bài
 
 ```mermaid
 flowchart LR
-    A["Hẹn giờ (tắt)"] --> B["Lấy từ Notion (tắt)"] --> C["AI viết nháp"] --> D["Đọc bài chờ đăng"]
-    D --> E["Chặn bài chưa duyệt"] --> F["Đăng Fanpage (chạy thử)"] --> G["Ghi kết quả"] --> H["Soạn tóm tắt"]
+    A["Viết bài"] --> B["Người đọc và bấm Lên lịch"] --> C["Đến giờ, người bấm nút"] --> D["Kiểm tra điều kiện"] --> E["Đăng (hoặc chạy thử)"] --> F["Ghi kết quả"]
+    A --> G["Người bấm Đăng"] --> D
 ```
 
-- Muốn chặn bài quá ngắn, bài có từ cấm hoặc còn chữ `[GIẢ LẬP]`: thêm bước **Kiểm tra nội dung**. Ứng dụng tự đặt nó trước bước Đăng Fanpage.
-- Quy trình **không tự chạy** cho tới khi bật bước **Hẹn giờ tự chạy**. Ứng dụng phải đang mở thì hẹn giờ mới có tác dụng.
-- AI viết xong thì bài ở trạng thái Chờ duyệt. AI không tự duyệt.
-- Dù xếp các bước theo thứ tự nào, bài chỉ được đăng khi: Đã duyệt, đã đến giờ, chưa có link.
+- Quy trình viết cố định trong `harness/runtime.py`, không sắp xếp hay tắt bước được.
+- **Không có gì tự đăng ở nền.** Đến giờ, bài nằm chờ cho tới khi có người bấm nút.
+- AI viết xong thì bài là bản nháp. AI không tự duyệt.
+- Bài chỉ được đăng khi: Đã duyệt, đã đến giờ, chưa có link. Bài còn chữ `[GIẢ LẬP]` bị chặn khi đăng thật.
 
 ## Cái gì là thật, cái gì là giả lập
 
 | Phần | Tình trạng |
 | --- | --- |
-| Lưu bài, duyệt, quy trình, nhật ký | Chạy thật trên máy (SQLite, file `data/posts.db`) |
+| Lưu bài, duyệt, lên lịch, nhật ký | Chạy thật trên máy (SQLite, file `data/posts.db`) |
 | Đăng Fanpage | Giả lập khi `DRY_RUN=true`. Đường đăng thật mới thử với Meta giả |
 | AI viết bài qua `pi-od` | Đã nối, mới thử với lệnh giả |
 | AI viết bài qua Ollama | Đã nối, mới thử với Ollama giả. Miễn phí khi chạy trên máy, cần cài Ollama và điền `OLLAMA_MODEL` |
-| Đồng bộ Notion | Cập nhật sau. Mặc định tắt, hiện mới kiểm thử với Notion giả |
+| Đồng bộ Notion | Chưa dùng được trong ứng dụng. Mã nằm ở `harness/notion/`, mới kiểm thử với Notion giả |
 | Đăng video | MP4, MOV tối đa 100 MB, gửi một lần. Mới thử với Meta giả |
-| Gửi tóm tắt cho nhóm | Chỉ soạn chữ để tự chép, không tự gửi |
 
 ## Cấu trúc thư mục
 
@@ -77,9 +76,7 @@ app.py              điểm mở ứng dụng
 meta_client.py      gọi Meta Graph API
 db_migrations.py    tạo và nâng cấp bảng SQLite
 harness/
-  quy_trinh.py      chạy các bước lần lượt, hẹn giờ
-  runtime.py        ghép các phần lại với nhau
-  buoc/             mỗi file là một bước kéo thả
+  runtime.py        ghép các phần lại, chứa quy trình đăng cố định
   ai_viet/          mỗi file là một AI viết bài
   notion/           đọc và ghi Notion
   dang_bai/         đăng bài, có chốt chống đăng nhầm và đăng trùng
@@ -90,7 +87,7 @@ tests/              kiểm thử tự động
 docs/               hướng dẫn sử dụng, thiết kế và bảng chia việc
 ```
 
-`docs/buoc-0-thiet-ke-he-thong.md` là bản thiết kế ban đầu. Khi khác với README này thì theo README, ví dụ giao diện hiện là danh sách kéo thả chứ không nối dây.
+`docs/buoc-0-thiet-ke-he-thong.md` là bản thiết kế ban đầu. Khi khác với README này thì theo README, ví dụ quy trình hiện viết cố định trong mã, không còn màn hình cấu hình.
 
 ## Chạy kiểm thử
 
@@ -104,10 +101,8 @@ Thấy chữ `OK` ở dòng cuối là đạt. Kiểm thử không gọi Meta, N
 
 Chép `.env.example` thành `.env` rồi điền phần cần dùng và mở lại ứng dụng. File `.env` đã bị chặn khỏi git: **không gửi token lên GitHub hay nhóm chat**.
 
-- **Notion:** `NOTION_SYNC_ENABLED=true`, `NOTION_TOKEN`, `NOTION_DB_PUBLISH_ID`, sau đó bật bước **Lấy bài từ Notion**. Database cần đúng tên cột: `Nội dung`, `Link ảnh/video`, `Ngày giờ đăng` (có cả giờ), `Trạng thái` (Select hoặc Status), `Link bài` (URL), `Ghi chú lỗi` (Text).
-- **Notion, bản nháp:** thêm `NOTION_DB_DRAFTS_ID`, rồi thêm bước **Đồng bộ bản nháp Notion** vào quy trình (một bước trước AI viết để lấy đề bài, một bước sau để đẩy bài lên). Cột cần có: `Tiêu đề`, `Thông tin`, `Caption`, `Hashtag`, `Lời kêu gọi` (đều kiểu Text, riêng `Tiêu đề` có thể là Title) và `Trạng thái` (Select hoặc Status, gồm Ý tưởng, Chờ duyệt, Sẵn sàng).
 - **Claude viết bài:** `AI_WRITER_PROVIDER=claude`. Máy cần có Claude Code đã đăng nhập; mỗi lần viết dùng lượt của tài khoản đó.
-- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` (hoặc `META_PAGE_ACCESS_TOKEN_FILE`), `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Đăng lên Facebook** ở trang Viết bài đăng công khai ngay sau khi xác nhận, còn nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay. Trong quy trình tự chạy, bước Đăng Fanpage vẫn chạy thử cho tới khi tắt ô chạy thử của bước đó.
+- **Fanpage:** `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` (hoặc `META_PAGE_ACCESS_TOKEN_FILE`), `DRY_RUN=false`. Dùng Fanpage thử nghiệm trước. **Lưu ý:** khi `DRY_RUN=false`, nút **Đăng lên Facebook** ở trang Viết bài đăng công khai ngay sau khi xác nhận, còn nút ở trang Bài đăng đổi sang màu cam, tên **Đăng thật bài đến giờ**; bấm và xác nhận là đăng thật ngay.
 
 ## Muốn góp phần
 

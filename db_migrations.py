@@ -138,6 +138,23 @@ NEW_TABLES_SQL: tuple[str, ...] = (
 )
 
 
+THEO_DOI_SQL = (
+    """CREATE TABLE IF NOT EXISTS post_metrics (
+        post_id INTEGER PRIMARY KEY,
+        post_url TEXT NOT NULL,
+        views INTEGER, reactions INTEGER, comments INTEGER, shares INTEGER,
+        fetched_at TEXT NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS agent_notes (
+        id INTEGER PRIMARY KEY,
+        source TEXT NOT NULL,
+        note TEXT NOT NULL,
+        draft_id INTEGER,
+        created_at TEXT NOT NULL
+    )""",
+)
+
+
 def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
     """Chạy migration an toàn, trả về danh sách bảng và cột đã thêm."""
     existing_tables_before = {
@@ -145,7 +162,7 @@ def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
         for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     }
 
-    for ddl in NEW_TABLES_SQL:
+    for ddl in (*NEW_TABLES_SQL, *THEO_DOI_SQL):
         conn.execute(ddl)
 
     existing_post_cols = {

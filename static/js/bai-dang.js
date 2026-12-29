@@ -1,3 +1,5 @@
+import { chonTuKho, ganThaFile, media, nutTrenAnh } from "./kho-anh.js";
+import { lichTuan, oChonGio } from "./lich.js";
 import { an, api, boLoc, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, taiTrangThaiFb, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
@@ -5,9 +7,12 @@ const LINK_CHAY_THU = "https://facebook.com/dry-run/";
 
 let cacBai = [];
 let cheDo = { dry_run: true };
-const dangXemHet = new Set(); // mã các bài dài đang mở hết
+let ngayLoc = "";
 let dangSua = null; // bài đang mở trong hộp sửa
 
+const ganGioThem = oChonGio($("gioDang"), $("chonGioThem"));
+const ganGioSua = oChonGio($("suaGio"), $("chonGioSua"));
+const veLich = lichTuan($("lichTuan"), (ngay) => { ngayLoc = ngay; veBang(); });
 const veTab = boLoc($("boLoc"), ["Nháp", "Đã duyệt", "Đã đăng", "Lỗi"], () => veBang());
 
 function oAnh(ref) {
@@ -28,16 +33,11 @@ function cacNut(bai) {
   };
   const nuts = [];
   if (bai.status === "Nháp" || bai.status === "Lỗi") nuts.push(nut("Duyệt", "btn-secondary", doi("Đã duyệt")));
-  if (bai.status === "Đã duyệt") nuts.push(nut("Về Nháp", "btn-nhat", doi("Nháp")));
-  if (bai.status !== "Đã đăng") nuts.push(nut("Sửa", "btn-nhat", async () => moHopSua(bai)));
-  if (bai.post_url.startsWith(LINK_CHAY_THU)) {
-    nuts.push(nut("Đưa về Nháp", "btn-nhat", async () => {
-      await api("POST", `/api/posts/${bai.id}/ve-nhap`);
-      thongBao(`Đã đưa bài #${bai.id} về Nháp. Duyệt lại để chạy thử lần nữa.`);
-      await tai();
-    }));
-  }
-  nuts.push(nutHinh("thung-rac", "Xoá", `bài #${bai.id}`, an(async () => {
+  if (bai.status === "Đã duyệt") nuts.push(nut("Về Nháp", "btn-secondary", () => veNhap(bai)));
+  if (suaDuoc(bai)) nuts.push(nut("Sửa", "btn-nhat", async () => moBai(bai)));
+  if (laChayThu(bai)) nuts.push(nut("Về Nháp", "btn-secondary", () => veNhap(bai)));
+  // Bài đã duyệt không có nút xoá: đưa về Nháp trước, rồi muốn xoá hẳn thì xoá.
+  if (bai.status !== "Đã duyệt") nuts.push(nutHinh("thung-rac", "Xoá", `bài #${bai.id}`, an(async () => {
     if (!(await hoiLai({ tieuDe: `Xoá bài #${bai.id}?`, noiDung: "Bài bị xoá khỏi danh sách và không lấy lại được.", nut: "Xoá bài" }))) return;
     await api("DELETE", `/api/posts/${bai.id}`);
     thongBao(`Đã xoá bài #${bai.id}.`);
@@ -56,25 +56,22 @@ function oKetQua(bai) {
     bai.error_note ? el("div", { className: bai.status === "Lỗi" ? "err-text" : "note" }, bai.error_note) : "");
 }
 
-// Bài dài chỉ hiện ba dòng đầu; bấm "Xem hết" để đọc cả bài trước khi duyệt.
+// Không lặp lại dòng đầu giữa tiêu đề và đoạn xem trước.
 function oNoiDung(bai) {
-  const dai = bai.content.length > 160 || bai.content.split("\n").length > 3;
-  const chu = el("p", { className: bai.content ? "doan" : "note" }, bai.content || "Chưa có nội dung");
-  const nut = dai ? el("button", { type: "button", className: "nut-chu", "aria-label": `Xem hết hoặc thu gọn bài #${bai.id}`, onclick: () => {
-    if (!dangXemHet.delete(bai.id)) dangXemHet.add(bai.id);
-    ve();
-  } }) : "";
-  const ve = () => {
-    const het = !dai || dangXemHet.has(bai.id);
-    chu.classList.toggle("gon", !het);
-    if (nut) { nut.textContent = het ? "Thu gọn" : "Xem hết"; nut.ariaExpanded = String(het); }
-  };
-  ve();
-  return el("div", {}, oAnh(bai.image_ref), el("div", { className: "than" }, chu, nut));
+  const cacDong = (bai.content || "").split(/\r?\n/).map((d) => d.trim()).filter(Boolean);
+  const dongDau = cacDong[0] || "";
+  const tieuDe = (bai.title || "").trim() || dongDau || "Bài viết";
+  const phanPhu = (bai.title || "").trim()
+    ? (bai.content.trim() === tieuDe ? "" : cacDong.join(" "))
+    : cacDong.slice(1).join(" ");
+  return el("div", { className: "noi-dung-hang" }, oAnh(bai.image_ref),
+    el("button", { type: "button", className: "mo-bai-hang", onclick: () => moBai(bai), "aria-label": `Xem bài #${bai.id}` },
+      el("strong", {}, tieuDe),
+      phanPhu ? el("span", {}, phanPhu) : ""));
 }
 
 function oGio(gio) {
-  const [ngay, luc] = gio.split(" ");
+  const [ngay, luc = ""] = gio.split(" ");
   return [ngay.split("-").reverse().join("/"), " ", el("span", {}, luc)];
 }
 
@@ -90,7 +87,7 @@ function veBang() {
     $("kpiLoiSub").textContent = `${loi} bài lỗi`;
   }
   capNhatStatusBar(`Hàng đợi: ${cacBai.length} bài (${nhap} Nháp · ${duyet} Đã duyệt · ${dang} Đã đăng · ${loi} Lỗi)`);
-  const hien = loc ? cacBai.filter((b) => b.status === loc) : cacBai;
+  const hien = cacBai.filter((b) => (!loc || b.status === loc) && (!ngayLoc || b.scheduled_at.startsWith(ngayLoc)));
   const o = (lop, ...con) => el("td", { className: lop }, ...con);
   $("dsBai").replaceChildren(...(hien.length
     ? hien.map((b) => el("tr", {},
@@ -101,32 +98,115 @@ function veBang() {
       o(`cot-ket-qua${b.post_url || b.error_note || b.idempotency_key ? "" : " chua"}`, oKetQua(b)),
       o("cot-nut", cacNut(b))))
     : [el("tr", {}, el("td", { colSpan: 6, className: "trong" }, cacBai.length
-      ? `Không có bài nào ở trạng thái ${loc}.`
-      : "Chưa có bài nào. Bấm Thêm bài, hoặc duyệt một bản nháp AI."))]));
+      ? "Không có bài trong bộ lọc đang chọn."
+      : "Chưa có bài nào. Bấm Thêm bài, hoặc lên lịch từ trang Viết bài."))]));
 }
 
 async function tai() {
   cacBai = (await api("GET", "/api/posts")).posts;
+  veLich(cacBai);
   veBang();
 }
 
-function moHopSua(bai) {
+const laChayThu = (bai) => bai.post_url.startsWith(LINK_CHAY_THU);
+const suaDuoc = (bai) => bai.status !== "Đã đăng" && !bai.post_url;
+async function veNhap(bai) {
+  if (laChayThu(bai)) await api("POST", `/api/posts/${bai.id}/ve-nhap`);
+  else await api("PATCH", `/api/posts/${bai.id}`, { status: "Nháp" });
+  thongBao(`Đã đưa bài #${bai.id} về Nháp. Muốn đăng thì duyệt lại.`);
+  await tai();
+}
+
+const daDoi = () => $("suaNoiDung").value !== dangSua.content || $("suaAnh").value !== dangSua.image_ref
+  || $("suaGio").value !== dangSua.scheduled_at.replace(" ", "T");
+function veNutLuu() {
+  const doi = suaDuoc(dangSua) && daDoi();
+  $("luuSua").disabled = !doi;
+  $("gioXem").replaceChildren(icon("dong-ho"), ...oGio($("suaGio").value.replace("T", " ")), ...(suaDuoc(dangSua) ? [icon("mo-ra")] : []));
+  const doiBai = doi && ($("suaNoiDung").value !== dangSua.content || $("suaAnh").value !== dangSua.image_ref);
+  $("ghiChuSua").textContent = doiBai && dangSua.status === "Đã duyệt" ? "Lưu xong bài sẽ về Nháp để duyệt lại." : "";
+}
+function veAnhXem() {
+  const ref = $("suaAnh").value, sua = suaDuoc(dangSua);
+  $("anhXem").hidden = !ref;
+  $("vungAnhSua").hidden = !sua || Boolean(ref);
+  if (ref) $("oLink").hidden = true;
+  $("anhXem").replaceChildren(media(ref, "Ảnh của bài"), ref && sua ? nutTrenAnh({
+    "Đổi ảnh": () => $("suaFile").click(),
+    "Chọn từ kho": moKhoSua,
+    "Bỏ ảnh": () => datAnh(""),
+  }) : "");
+  veNutLuu();
+}
+function datAnh(ref) { $("suaAnh").value = ref; veAnhXem(); }
+const moKhoSua = an(() => chonTuKho((asset) => datAnh(asset.local_path)));
+
+function moBai(bai) {
   dangSua = bai;
-  $("tieuDeSua").textContent = `Sửa bài #${bai.id}`;
+  const sua = suaDuoc(bai);
+  $("tieuDeSua").textContent = `Bài #${bai.id}`;
   $("suaNoiDung").value = bai.content;
-  $("suaGio").value = bai.scheduled_at.replace(" ", "T");
+  $("suaNoiDung").readOnly = !sua;
+  $("theBai").classList.toggle("sua-duoc", sua);
+  ganGioSua(bai.scheduled_at.replace(" ", "T"));
+  $("khungGio").hidden = $("oLink").hidden = true;
+  $("gioXem").disabled = !sua;
+  $("gioXem").title = sua ? "Bấm để đổi giờ đăng" : "";
+  $("gioXem").setAttribute("aria-expanded", "false");
   $("suaFile").value = "";
   $("suaAnh").value = bai.image_ref;
   $("loiSua").textContent = "";
-  $("ghiChuSua").hidden = bai.status !== "Đã duyệt";
+  $("luuSua").hidden = !sua;
+  $("veNhapSua").hidden = !(bai.status === "Đã duyệt" || laChayThu(bai));
+  $("trangThaiXem").replaceChildren(nhanTrangThai(bai.status));
+  $("chanXem").hidden = !(bai.post_url || bai.error_note || bai.idempotency_key);
+  $("chanXem").replaceChildren(oKetQua(bai));
+  veAnhXem();
   $("hopSua").showModal();
+  $("suaNoiDung").focus();
+  $("suaNoiDung").setSelectionRange(0, 0);
+  $("hopSua").scrollTop = 0;
 }
+
+$("gioXem").addEventListener("click", () => {
+  const mo = $("khungGio").hidden;
+  $("khungGio").hidden = !mo;
+  $("gioXem").setAttribute("aria-expanded", String(mo));
+});
+$("suaNoiDung").addEventListener("input", veNutLuu);
+$("chonGioSua").addEventListener("input", veNutLuu);
+$("suaAnh").addEventListener("change", veAnhXem);
+$("danLink").addEventListener("click", () => { $("oLink").hidden = false; $("suaAnh").focus(); });
+$("khoSua").addEventListener("click", moKhoSua);
+// Sửa thẳng trên bài nên lỡ tay đóng là mất chữ: hỏi lại nếu có thay đổi chưa lưu.
+const dongHopSua = an(async () => {
+  if (suaDuoc(dangSua) && daDoi() && !(await hoiLai({ tieuDe: "Bỏ thay đổi chưa lưu?", noiDung: `Bài #${dangSua.id} sẽ giữ nguyên như cũ.`, nut: "Bỏ thay đổi" }))) return;
+  $("hopSua").close();
+});
+$("hopSua").addEventListener("cancel", (e) => { if (e.target === $("hopSua")) { e.preventDefault(); dongHopSua(); } });
+for (const nut of $("hopSua").querySelectorAll("[data-dong-sua]")) nut.addEventListener("click", dongHopSua);
+$("veNhapSua").addEventListener("click", an(async () => {
+  if (daDoi() && suaDuoc(dangSua)) throw new Error("Có thay đổi chưa lưu. Bấm Lưu thay đổi, bài sẽ tự về Nháp nếu bạn đổi chữ hoặc ảnh.");
+  await veNhap(dangSua);
+  $("hopSua").close();
+  moBai(cacBai.find((b) => b.id === dangSua.id)); // mở lại để sửa tiếp ngay
+}));
+const taiAnhSua = an(async (nguon) => {
+  if (!suaDuoc(dangSua)) return;
+  const ref = await guiFile(nguon);
+  if (ref) datAnh(ref);
+});
+$("suaFile").addEventListener("change", async () => {
+  await taiAnhSua($("suaFile"));
+  $("suaFile").value = "";
+});
+ganThaFile($("theBai"), taiAnhSua);
 
 $("formSua").addEventListener("submit", an(async (e) => {
   e.preventDefault();
   $("loiSua").textContent = "";
   try {
-    const image_ref = (await guiFile($("suaFile"))) || $("suaAnh").value;
+    const image_ref = $("suaAnh").value;
     const { post } = await api("PATCH", `/api/posts/${dangSua.id}`, {
       content: $("suaNoiDung").value, scheduled_at: $("suaGio").value, image_ref,
     });
@@ -140,9 +220,27 @@ $("formSua").addEventListener("submit", an(async (e) => {
 }));
 
 $("nutThemBai").addEventListener("click", () => {
-  if (!$("noiDung").value) $("gioDang").value = gioMacDinh();
+  if (!$("noiDung").value) ganGioThem(ngayLoc ? `${ngayLoc}T09:00` : gioMacDinh());
+  $("chuAnhThem").textContent = $("linkAnh").value ? "Đã chọn ảnh, bấm để đổi" : "Thêm ảnh hoặc video";
   $("hopThem").showModal();
 });
+
+const taiAnhThem = an(async (nguon) => {
+  const ref = await guiFile(nguon);
+  if (ref) {
+    $("linkAnh").value = ref;
+    $("chuAnhThem").textContent = `Đã tải lên: ${ref}`;
+  }
+});
+$("fileAnh").addEventListener("change", async () => {
+  await taiAnhThem($("fileAnh"));
+  $("fileAnh").value = "";
+});
+ganThaFile($("vungAnhThem"), taiAnhThem);
+$("khoThem").addEventListener("click", an(() => chonTuKho((asset) => {
+  $("linkAnh").value = asset.local_path;
+  $("chuAnhThem").textContent = `Đã chọn từ kho: #ảnh-${asset.id}`;
+})));
 
 $("formBai").addEventListener("submit", an(async (e) => {
   e.preventDefault();
@@ -152,6 +250,7 @@ $("formBai").addEventListener("submit", an(async (e) => {
     content: $("noiDung").value, scheduled_at: $("gioDang").value, status: $("trangThai").value, image_ref,
   });
   form.reset();
+  $("chuAnhThem").textContent = "Thêm ảnh hoặc video";
   $("hopThem").close();
   thongBao(`Đã thêm bài #${post.id}.`);
   await tai();
@@ -192,6 +291,11 @@ tuTaiLai(tai);
 ganNutFb(an(() => taiTrangThaiFb()));
 an(async () => {
   taiCheDo().then(() => { $("nutQuet").disabled = false; }).catch((err) => thongBao(err.message));
-  taiTrangThaiFb().catch((err) => thongBao(err.message));
+  taiTrangThaiFb((fb) => {
+    if (fb.ten) {
+      $("tenTrangXem").textContent = fb.ten;
+      $("chuCaiXem").textContent = fb.ten.trim()[0].toUpperCase();
+    }
+  }).catch((err) => thongBao(err.message));
   await tai();
 })();
