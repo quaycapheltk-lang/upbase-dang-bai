@@ -5,7 +5,8 @@ from harness.store.drafts import DraftsMixin
 from harness.store.posts import PostsMixin
 from harness.store.thu_vien import ThuVienMixin
 from harness.store.workflows import WorkflowsMixin
+from harness.store.theo_doi import TheoDoiMixin
 
 
-class PostStore(PostsMixin, ThuVienMixin, DraftsMixin, WorkflowsMixin, BaseStore):
+class PostStore(PostsMixin, ThuVienMixin, DraftsMixin, WorkflowsMixin, TheoDoiMixin, BaseStore):
     pass

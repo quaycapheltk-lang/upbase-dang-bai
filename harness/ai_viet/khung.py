@@ -16,6 +16,7 @@ class BaiViet:
     caption: str
     hashtags: str = ""
     cta: str = ""
+    anh_id: int | None = None  # None: AI không nhắc tới ảnh; 0: AI nói không ảnh nào hợp
 
 
 HUONG_DAN = (
@@ -76,6 +77,13 @@ def loi_dan_sua(noi_dung: str, loi_dan: str) -> str:
     )
 
 
+def _doc_anh_id(data: dict) -> int | None:
+    if "anh_id" not in data:
+        return None
+    so = re.search(r"\d+", str(data["anh_id"]))
+    return int(so[0]) if so else 0
+
+
 def doc_ket_qua(text: str) -> BaiViet:
     """Lấy đối tượng JSON đầu tiên có `caption` là chuỗi không rỗng, kể cả khi AI bọc thêm chữ hay ```."""
     decoder = json.JSONDecoder(strict=False)
@@ -92,6 +100,7 @@ def doc_ket_qua(text: str) -> BaiViet:
                 caption=caption.strip(),
                 hashtags=(" ".join(map(str, tags)) if isinstance(tags, list) else str(tags)).strip(),
                 cta=str(data.get("cta") or "").strip(),
+                anh_id=_doc_anh_id(data),
             )
         pos = text.find("{", pos + 1)
     raise LoiAiViet("AI trả lời không đúng mẫu, không đọc được caption.")

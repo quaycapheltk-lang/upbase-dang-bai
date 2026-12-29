@@ -1,0 +1,46 @@
+.theo-doi { overflow: auto; background: var(--bg); align-items: stretch; }
+.theo-doi-noi-dung {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px clamp(14px, 3vw, 32px) 36px;
+  align-content: start;
+}
+.dau-theo-doi h2 { margin: 0; font-size: clamp(20px, 2.6vw, 28px); }
+.dau-theo-doi p { color: var(--muted); margin: 5px 0 0; }
+.theo-doi-the { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.theo-doi-the article, .khung-theo-doi {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  box-shadow: var(--bong);
+}
+.theo-doi-the article { display: grid; gap: 4px; }
+.theo-doi-the article b { font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.theo-doi-the article span, .theo-doi-the article small { color: var(--muted); font-size: 12px; }
+.tom-tat-agent {
+  border-left: 4px solid var(--nhan);
+  background: var(--card);
+}
+.tom-tat-agent ul { display: grid; gap: 6px; }
+.tom-tat-agent li { border-bottom: 0; padding: 3px 0; font-size: 13px; color: var(--text); }
+.khung-theo-doi h3 { margin: 0 0 10px; }
+.bang-cuon { overflow-x: auto; }
+.bang-cuon table { min-width: 690px; }
+.bang-cuon td:first-child { width: 33%; }
+.bieu-do-ngang { display: grid; gap: 8px; }
+.vach-meta { display: grid; grid-template-columns: minmax(84px, 1fr) 2fr 4rem; gap: 10px; align-items: center; }
+.vach-meta progress { width: 100%; accent-color: var(--cho-fg); }
+.vach-meta b { text-align: right; }
+.theo-doi-doi { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.khung-theo-doi ul { margin: 0; padding: 0; list-style: none; }
+.khung-theo-doi li { padding: 8px 0; border-bottom: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.khung-theo-doi li:last-child { border-bottom: 0; }
+.khung-theo-doi li small { display: block; color: var(--muted); }
+#ghiNhanForm { margin-top: 16px; }
+#ghiNhanForm textarea { min-height: 70px; }
+@media (max-width: 680px) { .theo-doi-doi { grid-template-columns: 1fr; } }

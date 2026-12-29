@@ -23,7 +23,7 @@ class AiPiOd(NguoiViet):
     def viet(self, loi_nhac: str) -> BaiViet:
         lenh = shutil.which("pi-od")
         if lenh is None:
-            raise LoiAiViet("Máy này chưa có lệnh pi-od. Chọn AI khác ở bước AI viết bản nháp.")
+            raise LoiAiViet("Máy này chưa có lệnh pi-od. Đổi AI_WRITER_PROVIDER trong file .env.")
         env = {k: v for k, v in os.environ.items() if not k.startswith(BIEN_BI_MAT)}
         timeout = int(os.environ.get("AI_WRITER_TIMEOUT", "").strip() or 180)
         with tempfile.TemporaryDirectory() as tmp:

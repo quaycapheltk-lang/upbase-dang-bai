@@ -22,7 +22,7 @@ class DangVideo(TestCoMayChu):
     def dang(self, ref: str = "", tra=None, loi=None):
         """Gọi đường đăng thật với Meta giả, trả về (kết quả, yêu cầu đã gửi)."""
         resp = mock.MagicMock()
-        resp.__enter__.return_value.read.return_value = json.dumps(tra or {"id": "99"}).encode()
+        resp.__enter__.return_value.read.return_value = json.dumps({"id": "99"} if tra is None else tra).encode()
         with mock.patch.object(meta_client.urllib.request, "urlopen", return_value=resp, side_effect=loi) as goi:
             res = publish_to_facebook_page(
                 1, "Lời bài", ref, dry_run=False, page_id="123", access_token="bi-mat", uploads_dir=self.rt.uploads_dir
@@ -88,6 +88,51 @@ class DangVideo(TestCoMayChu):
         self.assertNotIn("bi-mat", res.error)
         res, _ = self.dang("https://example.com/a.mp4", loi=TimeoutError())
         self.assertIn("xem Fanpage", res.error)
+
+    def test_ket_qua_chua_ro_giu_bai_cho_doi_chieu(self) -> None:
+        self.rt.dry_run = False
+        self.rt.dang_bai.cau_hinh.page_id = "123"
+        self.rt.dang_bai.cau_hinh.access_token = "bi-mat"
+        self.rt.dang_bai.cau_hinh.token_file = None
+        for payload, error in (
+            ({}, None), ({"id": "   "}, None),
+            ({"id": ["99"]}, None), (None, TimeoutError()),
+            (None, urllib.error.HTTPError("u", 502, "x", {}, io.BytesIO(b"bi-mat"))),
+        ):
+            with self.subTest(payload=payload, error=error):
+                post_id = self.bai()
+                response = mock.MagicMock()
+                response.__enter__.return_value.read.return_value = json.dumps(payload).encode()
+                with mock.patch.object(urllib.request, "urlopen", return_value=response, side_effect=error) as call:
+                    result, = self.rt.run_due_posts()["processed"]
+                    self.assertEqual(self.rt.run_due_posts()["due_count"], 0)
+                    call.assert_called_once()
+                post = self.store.get_post(post_id)
+                self.assertFalse(result["ok"])
+                self.assertEqual((post["status"], post["post_url"]), ("Đã duyệt", ""))
+                self.assertTrue(post["idempotency_key"])
+                self.assertIn("Fanpage", post["error_note"])
+                self.assertNotIn("bi-mat", post["error_note"])
+                self.assertEqual(self.goi("PATCH", f"/api/posts/{post_id}", {"status": "Nháp"})[0], 200)
+                status, response = self.goi("PATCH", f"/api/posts/{post_id}", {"status": "Đã duyệt"})
+                self.assertEqual(status, 200)
+                self.assertEqual((response["post"]["idempotency_key"], response["post"]["error_note"]), ("", ""))
+                self.assertEqual(self.goi("PATCH", f"/api/posts/{post_id}", {"status": "Nháp"})[0], 200)
+
+    def test_tu_choi_ro_rang_van_cho_duyet_lai(self) -> None:
+        self.rt.dry_run = False
+        self.rt.dang_bai.cau_hinh.page_id = "123"
+        self.rt.dang_bai.cau_hinh.access_token = "bi-mat"
+        self.rt.dang_bai.cau_hinh.token_file = None
+        post_id = self.bai()
+        error = urllib.error.HTTPError("u", 401, "x", {}, io.BytesIO(b'{"error":{"code":190}}'))
+        with mock.patch.object(urllib.request, "urlopen", side_effect=error):
+            result, = self.rt.run_due_posts()["processed"]
+        self.assertEqual(result["status"], "Lỗi")
+        self.assertIn("mã 190", result["error"])
+        status, response = self.goi("PATCH", f"/api/posts/{post_id}", {"status": "Đã duyệt"})
+        self.assertEqual(status, 200)
+        self.assertEqual((response["post"]["idempotency_key"], response["post"]["error_note"]), ("", ""))
 
     def test_tai_video_len_qua_form(self) -> None:
         than = b"".join(

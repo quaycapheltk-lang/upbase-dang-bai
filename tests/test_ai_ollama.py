@@ -12,8 +12,7 @@ from unittest import mock
 
 from ho_tro import TestCoRuntime
 
-from harness.ai_viet import NHA_CUNG_CAP, LoiAiViet, ollama, tao_nguoi_viet
-from harness.buoc import CAC_BUOC
+from harness.ai_viet import LoiAiViet, ollama, tao_nguoi_viet
 
 KHOA = "khoa-bi-mat-123"
 
@@ -61,18 +60,14 @@ class Ollama(TestCoRuntime):
         self.assertNotIn(KHOA, str(c.exception))
         return str(c.exception)
 
-    def test_viet_qua_quy_trinh(self) -> None:
+    def test_viet_ban_nhap(self) -> None:
         self.tra = 200, {"message": {"content": '{"caption": "Bài hay", "hashtags": "#a", "cta": "Mua"}'}}
-        self.store.create_draft("Trà sen")
-        self.chay(self.quy_trinh(("ai_writer", {"provider": "ollama"})))
+        self.rt.viet_ban_nhap(self.store.create_draft("Trà sen")["id"], "ollama")
         [d] = self.store.list_drafts()
         self.assertEqual((d["generated_caption"], d["status"], d["writer_provider"]), ("Bài hay", "Chờ duyệt", "ollama"))
         [(duong, _, body)] = self.nhan
         self.assertEqual((duong, body["model"], body["stream"], body["format"]), ("/api/chat", "mau", False, "json"))
         self.assertIn("Trà sen", body["messages"][0]["content"])
-
-    def test_hien_trong_o_chon(self) -> None:
-        self.assertIn(("ollama", NHA_CUNG_CAP["ollama"].ten), CAC_BUOC["ai_writer"].truong[0].lua_chon)
 
     def test_thieu_khoa_thieu_model_sai_dia_chi(self) -> None:
         self.dat(OLLAMA_URL="https://ollama.example")

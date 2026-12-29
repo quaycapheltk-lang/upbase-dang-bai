@@ -72,27 +72,4 @@ Mở file bị báo, giữ phần đúng, xoá các dòng `<<<<<<<`, `=======`, 
 - **Chỉ dùng thư viện chuẩn của Python.** Cần thêm thư viện thì hỏi trước.
 - Kiểm thử không được gọi Meta, Notion hay AI thật.
 
-File dùng chung, cẩn thận khi sửa: `harness/quy_trinh.py`, `harness/runtime.py`, `harness/config.py`, `harness/buoc/khung.py`, `db_migrations.py`, `static/js/chung.js`, `static/css/chung.css`.
-
-## Mẹo: thêm một bước kéo thả mới
-
-Tạo một file trong `harness/buoc/`, ví dụ `dem_bai.py`. Ứng dụng tự tìm thấy và tự vẽ ô cấu hình, không phải sửa giao diện.
-
-```python
-from harness.buoc.khung import KetQuaBuoc, LoaiBuoc, Truong
-
-
-def chay(ctx, cfg):
-    return KetQuaBuoc(f"{cfg['loi_dan']}: {len(ctx.posts)} bài")
-
-
-BUOC = LoaiBuoc(
-    loai="dem_bai",
-    ten="Đếm bài",
-    mo_ta="Đếm số bài đang đi qua quy trình.",
-    chay=chay,
-    truong=(Truong("loi_dan", "Lời dẫn", "text", "Đang có"),),
-)
-```
-
-Mở lại ứng dụng, vào trang Quy trình, bước mới nằm trong ô **Thêm bước**.
+File dùng chung, cẩn thận khi sửa: `harness/runtime.py`, `harness/config.py`, `db_migrations.py`, `static/js/chung.js`, `static/css/chung.css`.

@@ -1,4 +1,6 @@
-import { api, capNhatStatusBar, el, ganNutFb, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, taiTrangThaiFb, thongBao } from "./chung.js";
+import { chonTuKho, ganThaFile, media, nutTrenAnh } from "./kho-anh.js";
+import { oChonGio } from "./lich.js";
+import { api, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, taiTrangThaiFb, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 const GOI_Y = {
@@ -21,10 +23,12 @@ const luuTam = (id, them) => {
   localStorage.setItem("baiDangSua", JSON.stringify(tam));
 };
 
+const ngayGio = (gio) => `${gio.slice(11, 16)} ngày ${gio.slice(8, 10)}/${gio.slice(5, 7)}`;
 const chay = (viec) => viec().catch((err) => thongBao(err.message));
 const bai = () => ds.find((b) => b.id === chon);
 const suaDuoc = (b) => Boolean(b?.sua_duoc);
 const chuCua = (b) => (suaDuoc(b) ? tam[b.id]?.chu : undefined) ?? b.chu;
+const laChayThu = (b) => b?.trang_thai === "Đã đăng" && b.link.includes("/dry-run/");
 const anhCua = (b) => (suaDuoc(b) ? tam[b.id]?.anh : undefined) ?? b.anh;
 
 function veDs() {
@@ -41,23 +45,25 @@ function veDs() {
 function veAnh(b) {
   const anh = b ? anhCua(b) : "";
   $("anhFb").hidden = !anh;
-  $("chuAnh").textContent = anh ? "Đổi ảnh" : "Thêm ảnh";
   if ($("anhFb").dataset.anh === `${chon}${anh}${suaDuoc(b)}`) return; // giữ nguyên để ảnh không nháy
   $("anhFb").dataset.anh = `${chon}${anh}${suaDuoc(b)}`;
   if (!anh) { $("anhFb").replaceChildren(); return; }
-  const src = /^https?:\/\//i.test(anh) ? anh : `/uploads/${encodeURIComponent(anh)}`;
-  $("anhFb").replaceChildren(
-    /\.(mp4|mov)$/i.test(anh) ? el("video", { src, controls: true }) : el("img", { src, alt: "Ảnh của bài" }),
-    suaDuoc(b) ? el("button", { type: "button", className: "nut-hinh", title: "Bỏ ảnh", "aria-label": "Bỏ ảnh", onclick: () => { luuTam(b.id, { anh: "" }); veBai(); chay(() => luu(b)); } }, icon("dong")) : "");
+  $("anhFb").replaceChildren(media(anh, "Ảnh của bài"), suaDuoc(b) ? nutTrenAnh({
+    "Đổi ảnh": () => $("fileAnh").click(),
+    "Chọn từ kho": moKho,
+    "Bỏ ảnh": () => chay(() => ganAnh(b, "")),
+  }) : "");
 }
 
 function veKetQua(b) {
   const o = $("ketQua");
-  const loi = b?.loi && ["Lỗi", "Viết lỗi"].includes(b.trang_thai);
+  const loi = b?.loi && ["Lỗi", "Viết lỗi", "Đã duyệt"].includes(b.trang_thai);
   o.className = loi ? "loi" : "";
   o.title = loi ? b.loi : "";
-  const thu = b?.link.includes("/dry-run/");
+  const thu = laChayThu(b);
   o.replaceChildren(loi ? b.loi
+    : b?.trang_thai === "Đã duyệt" ? `Đã lên lịch ${ngayGio(b.gio)}. Đến giờ, bấm nút ở trang Bài đăng.`
+    : b?.trang_thai === "Nháp" && b.ghi_chu_anh && anhCua(b) === b.anh ? `${b.ghi_chu_anh}. Bấm vào ảnh để đổi.`
     : b?.trang_thai !== "Đã đăng" ? "" : thu ? "Đã chạy thử, không có gì lên Facebook."
       : b.link ? el("a", { href: b.link, target: "_blank", rel: "noreferrer" }, "Mở bài trên Facebook") : "Đã đăng.");
 }
@@ -81,11 +87,22 @@ function veBai() {
   veKetQua(b);
 
   for (const nut of [...$("goiY").children, $("nutSua"), $("loiDan"), $("fileAnh")]) nut.disabled = !dung;
-  $("chonAnh").classList.toggle("tat", !dung);
+  $("vungAnh").hidden = !dung || Boolean(anhCua(b)); // có ảnh rồi thì các nút nằm ngay trên ảnh
+  $("nutVeNhap").hidden = !(b?.trang_thai === "Đã duyệt" || laChayThu(b));
+  $("nutVeNhap").disabled = Boolean(viec);
+  $("nutLuuNhap").disabled = !dung;
+  const viTri = ds.findIndex((muc) => muc.id === b?.id);
+  $("baiTruoc").disabled = viTri < 1;
+  $("baiSau").disabled = viTri < 0 || viTri >= ds.length - 1;
+  $("viTriBai").textContent = viTri >= 0 ? `${viTri + 1}/${ds.length}` : "";
+  $("viTriBai").title = ds.length > 1 ? "Cuộn chuột hoặc bấm mũi tên để chuyển bài" : "Chỉ có 1 bài";
   $("nutChep").disabled = !b || dangViet || chuaCoChu;
+  $("nutXoa").hidden = Boolean(b?.post_id); // bài trong lịch thì đưa về Nháp, không xoá ở đây
   $("nutXoa").disabled = Boolean(viec) || Boolean(b?.post_id) || !["Nháp", "Chưa viết", "Viết lỗi"].includes(b?.trang_thai);
+  $("nutLenLich").disabled = !dung || !chuCua(b).trim();
+  $("nutLenLich").textContent = b?.trang_thai === "Đã duyệt" ? "Đổi giờ" : "Lên lịch";
   const vietDuoc = Boolean(b) && chuaCoChu;
-  $("nutDang").disabled = Boolean(viec) || !(dung || vietDuoc);
+  $("nutDang").disabled = Boolean(viec) || !(dung && chuCua(b).trim() || vietDuoc);
   $("nutDang").textContent = viec === "Đang gửi" ? "Đang gửi..." : vietDuoc ? (b.trang_thai === "Viết lỗi" ? "Viết lại" : "Viết bài này")
     : b?.trang_thai === "Đã đăng" ? "Đã đăng" : b?.trang_thai === "Lỗi" ? "Đăng lại" : chayThu ? "Đăng thử" : "Đăng lên Facebook";
 }
@@ -153,12 +170,17 @@ const sua = (loiDan) => chay(() => {
 $("goiY").append(...Object.entries(GOI_Y).map(([ten, loiDan]) => el("button", { type: "button", onclick: () => sua(loiDan) }, ten)));
 $("formSua").addEventListener("submit", (e) => { e.preventDefault(); sua($("loiDan").value); });
 
-$("noiDung").addEventListener("input", () => luuTam(chon, { chu: $("noiDung").value }));
-// Lưu luôn lên máy chủ để trang Bản nháp và Bài đăng thấy cùng một bản. Ô trống thì chưa lưu.
+$("noiDung").addEventListener("input", () => {
+  if (!suaDuoc(bai())) return;
+  luuTam(chon, { chu: $("noiDung").value });
+  $("nutDang").disabled = $("nutLenLich").disabled = !$("noiDung").value.trim();
+});
+// Lưu luôn lên máy chủ để trang Bài đăng thấy cùng một bản. Ô trống thì chưa lưu.
 async function luu(b) {
-  if (!suaDuoc(b) || !chuCua(b).trim()) return;
+  if (!suaDuoc(b)) return;
+  if (b.post_id && !chuCua(b).trim()) throw new Error("Bài trong lịch cần có nội dung.");
   if (b.post_id) await api("PATCH", `/api/posts/${b.post_id}`, { content: chuCua(b), image_ref: anhCua(b) });
-  else await api("PATCH", `/api/drafts/${b.id}`, { generated_caption: chuCua(b), generated_cta: "", generated_hashtags: "" });
+  else await api("PATCH", `/api/viet/${b.id}/nhap`, { noi_dung: chuCua(b), image_ref: anhCua(b) });
 }
 $("noiDung").addEventListener("change", () => chay(async () => {
   const b = bai();
@@ -167,19 +189,103 @@ $("noiDung").addEventListener("change", () => chay(async () => {
   if (!ban.has(b.id)) await tai();
 }));
 
-$("fileAnh").addEventListener("change", () => chay(async () => {
+$("nutTuViet").addEventListener("click", () => chay(async () => {
+  $("nutTuViet").disabled = true;
+  try {
+    const { id } = await api("POST", "/api/viet/tu-viet", {});
+    chon = id;
+    await tai();
+    mo(id);
+    $("noiDung").focus();
+  } finally { $("nutTuViet").disabled = false; }
+}));
+
+$("nutLuuNhap").addEventListener("click", () => chay(async () => {
+  await luu(bai());
+  await tai();
+  thongBao("Đã lưu bản nháp.");
+}));
+
+function ganAnh(b, ref) {
+  if (!suaDuoc(b)) return;
+  return lam(b.id, "Đang gắn ảnh", async () => { luuTam(b.id, { anh: ref }); await luu(b); });
+}
+function taiAnh(nguon) {
   const b = bai();
-  await lam(b.id, "Đang tải ảnh", async () => { luuTam(b.id, { anh: await guiFile($("fileAnh")) }); await luu(b); });
-}).finally(() => { $("fileAnh").value = ""; }));
+  if (suaDuoc(b) && nguon.files.length) return chay(async () => ganAnh(b, await guiFile(nguon)));
+}
+$("fileAnh").addEventListener("change", async () => { await taiAnh($("fileAnh")); $("fileAnh").value = ""; });
+ganThaFile(document.querySelector(".bai-fb"), taiAnh); // thả tệp vào đâu trên bài cũng được
+const moKho = () => {
+  const b = bai();
+  chay(() => chonTuKho((asset) => ganAnh(b, asset.local_path)));
+};
+$("nutKhoAnh").addEventListener("click", moKho);
+
+$("nutVeNhap").addEventListener("click", () => chay(async () => {
+  const b = bai();
+  await lam(b.id, "Đang đưa về Nháp", () => (laChayThu(b)
+    ? api("POST", `/api/posts/${b.post_id}/ve-nhap`)
+    : api("PATCH", `/api/posts/${b.post_id}`, { status: "Nháp" })));
+  thongBao("Đã đưa bài về Nháp. Muốn đăng thì lên lịch lại.");
+}));
+
+function chuyenBai(buoc) {
+  const den = ds[ds.findIndex((b) => b.id === chon) + buoc];
+  if (den) mo(den.id);
+}
+$("baiTruoc").addEventListener("click", () => chuyenBai(-1));
+$("baiSau").addEventListener("click", () => chuyenBai(1));
+const vungCuon = document.querySelector(".vung-cuon");
+let cuonBai = 0;
+vungCuon.addEventListener("wheel", (e) => {
+  if (e.ctrlKey || e.altKey || e.target.closest("input, button, video") || !e.deltaY) return;
+  const buoc = Math.sign(e.deltaY);
+  const oChu = e.target.closest("textarea");
+  if (oChu && (buoc > 0
+    ? oChu.scrollTop + oChu.clientHeight < oChu.scrollHeight - 2
+    : oChu.scrollTop > 0)) return;
+  const oRia = buoc > 0
+    ? vungCuon.scrollTop + vungCuon.clientHeight >= vungCuon.scrollHeight - 2
+    : vungCuon.scrollTop <= 0;
+  if (!oRia || Date.now() - cuonBai < 450) return;
+  const den = ds[ds.findIndex((b) => b.id === chon) + buoc];
+  if (!den) return;
+  e.preventDefault();
+  cuonBai = Date.now();
+  mo(den.id);
+}, { passive: false });
 
 $("nutChep").addEventListener("click", () => chay(async () => { await navigator.clipboard.writeText($("noiDung").value); thongBao("Đã chép chữ của bài."); }));
 
 $("nutXoa").addEventListener("click", () => chay(async () => {
   const b = bai();
   if (!(await hoiLai({ tieuDe: "Xoá bài này?", noiDung: b.tieu_de, nut: "Xoá", hinh: "thung-rac" }))) return;
-  await lam(b.id, "Đang xoá", async () => { await api("DELETE", `/api/drafts/${b.id}`); luuTam(b.id, null); });
+  await lam(b.id, "Đang xoá", async () => { await api("DELETE", `/api/viet/${b.id}`); luuTam(b.id, null); });
   mo(chon);
 }));
+
+const ganGioLich = oChonGio($("gioLich"), $("chonGioLich"));
+let baiLich = null; // giữ đúng bài lúc mở hộp, kể cả khi danh sách tự tải lại
+$("nutLenLich").addEventListener("click", () => {
+  baiLich = bai();
+  $("loiLich").textContent = "";
+  ganGioLich(baiLich.trang_thai === "Đã duyệt" ? baiLich.gio : gioMacDinh());
+  $("hopLich").showModal();
+});
+$("huyLich").addEventListener("click", () => $("hopLich").close());
+$("formLich").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const b = baiLich;
+  chay(() => lam(b.id, "Đang lên lịch", async () => {
+    try {
+      await api("POST", `/api/viet/${b.id}/len-lich`, { noi_dung: chuCua(b), image_ref: anhCua(b), scheduled_at: $("gioLich").value });
+    } catch (err) { $("loiLich").textContent = err.message; return; }
+    luuTam(b.id, null);
+    $("hopLich").close();
+    thongBao("Đã lên lịch. Xem ở trang Bài đăng.");
+  }));
+});
 
 $("nutDang").addEventListener("click", () => chay(async () => {
   const b = bai();
@@ -188,6 +294,7 @@ $("nutDang").addEventListener("click", () => chay(async () => {
   if (!chayThu && !(await hoiLai({
     tieuDe: `Đăng công khai lên ${$("tenTrang").textContent}?`, noiDung: "Mọi người xem Trang sẽ thấy bài này ngay.", nut: "Đăng ngay", lop: "btn-that", hinh: "gui",
   }))) return;
+  if (!chuCua(b).trim()) throw new Error("Cần nhập nội dung bài.");
   await lam(b.id, "Đang gửi", async () => {
     await api("POST", `/api/viet/${b.id}/dang`, { noi_dung: chuCua(b), image_ref: anhCua(b) });
     luuTam(b.id, null); // chữ và ảnh giờ nằm trong bài đăng

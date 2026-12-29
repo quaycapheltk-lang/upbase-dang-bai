@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Số liệu Meta | Upbase Đăng Bài</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/chung.css" />
+  <link rel="stylesheet" href="/static/css/theo-doi.css" />
+</head>
+<body class="app-shell">
+  <aside class="rail" aria-label="Điều hướng chính">
+    <a class="rail-logo" href="/" title="Upbase Đăng Bài">U</a>
+    <nav class="rail-nav" aria-label="Các trang">
+      <a href="/" title="Viết bài" aria-label="Viết bài"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#but"></use></svg></a>
+      <a href="/bai-dang" title="Bài đăng" aria-label="Bài đăng"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bang"></use></svg></a>
+      <a href="/kho-anh" title="Kho ảnh" aria-label="Kho ảnh"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#anh"></use></svg></a>
+      <a href="/so-lieu" aria-current="page" title="Số liệu Meta" aria-label="Số liệu Meta"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bieu-do"></use></svg></a>
+      <a href="/nhat-ky-agent" title="Nhật ký Agent" aria-label="Nhật ký Agent"><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#bong-den"></use></svg></a>
+    </nav>
+    <div class="rail-bottom">
+      <button type="button" class="rail-avatar" id="railFb" title="Kiểm tra kết nối Facebook"><span id="railFbChu">FB</span><span class="rail-dot" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+  <header class="cmdbar">
+    <div class="cmd-left">
+      <a class="cmd-app" href="/">Upbase Đăng Bài</a>
+      <span class="cmd-slash" aria-hidden="true">/</span>
+      <h1 class="cmd-page">Số liệu Meta</h1>
+      <button type="button" class="noi-fb" id="noiFb" title="Kiểm tra lại kết nối Facebook"><span class="cham"></span><span id="chuFb">Đang hỏi Facebook...</span></button>
+    </div>
+    <div class="cmd-center">
+      <div id="modeBanner" class="banner dry">Đang kiểm tra chế độ chạy...</div>
+    </div>
+    <div class="cmd-right"><button id="capNhatSo" type="button" class="btn-primary" disabled>Cập nhật từ Meta</button></div>
+  </header>
+  <main class="dock-main theo-doi">
+    <div class="theo-doi-noi-dung">
+      <div class="dau-theo-doi"><h2>Hiệu suất bài đã đăng</h2><p id="metaState" role="status">Đang tải…</p></div>
+      <div id="theMeta" class="theo-doi-the" aria-label="Tổng hợp số liệu"></div>
+      <section class="khung-theo-doi"><h3>Lượt xem theo bài</h3><div id="bieuDoMeta" class="bieu-do-ngang"></div></section>
+      <section class="khung-theo-doi"><h3>Chi tiết từng bài</h3>
+        <p class="note">Số tích lũy từ Meta. Dấu “—” là chưa có dữ liệu. Nút đầu trang cập nhật tối đa 20 bài gần đây.</p>
+        <div id="loiMeta" class="err-text" role="status"></div>
+        <div class="bang-cuon"><table aria-label="Số liệu Meta theo bài"><thead><tr><th>Bài</th><th>Lượt xem</th><th>Cảm xúc</th><th>Bình luận</th><th>Chia sẻ</th><th>Cập nhật</th><th></th></tr></thead><tbody id="dongMeta"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+  <footer class="statusbar">
+    <span id="sbTomTat" role="status"></span>
+    <span id="sbCanhBao" class="sb-warn" role="button" tabindex="0"></span>
+    <span>Máy chủ cục bộ</span>
+  </footer>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <script type="module" src="/static/js/so-lieu.js"></script>
+</body>
+</html>

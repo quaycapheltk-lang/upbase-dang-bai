@@ -16,7 +16,6 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from harness.quy_trinh import chuan_hoa_graph
 from harness.runtime import AppRuntime
 from harness.web.may_chu import create_server
 
@@ -39,24 +38,12 @@ class TestCoRuntime(unittest.TestCase):
         self.tmp = Path(tmp.name)
         self.rt = AppRuntime(
             data_dir=self.tmp / "data", uploads_dir=self.tmp / "uploads",
-            dry_run=self.dry_run, auto_scan_seconds=0, seed_sample=False,
+            dry_run=self.dry_run, seed_sample=False,
         )
         self.store = self.rt.store
 
     def bai(self, content: str = "Bài thử", *, phut: int = -5, status: str = "Đã duyệt", **kw) -> int:
         return self.store.create_post(gio(phut), content, status=status, **kw)["id"]
-
-    def quy_trinh(self, *buoc) -> int:
-        """Mỗi bước là "loại" hoặc ("loại", {cấu hình}) hoặc ("loại", {cấu hình}, False) để tắt."""
-        nodes = []
-        for i, b in enumerate(buoc):
-            loai, cfg, on = (b, {}, True) if isinstance(b, str) else (*b, True)[:3]
-            nodes.append({"id": f"n{i}", "type": loai, "config": cfg, "enabled": on})
-        return self.store.create_workflow("Test", graph=chuan_hoa_graph({"nodes": nodes}))["id"]
-
-    def chay(self, wf_id: int, **kw):
-        run = self.rt.bo_chay.chay(wf_id, **kw)
-        return run, self.store.list_step_logs(run["id"])
 
 
 class TestCoMayChu(TestCoRuntime):

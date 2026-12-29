@@ -48,7 +48,6 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nĐã dừng ứng dụng.")
     finally:
-        runtime.hen_gio.dung()
         server.server_close()
 
 

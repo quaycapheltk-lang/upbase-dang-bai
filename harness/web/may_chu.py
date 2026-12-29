@@ -14,7 +14,7 @@ from typing import Any
 from harness.config import BASE_DIR
 from harness.runtime import AppRuntime
 from harness.ai_viet import LoiAiViet
-from harness.web import api_bai_dang, api_ban_nhap, api_quy_trinh, api_viet
+from harness.web import api_bai_dang, api_theo_doi, api_viet
 from harness.web.khung import LoiApi, PhanHoi, YeuCau, khong_tim_thay
 from meta_client import MAX_VIDEO_BYTES
 
@@ -24,10 +24,11 @@ MAX_BODY_UPLOAD = MAX_VIDEO_BYTES + 1024 * 1024  # chỉ dành cho form có kèm
 TRANG = {
     "/": "viet.html",
     "/bai-dang": "index.html",
-    "/quy-trinh": "quy-trinh.html",
-    "/ban-nhap": "ban-nhap.html",
+    "/kho-anh": "kho-anh.html",
+    "/so-lieu": "so-lieu.html",
+    "/nhat-ky-agent": "nhat-ky-agent.html",
 }
-DUONG = [*api_bai_dang.DUONG, *api_ban_nhap.DUONG, *api_quy_trinh.DUONG, *api_viet.DUONG]
+DUONG = [*api_bai_dang.DUONG, *api_viet.DUONG, *api_theo_doi.DUONG]
 
 
 def _doc_file(root: Path, relative: str) -> PhanHoi:
@@ -91,7 +92,9 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
             self.send_response(res.status)
             self.send_header("Content-Type", res.content_type)
             self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Cache-Control", "no-store")
+            path = urllib.parse.urlparse(self.path).path
+            cache = "public, max-age=86400" if path.startswith("/static/font/") else "no-store"
+            self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
             for name, value in res.headers.items():
                 self.send_header(name, value)

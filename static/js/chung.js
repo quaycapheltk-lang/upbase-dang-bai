@@ -80,11 +80,13 @@ export const nutHinh = (hinh, moTa, cuaGi, onclick, them = {}) => el("button", {
   title: moTa, "aria-label": `${moTa} ${cuaGi}`, onclick, ...them,
 }, icon(hinh));
 
-export async function guiFile(o) {
+export async function guiFile(o, chiTiet = false, the = "") {
   if (!o.files.length) return "";
   const form = new FormData();
   form.append("file", o.files[0]);
-  return (await goi("/api/uploads", { method: "POST", body: form })).image_ref;
+  if (the) form.append("the", the);
+  const data = await goi("/api/uploads", { method: "POST", body: form });
+  return chiTiet ? data : data.image_ref;
 }
 
 export function thongBao(text) {

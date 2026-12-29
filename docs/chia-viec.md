@@ -4,6 +4,8 @@
 >
 > **Việc còn lại:** thử với Meta, Notion, Ollama và `pi-od` thật (cần anh Kiệt duyệt), tải video lớn theo từng phần (hiện gửi một lần, tối đa 100 MB), nhờ một người mới làm theo hướng dẫn.
 
+> **Đã gỡ bỏ (29/12/2026):** trang Quy trình, trang Duyệt nháp và các bước kéo thả (việc 4, 6, 7, phần bước Notion của việc 3). Quy trình đăng nay viết cố định trong `harness/runtime.py`. Các tên file bên dưới chỉ còn giá trị lịch sử.
+
 Mỗi mục là một việc độc lập, có thể thành một GitHub issue và một PR. Độ khó: **Dễ** (mới học code), **Vừa** (đã viết Python hoặc JS cơ bản), **Khó** (cần đọc tài liệu API).
 
 | Việc | Cụm | Độ khó | Chờ việc khác |

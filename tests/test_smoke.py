@@ -25,7 +25,6 @@ class SmokeTestUpbaseDangBai(unittest.TestCase):
             data_dir=tmp_path / "data",
             uploads_dir=tmp_path / "uploads",
             dry_run=True,
-            auto_scan_seconds=0,
             seed_sample=False,
         )
         self.server = create_server("127.0.0.1", 0, self.runtime)

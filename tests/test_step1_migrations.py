@@ -14,6 +14,8 @@ from app import AppRuntime
 from db_migrations import MIGRATION_VERSION, POSTS_EXTRA_COLUMNS, migrate_db_file
 
 EXPECTED_TABLES = {
+    "agent_notes",
+    "post_metrics",
     "assets",
     "content_drafts",
     "posts",
@@ -83,7 +85,6 @@ class Step1MigrationAndCrudTests(unittest.TestCase):
             data_dir=self.tmp_path / "data",
             uploads_dir=self.tmp_path / "uploads",
             dry_run=True,
-            auto_scan_seconds=0,
             seed_sample=True,
         )
         self.assertTrue(runtime.dry_run)
