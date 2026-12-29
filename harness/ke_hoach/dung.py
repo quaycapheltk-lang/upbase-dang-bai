@@ -31,7 +31,7 @@ GIO_MAC_DINH = "09:00"
 NHIP_GIAY = 15.0
 CHO_HET_LUOT_PHUT = 30
 MAU_HET_LUOT = re.compile(
-    r"\b(?:429|usage limit|rate.limit(?:ed)?|too many requests|quota(?: exceeded)?|hết lượt)\b", re.IGNORECASE,
+    r"\b(?:429|usage limit|rate.limit(?:ed)?|too many requests|quota(?: exceeded)?|limit reached|hit your (?:[\w-]+ ){0,2}limit|hết lượt)\b", re.IGNORECASE,
 )
 
 

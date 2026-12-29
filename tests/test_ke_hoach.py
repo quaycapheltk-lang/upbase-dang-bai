@@ -128,6 +128,13 @@ class DungKeHoachTest(NenKeHoach):
         self.assertEqual(n2["image_ref"], ref)
         self.assertIn("ảnh gốc", n2["canh_bao"])
 
+    def test_nhan_ra_cau_bao_het_luot_cua_claude(self) -> None:
+        from harness.ai_viet.khung import LoiAiViet
+        from harness.ke_hoach.dung import _het_luot
+        for cau in ("You've hit your limit · resets 3pm", "You've hit your session limit", "5-hour limit reached", "Claude AI usage limit reached"):
+            self.assertTrue(_het_luot(LoiAiViet(f"Claude báo lỗi: {cau}")), cau)
+        self.assertFalse(_het_luot(LoiAiViet("Claude không trả lời sau 180 giây.")))
+
     def test_het_luot_codex_thi_cho_khong_tinh_la_loi(self) -> None:
         kh = self.tao(1)
         n = self.chay(self.bo(ThoThu(loi=HetLuot("Codex tạm hết lượt dùng"))), kh)[0]
