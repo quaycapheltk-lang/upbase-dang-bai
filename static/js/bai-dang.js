@@ -26,13 +26,24 @@ function oAnh(ref) {
 
 function cacNut(bai) {
   const nut = (chu, lop, lam) => el("button", { className: `${lop} btn-sm`, "aria-label": `${chu} bài #${bai.id}`, onclick: an(lam) }, chu);
-  const doi = (status) => async () => {
-    await api("PATCH", `/api/posts/${bai.id}`, { status });
-    thongBao(`Đã chuyển bài #${bai.id} sang ${status}.`);
+  const duyet = async () => {
+    const bayGio = gioMacDinh().replace("T", " ");
+    const denGio = bai.scheduled_at <= bayGio;
+    if (denGio) {
+      const thu = cheDo.dry_run;
+      const dongY = await hoiLai({
+        tieuDe: `${thu ? "Chạy thử" : "Đăng"} ngay bài #${bai.id}?`,
+        noiDung: `Giờ đăng ${bai.scheduled_at.split(" ").reverse().join(" ")} đã qua. Duyệt xong, ứng dụng sẽ ${thu ? "chạy thử" : "đăng lên Fanpage"} bài này ngay.`,
+        nut: thu ? "Chạy thử ngay" : "Đăng ngay", lop: thu ? "btn-primary" : "btn-that", hinh: "gui",
+      });
+      if (!dongY) return;
+    }
+    await api("PATCH", `/api/posts/${bai.id}`, { status: "Đã duyệt" });
+    thongBao(denGio ? `Đã duyệt bài #${bai.id}. Ứng dụng sẽ xử lý ngay.` : `Đã duyệt bài #${bai.id}. Tới giờ ứng dụng sẽ tự đăng.`);
     await tai();
   };
   const nuts = [];
-  if (bai.status === "Nháp" || bai.status === "Lỗi") nuts.push(nut("Duyệt", "btn-secondary", doi("Đã duyệt")));
+  if (bai.status === "Nháp" || bai.status === "Lỗi") nuts.push(nut("Duyệt", "btn-secondary", duyet));
   if (bai.status === "Đã duyệt") nuts.push(nut("Về Nháp", "btn-secondary", () => veNhap(bai)));
   if (suaDuoc(bai)) nuts.push(nut("Sửa", "btn-nhat", async () => moBai(bai)));
   if (laChayThu(bai)) nuts.push(nut("Về Nháp", "btn-secondary", () => veNhap(bai)));
@@ -75,6 +86,20 @@ function oGio(gio) {
   return [ngay.split("-").reverse().join("/"), " ", el("span", {}, luc)];
 }
 
+function veHenGio() {
+  const o = $("henGio");
+  if (!o) return;
+  const chu = o.querySelector("span");
+  const bayGio = gioMacDinh().replace("T", " ");
+  const sanSang = cacBai.filter((b) => b.status === "Đã duyệt" && !b.post_url && !b.idempotency_key);
+  const sapToi = sanSang.filter((b) => b.scheduled_at > bayGio).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0];
+  if (sanSang.length > (sapToi ? 1 : 0)) chu.textContent = `Sắp tự đăng ${sanSang.length - (sapToi ? 1 : 0)} bài`;
+  else if (sapToi) {
+    const [ngay, , luc] = oGio(sapToi.scheduled_at);
+    chu.textContent = `Tự đăng ${ngay} ${luc.textContent}`;
+  } else chu.textContent = "Tự đăng khi đến giờ";
+}
+
 function veBang() {
   const loc = veTab(cacBai);
   const dem = (tt) => cacBai.filter((b) => b.status === tt).length;
@@ -87,6 +112,7 @@ function veBang() {
     $("kpiLoiSub").textContent = `${loi} bài lỗi`;
   }
   capNhatStatusBar(`Hàng đợi: ${cacBai.length} bài (${nhap} Nháp · ${duyet} Đã duyệt · ${dang} Đã đăng · ${loi} Lỗi)`);
+  veHenGio();
   const hien = cacBai.filter((b) => (!loc || b.status === loc) && (!ngayLoc || b.scheduled_at.startsWith(ngayLoc)));
   const o = (lop, ...con) => el("td", { className: lop }, ...con);
   $("dsBai").replaceChildren(...(hien.length
@@ -207,6 +233,17 @@ $("formSua").addEventListener("submit", an(async (e) => {
   $("loiSua").textContent = "";
   try {
     const image_ref = $("suaAnh").value;
+    const giuDuyet = dangSua.status === "Đã duyệt" && $("suaNoiDung").value === dangSua.content && image_ref === dangSua.image_ref;
+    const gioMoi = $("suaGio").value.replace("T", " ");
+    if (giuDuyet && gioMoi && gioMoi <= gioMacDinh().replace("T", " ")) {
+      const thu = cheDo.dry_run;
+      const dongY = await hoiLai({
+        tieuDe: `${thu ? "Chạy thử" : "Đăng"} ngay bài #${dangSua.id}?`,
+        noiDung: `Giờ đăng mới đã qua. Lưu xong, ứng dụng sẽ ${thu ? "chạy thử" : "đăng lên Fanpage"} bài này ngay.`,
+        nut: "Lưu và đăng ngay", lop: thu ? "btn-primary" : "btn-that", hinh: "gui",
+      });
+      if (!dongY) return;
+    }
     const { post } = await api("PATCH", `/api/posts/${dangSua.id}`, {
       content: $("suaNoiDung").value, scheduled_at: $("suaGio").value, image_ref,
     });
@@ -256,41 +293,14 @@ $("formBai").addEventListener("submit", an(async (e) => {
   await tai();
 }));
 
-// Nút khoá cho tới khi biết đang chạy thử hay đăng thật, để không ai bấm nhầm.
-async function taiCheDo() {
-  cheDo = await hienCheDo("Nút Đăng thật sẽ đưa bài lên Fanpage.");
-  $("nutQuet").className = cheDo.dry_run ? "btn-secondary" : "btn-that";
-  $("nutThemBai").className = cheDo.dry_run ? "btn-primary" : "btn-secondary"; // khi đăng thật, nút cam là nút nổi nhất
-  $("nutQuet").replaceChildren(icon(cheDo.dry_run ? "thu" : "gui"), cheDo.dry_run ? "Chạy thử bài đến giờ" : "Đăng thật bài đến giờ");
-}
-
-$("nutQuet").addEventListener("click", an(async () => {
-  const truocDo = cheDo.dry_run;
-  await taiCheDo(); // ứng dụng có thể vừa mở lại ở chế độ khác khi trang này vẫn mở
-  if (cheDo.dry_run !== truocDo) { thongBao("Chế độ chạy vừa thay đổi. Xem lại dải báo đầu trang rồi bấm lại."); return; }
-  if (!cheDo.dry_run) {
-    await tai();
-    const bayGio = gioMacDinh().replace("T", " ");
-    const den = cacBai.filter((b) => b.status === "Đã duyệt" && b.scheduled_at <= bayGio && !b.post_url && !b.idempotency_key);
-    if (!den.length) { thongBao("Chưa có bài nào vừa Đã duyệt, vừa đến giờ và chưa có link."); return; }
-    if (!(await hoiLai({
-      tieuDe: `Đăng thật ${den.length} bài lên Fanpage?`,
-      noiDung: `Người theo dõi sẽ thấy ngay: ${den.map((b) => `#${b.id}`).join(", ")}.\nHãy đọc lại nội dung trước khi đăng.`,
-      nut: `Đăng thật ${den.length} bài`, lop: "btn-that", hinh: "gui",
-    }))) return;
-  }
-  const { due_count: tong, processed, dry_run: thu } = await api("POST", "/api/run-due");
-  const xong = processed.filter((x) => x.ok).length;
-  thongBao(tong
-    ? `${thu ? "Chạy thử" : "Đăng thật"}: ${xong} bài thành công, ${tong - xong} bài chưa được.`
-    : "Chưa có bài nào vừa Đã duyệt, vừa đến giờ và chưa có link.");
-  await tai();
-}));
-
 tuTaiLai(tai);
 ganNutFb(an(() => taiTrangThaiFb()));
+// Cập nhật bảng định kỳ để thấy bài vừa được bộ hẹn giờ tự đăng.
+setInterval(() => {
+  if (!document.hidden && !document.querySelector("dialog[open]")) tai().catch(() => {});
+}, 15000);
 an(async () => {
-  taiCheDo().then(() => { $("nutQuet").disabled = false; }).catch((err) => thongBao(err.message));
+  hienCheDo("Tới giờ, ứng dụng sẽ tự đăng lên Fanpage.").then((c) => { cheDo = c; veBang(); }).catch((err) => thongBao(err.message));
   taiTrangThaiFb((fb) => {
     if (fb.ten) {
       $("tenTrangXem").textContent = fb.ten;

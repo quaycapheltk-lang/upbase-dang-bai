@@ -14,6 +14,7 @@ if sys.version_info < (3, 11):
     sys.exit("Cần Python 3.11 trở lên. Máy đang dùng Python %d.%d." % sys.version_info[:2])
 
 from harness.config import BASE_DIR, load_dotenv
+from harness.hen_gio import BoHenGio
 from harness.runtime import AppRuntime
 from harness.web.may_chu import create_server
 
@@ -39,15 +40,19 @@ def main() -> None:
             )
         sys.exit(f"Không mở được địa chỉ {host}:{port}: {exc}")
     runtime.khoi_dong()
+    hen_gio = BoHenGio(runtime)
     mode_text = "CHẠY THỬ (DRY_RUN=true, không đăng thật)" if runtime.dry_run else "ĐĂNG THẬT (Meta Graph API)"
     print(f"Upbase Đăng Bài đang chạy tại: http://{host}:{port}")
     print(f"Chế độ hiện tại: {mode_text}")
+    print("Hẹn giờ: tự đăng bài Đã duyệt khi đến giờ (kiểm tra mỗi 20 giây).")
     print("Nhấn Ctrl+C để dừng.", flush=True)
+    hen_gio.bat_dau()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nĐã dừng ứng dụng.")
     finally:
+        hen_gio.dung()
         server.server_close()
 
 

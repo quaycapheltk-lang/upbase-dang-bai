@@ -172,7 +172,7 @@ def _duyet(req: YeuCau, data: dict[str, Any], gio: str, nguoi: str) -> dict[str,
 
 
 def len_lich(req: YeuCau) -> PhanHoi:
-    """Duyệt và xếp giờ. Chưa đăng gì: đến giờ, người dùng bấm nút ở trang Bài đăng."""
+    """Duyệt và xếp giờ. Tới giờ, bộ hẹn giờ của ứng dụng sẽ tự đăng (hoặc chạy thử)."""
     data = req.json()
     gio = str(data.get("scheduled_at") or "").strip()
     if not gio:

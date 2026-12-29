@@ -62,7 +62,7 @@ function veKetQua(b) {
   o.title = loi ? b.loi : "";
   const thu = laChayThu(b);
   o.replaceChildren(loi ? b.loi
-    : b?.trang_thai === "Đã duyệt" ? `Đã lên lịch ${ngayGio(b.gio)}. Đến giờ, bấm nút ở trang Bài đăng.`
+    : b?.trang_thai === "Đã duyệt" ? `Đã lên lịch ${ngayGio(b.gio)}. Tới giờ ứng dụng sẽ tự đăng.`
     : b?.trang_thai === "Nháp" && b.ghi_chu_anh && anhCua(b) === b.anh ? `${b.ghi_chu_anh}. Bấm vào ảnh để đổi.`
     : b?.trang_thai !== "Đã đăng" ? "" : thu ? "Đã chạy thử, không có gì lên Facebook."
       : b.link ? el("a", { href: b.link, target: "_blank", rel: "noreferrer" }, "Mở bài trên Facebook") : "Đã đăng.");
@@ -104,7 +104,7 @@ function veBai() {
   const vietDuoc = Boolean(b) && chuaCoChu;
   $("nutDang").disabled = Boolean(viec) || !(dung && chuCua(b).trim() || vietDuoc);
   $("nutDang").textContent = viec === "Đang gửi" ? "Đang gửi..." : vietDuoc ? (b.trang_thai === "Viết lỗi" ? "Viết lại" : "Viết bài này")
-    : b?.trang_thai === "Đã đăng" ? "Đã đăng" : b?.trang_thai === "Lỗi" ? "Đăng lại" : chayThu ? "Đăng thử" : "Đăng lên Facebook";
+    : b?.trang_thai === "Đã đăng" ? "Đã đăng" : b?.trang_thai === "Lỗi" ? "Đăng lại" : chayThu ? "Đăng thử ngay" : "Đăng lên Facebook";
 }
 
 function mo(id, nguoiBam = false) {
@@ -283,7 +283,7 @@ $("formLich").addEventListener("submit", (e) => {
     } catch (err) { $("loiLich").textContent = err.message; return; }
     luuTam(b.id, null);
     $("hopLich").close();
-    thongBao("Đã lên lịch. Xem ở trang Bài đăng.");
+    thongBao(`Đã lên lịch ${ngayGio($("gioLich").value.replace("T", " "))}. Tới giờ ứng dụng sẽ tự đăng.`);
   }));
 });
 
@@ -313,5 +313,5 @@ ganNutFb(() => chay(hoiFacebook));
 tenNutViet();
 veBai();
 chay(tai);
-chay(() => hienCheDo("Bấm Đăng sẽ xuất bản lên Fanpage"));
+chay(() => hienCheDo("Tới giờ đã hẹn, ứng dụng sẽ tự đăng lên Fanpage."));
 chay(hoiFacebook);

@@ -1,12 +1,12 @@
 # Upbase Đăng Bài
 
-Công cụ giúp nhóm viết, duyệt, lên lịch và đăng bài lên Trang Facebook. AI viết bản nháp và gợi ý ảnh, người dùng đọc lại, chọn giờ rồi bấm đăng. Ứng dụng chạy trên máy cá nhân, dữ liệu cũng lưu trên máy đó.
+Công cụ giúp nhóm viết, duyệt, lên lịch và đăng bài lên Trang Facebook. AI viết bản nháp và gợi ý ảnh, người dùng đọc lại, duyệt rồi chọn giờ để ứng dụng tự đăng (hoặc bấm đăng ngay). Ứng dụng chạy trên máy cá nhân, dữ liệu cũng lưu trên máy đó.
 
 Đây là sản phẩm của Nhóm 4 trong kỳ thực tập AI Marketing tại Upbase.
 
 ![Trang Viết bài](docs/anh/viet-bai.png)
 
-Ứng dụng mở ra ở chế độ chạy thử: bấm đăng chỉ tạo kết quả giả lập, không gửi gì lên Facebook.
+Ứng dụng mở ra ở chế độ chạy thử: mọi lượt đăng, kể cả tự động khi đến giờ, chỉ tạo kết quả giả lập và không gửi gì lên Facebook.
 
 ## Cài và mở
 
@@ -37,13 +37,13 @@ flowchart LR
     A["Nhập chủ đề"] --> B["AI viết nháp<br/>và chọn ảnh"]
     B --> C["Người dùng<br/>đọc, sửa, duyệt"]
     C --> D["Lên lịch"]
-    D --> E["Đến giờ,<br/>bấm đăng"]
+    D --> E["Đến giờ,<br/>tự đăng"]
     E --> F["Kiểm tra<br/>điều kiện"]
     F --> G["Gửi Meta<br/>hoặc chạy thử"]
     G --> H["Lưu kết quả<br/>và số liệu"]
 ```
 
-AI chỉ tạo bản nháp, việc duyệt và đăng luôn do người dùng bấm. Ứng dụng không tự đăng ở nền: đến giờ, bài nằm chờ trong trang Bài đăng.
+AI chỉ tạo bản nháp; người dùng đọc, sửa, duyệt và chọn giờ. Khi đã duyệt và đến giờ, bộ hẹn giờ trong ứng dụng tự đăng bài (hoặc chạy thử nếu đang ở chế độ chạy thử). Bộ hẹn giờ kiểm tra mỗi 20 giây và chỉ chạy khi ứng dụng đang mở; tắt ứng dụng thì mở lại sẽ đăng bù các bài đã quá giờ.
 
 Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ và chưa từng đăng. Nếu Meta không trả lời rõ, bài được giữ lại để người dùng xem Trang trước, tránh đăng trùng.
 
@@ -52,7 +52,7 @@ Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ
 | Trang | Dùng để |
 | --- | --- |
 | Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
-| Bài đăng | Xem lịch theo tuần, sửa bài, đăng các bài đến giờ, xuất CSV |
+| Bài đăng | Xem lịch theo tuần, sửa bài, theo dõi bài tự đăng khi đến giờ, xuất CSV |
 | Kho ảnh | Tải ảnh và video, gắn thẻ, tìm theo tên hoặc thẻ |
 | Số liệu Meta | Xem lượt xem, cảm xúc, bình luận, chia sẻ của bài đã đăng |
 | Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp và những lần nhờ AI sửa bài |
@@ -63,11 +63,11 @@ Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, kho ảnh | Dùng được trên máy |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 97/97 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
-| Đăng bài chữ, ảnh, video | Bản trước đã đăng thật lên Trang thử nghiệm ngày 25/12/2026. Bản hiện tại chưa đăng lại |
-| Đọc số liệu từ Meta | Mới thử với dữ liệu giả |
+| Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
+| Đọc số liệu từ Meta | Đã đọc thật lượt xem, cảm xúc, bình luận của bài đăng ngày 29/12/2026; bài mới nên số liệu còn 0, chưa kiểm tra chỉ số chia sẻ |
 | Đồng bộ Notion | Có mã và kiểm thử, chưa nối vào ứng dụng |
 
 Video nhận định dạng MP4 hoặc MOV, tối đa 100 MB.
@@ -78,7 +78,7 @@ Chép `.env.example` thành `.env`, điền phần cần dùng rồi mở lại 
 
 - **AI viết bài:** đặt `AI_WRITER_PROVIDER` là `claude`, `pi_od` hoặc `ollama`. Máy phải cài sẵn công cụ tương ứng.
 - **Trang Facebook:** điền `META_PAGE_ID` và `META_PAGE_ACCESS_TOKEN`. Muốn đọc số liệu, khóa cần thêm quyền `read_insights` và `pages_read_engagement`.
-- **Đăng thật:** đổi `DRY_RUN=false`. Từ lúc này, bấm đăng và xác nhận là bài lên Trang ngay, nên hãy thử trên Trang thử nghiệm trước.
+- **Đăng thật:** đổi `DRY_RUN=false`. Từ lúc này, bài đã duyệt sẽ tự lên Trang khi đến giờ, còn nút Đăng lên Facebook đăng ngay sau khi xác nhận; hãy thử trên Trang thử nghiệm trước.
 
 File `.env` chứa khóa bí mật và đã được chặn khỏi Git. Không gửi file này lên GitHub hay nhóm chat.
 
@@ -90,6 +90,7 @@ meta_client.py      đăng bài và đọc số liệu qua Meta Graph API
 db_migrations.py    tạo và nâng cấp bảng dữ liệu
 harness/
   runtime.py        quy trình viết và đăng
+  hen_gio.py        bộ hẹn giờ tự đăng bài đã duyệt khi đến giờ
   ai_viet/          các AI viết bài, phần chọn ảnh
   dang_bai/         điều kiện trước khi đăng, chống đăng trùng
   store/            đọc và ghi SQLite

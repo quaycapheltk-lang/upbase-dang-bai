@@ -242,6 +242,20 @@ body.app-shell {
   gap: 8px;
   flex: none;
 }
+.hen-gio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--bo-nut);
+  background: var(--surface-sub);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hen-gio .icon { width: 13px; height: 13px; }
 
 /* 3. Main Dock Area */
 .dock-main {

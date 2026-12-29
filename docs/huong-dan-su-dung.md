@@ -2,7 +2,7 @@
 
 Dành cho người không biết code. Làm theo từ trên xuống, bạn sẽ đi hết một vòng: AI viết, sửa, lên lịch, chạy thử.
 
-> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy dải vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy dải đỏ báo **ĐĂNG THẬT** hoặc nút màu cam **Đăng thật bài đến giờ**, bài sẽ lên Trang ngay khi bấm đăng và xác nhận.
+> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy dải vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy dải đỏ báo **ĐANG BẬT ĐĂNG THẬT**, bài đã duyệt sẽ tự lên Trang khi đến giờ, và nút **Đăng lên Facebook** sẽ đăng ngay sau khi bạn xác nhận.
 
 ## 1. Mở ứng dụng
 
@@ -45,17 +45,19 @@ Bấm vào chữ để sửa. Muốn AI sửa giúp thì ghi lời dặn vào ô
 
 ## 4. Lên lịch
 
-Đọc kỹ bài rồi bấm **Lên lịch**, chọn ngày giờ và bấm **Lên lịch** lần nữa. Bấm nút này nghĩa là bạn đã duyệt bài. Chưa có gì được đăng. Đổi ý thì bấm **Đổi giờ**, hoặc bấm **Về Nháp** (có ở cả hai trang). Chữ, ảnh và giờ vẫn giữ nguyên.
+Đọc kỹ bài rồi bấm **Lên lịch**, chọn ngày giờ và bấm **Lên lịch** lần nữa. Bấm nút này nghĩa là bạn đã duyệt bài. Tới ngày giờ đã chọn, ứng dụng **tự đăng lên Trang**, miễn là ứng dụng đang mở. Đổi ý thì bấm **Đổi giờ**, hoặc bấm **Về Nháp** (có ở cả hai trang). Chữ, ảnh và giờ vẫn giữ nguyên.
 
-Muốn đăng ngay không cần lịch thì bấm **Đăng thử** (ở chế độ đăng thật, nút này tên **Đăng lên Facebook** và sẽ hỏi lại).
+Muốn đăng ngay không cần lịch thì bấm **Đăng thử ngay** (ở chế độ đăng thật, nút này tên **Đăng lên Facebook** và sẽ hỏi lại).
 
 ## 5. Đăng bài đến giờ
 
-Ứng dụng **không tự đăng**. Đến giờ, vào trang **Bài đăng** và bấm **Chạy thử bài đến giờ**.
+Ứng dụng **tự đăng khi đến giờ**: bộ hẹn giờ kiểm tra mỗi 20 giây. Cần để ứng dụng đang mở. Nếu tắt ứng dụng lúc đến giờ, khi mở lại ứng dụng sẽ đăng bù các bài đã quá giờ.
 
 ![Trang Bài đăng](anh/bai-dang.png)
 
-Bài đã duyệt và đến giờ sẽ thành **Đã đăng**, kèm link có chữ `dry-run`. Đó là link giả, bấm vào không có bài. Muốn thử lại bài đó: bấm **Về Nháp**, rồi **Duyệt**.
+Thẻ ở góc trên bên phải trang **Bài đăng** ghi giờ bài sắp tự đăng. Bài đã duyệt và đến giờ sẽ thành **Đã đăng**, kèm link có chữ `dry-run` nếu đang ở chế độ chạy thử. Đó là link giả, bấm vào không có bài. Muốn thử lại bài đó: bấm **Về Nháp**, rồi **Duyệt**. Nếu giờ đăng đã qua, bấm **Duyệt** sẽ hỏi lại trước khi chạy thử hoặc đăng ngay.
+
+Ở trang **Bài đăng**, bấm **Duyệt** một bài **Nháp** nghĩa là chấp nhận cho bài tự đăng đúng giờ đã ghi. Muốn đổi giờ thì bấm vào bài rồi chọn giờ mới.
 
 ## Ý nghĩa các trạng thái
 
@@ -64,7 +66,7 @@ Bài đã duyệt và đến giờ sẽ thành **Đã đăng**, kèm link có ch
 | Trạng thái | Nghĩa là | Bạn làm gì |
 | --- | --- | --- |
 | **Nháp** | Chưa ai duyệt, không đăng được | Đọc lại rồi bấm **Duyệt** |
-| **Đã duyệt** | Chờ đến giờ để bạn bấm nút đăng | Đổi ý thì bấm **Về Nháp**; muốn xoá hẳn cũng về Nháp trước. Sửa chữ hoặc ảnh thì bài tự về Nháp để duyệt lại |
+| **Đã duyệt** | Đã duyệt, chờ đến giờ thì ứng dụng tự đăng | Đổi ý thì bấm **Về Nháp**; muốn xoá hẳn cũng về Nháp trước. Sửa chữ hoặc ảnh thì bài tự về Nháp để duyệt lại |
 | **Đã đăng** | Đã xử lý xong, có link ở cột Kết quả | Link có chữ `dry-run` là chạy thử, đưa về Nháp được. Bài đăng thật thì không |
 | **Lỗi** | Đăng không được, lý do ghi bằng chữ đỏ | Bấm **Sửa** theo lý do, rồi **Duyệt** lại |
 
@@ -89,7 +91,7 @@ Muốn xem lại các lượt đăng và lỗi hay gặp, vào trang **Nhật k�
 | "Chưa chọn model cho Ollama" | Thiếu `OLLAMA_MODEL` | Điền tên model đã tải vào file `.env`, mở lại ứng dụng |
 | "Không kết nối được Ollama" | Ollama chưa mở | Mở Ollama, bấm **Viết lại** |
 | "AI không trả lời sau ... giây" | AI quá chậm | Bấm **Viết lại**. Vẫn chậm thì tăng số ở `AI_WRITER_TIMEOUT` trong file `.env` |
-| "Chưa có bài nào vừa Đã duyệt, vừa đến giờ và chưa có link" | Bài còn là Nháp, hoặc chưa tới giờ | Bấm **Duyệt**, hoặc **Sửa** lại giờ đăng |
+| "Đã duyệt" mà mãi chưa đăng | Ứng dụng đang tắt, hoặc chưa tới giờ | Mở ứng dụng; quá giờ thì ứng dụng đăng bù khi mở lại |
 | "Còn chữ [GIẢ LẬP]" | Bài do AI giả lập viết, chưa thay nội dung | Bấm **Sửa**, viết lại phần đó, rồi **Duyệt** |
 | "Video vượt quá 100 MB" hoặc "Chưa hỗ trợ video" | Video quá nặng hoặc sai loại | Nén hay cắt ngắn, xuất lại thành MP4 |
 | "Lần đăng trước bị ngắt giữa chừng" | Ứng dụng tắt đúng lúc đang đăng thật | **Mở Fanpage kiểm tra trước.** Chưa có bài thì bấm **Về Nháp** rồi **Duyệt** lại. Có rồi thì đừng duyệt, để khỏi đăng trùng |

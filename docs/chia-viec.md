@@ -4,7 +4,7 @@ Hệ thống chia thành 5 phần. Mỗi phần có một người phụ trách:
 
 | Phần | Phạm vi | Tệp chính |
 | --- | --- | --- |
-| 1. Quy trình và đăng bài | Điều kiện đăng, gửi Meta, chống đăng trùng | `harness/runtime.py`, `harness/dang_bai/`, `meta_client.py` |
+| 1. Quy trình và đăng bài | Điều kiện đăng, hẹn giờ tự đăng, gửi Meta, chống đăng trùng | `harness/runtime.py`, `harness/hen_gio.py`, `harness/dang_bai/`, `meta_client.py` |
 | 2. AI viết bài | Lời nhắc, chia góc viết, đọc kết quả AI | `harness/ai_viet/` |
 | 3. Dữ liệu và kho ảnh | Bảng dữ liệu, gắn thẻ, chọn ảnh cho bài | `harness/store/`, `db_migrations.py`, `harness/ai_viet/chon_anh.py`, trang Kho ảnh |
 | 4. Biên tập và duyệt bài | Trang Viết bài, trang Bài đăng, trạng thái bài | `static/viet.html`, `static/index.html`, `harness/web/api_viet.py`, `harness/web/api_bai_dang.py` |
@@ -16,7 +16,7 @@ Quy tắc chung: giữ `DRY_RUN=true` khi thử, không đưa khóa lên Git, ch
 
 - [ ] Nối khóa của Trang thử nghiệm và kiểm tra quyền, hạn dùng.
 - [ ] Đăng thật một bài chữ và một bài ảnh bằng bản hiện tại, ghi lại link.
-- [ ] Bấm đăng hai lần cùng một bài và xác nhận chỉ có một bài trên Trang.
+- [ ] Đặt hai bài cùng giờ và xác nhận bộ hẹn giờ chỉ đăng mỗi bài một lần.
 
 ## 2. AI viết bài
 
