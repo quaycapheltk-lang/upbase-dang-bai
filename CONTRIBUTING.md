@@ -4,7 +4,7 @@ Mỗi người nhận một việc, làm trên nhánh riêng, rồi mở PR (yê
 
 ## 1. Nhận việc
 
-Chọn một việc trong [docs/chia-viec.md](docs/chia-viec.md) hoặc mục Issues trên GitHub. Ghi tên mình vào issue để không ai làm trùng.
+Chọn một phần trong [docs/chia-viec.md](docs/chia-viec.md) rồi báo nhóm để không ai làm trùng.
 
 ## 2. Tạo nhánh
 
@@ -13,10 +13,10 @@ Nhánh là bản làm riêng, không ảnh hưởng người khác.
 ```bash
 git switch main
 git pull
-git switch -c viec-1-dang-video
+git switch -c phan-2-sua-loi-nhac
 ```
 
-Đặt tên nhánh: `viec-<số>-<tên-ngắn-không-dấu>`.
+Đặt tên nhánh: `phan-<số>-<tên-ngắn-không-dấu>`.
 
 ## 3. Làm và thử
 
@@ -38,13 +38,13 @@ Thêm chức năng thì thêm ít nhất một bài kiểm thử. `tests/ho_tro.
 ```bash
 git status
 git add <các-file-đã-sửa>
-git commit -m "feat: them dang video"
-git push -u origin viec-1-dang-video
+git commit -m "feat: sua loi nhac viet bai"
+git push -u origin phan-2-sua-loi-nhac
 ```
 
 Mở trang repo trên GitHub, bấm **Compare & pull request**. Trong PR ghi ba ý:
 
-1. Đã làm gì, thuộc issue số mấy (`Closes #1`).
+1. Đã làm gì, thuộc phần nào.
 2. Đã thử thế nào, kết quả kiểm thử ra sao.
 3. Phần nào chưa làm hoặc chưa chắc. Sửa giao diện thì kèm ảnh chụp.
 
@@ -57,7 +57,7 @@ Xung đột là khi hai người sửa cùng một chỗ.
 ```bash
 git switch main
 git pull
-git switch viec-1-dang-video
+git switch phan-2-sua-loi-nhac
 git merge main
 ```
 
@@ -65,7 +65,7 @@ Mở file bị báo, giữ phần đúng, xoá các dòng `<<<<<<<`, `=======`, 
 
 ## Quy tắc bắt buộc
 
-- **Không đăng thật.** Giữ `DRY_RUN=true`. Chỉ anh Kiệt quyết định bật đăng thật.
+- **Không đăng thật.** Giữ `DRY_RUN=true`. Chỉ bật đăng thật khi người phụ trách phần đăng bài đồng ý.
 - **Không đưa lên git:** `.env`, token, `data/`, `uploads/`. Lỡ đưa token lên thì báo ngay để thu hồi, xoá commit thôi là chưa đủ.
 - **Không push thẳng vào `main`.** Luôn qua PR.
 - **Chỉ sửa file trong phạm vi việc của mình.** Cần sửa file dùng chung thì báo nhóm trước, làm thành PR nhỏ riêng.

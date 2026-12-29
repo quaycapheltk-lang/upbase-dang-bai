@@ -1,9 +1,9 @@
 # Bước 0 — Thiết kế hệ thống Harness Đăng bài Tự động (Upbase)
 
-- **Repo kế thừa:** `/home/tuankiet/OpenBot/Shared/upbase-dang-bai` (nhánh `main`)
-- **Chủ dự án:** Anh Lê Tuấn Kiệt
+> Bản thiết kế ban đầu, giữ lại để tham khảo. Hệ thống hiện tại xem ở [README](../README.md).
+
 - **Trạng thái:** Thiết kế thuần (chưa chạy thật, chưa sửa `data/posts.db`, chưa tạo gì trên Notion, chưa đăng bài)
-- **Nguyên tắc an toàn:** Mặc định `DRY_RUN=true`; không gửi ra ngoài/Zalo tự động; không khóa cứng model viết bài khi anh chưa chốt; không lưu token trong code hay chat.
+- **Nguyên tắc an toàn:** Mặc định `DRY_RUN=true`; không gửi ra ngoài/Zalo tự động; không khóa cứng model viết bài khi chưa chốt; không lưu token trong code hay chat.
 
 ---
 
@@ -34,7 +34,7 @@ Giữ nguyên toàn bộ dữ liệu cũ trong bảng `posts`; chỉ bổ sung b
 ### 2.2. Lớp Chuẩn bị (Đề bài & Bản nháp AI viết)
 - **`content_drafts`**:
   - `id`, `brief_title`, `brief_input`, `asset_ids_json`, `prompt_template_id`
-  - `writer_provider` (`NULL` cho đến khi anh chốt: `deepseek | claude_code | custom`)
+  - `writer_provider` (`NULL` cho đến khi chốt: `deepseek | claude_code | custom`)
   - `generated_caption`, `generated_hashtags`, `generated_cta`
   - `review_note`, `reviewer`
   - `status` (`Ý tưởng | AI đang viết | Chờ duyệt | Sẵn sàng`)
@@ -120,7 +120,7 @@ Lưu cấu hình trong bảng **`workflows`** (`id`, `name`, `description`, `is_
 4. `gate_approval` — Cổng kiểm tra trạng thái `Đã duyệt` (nhánh `pass` / `skip`).
 5. `action_publish` — Đăng bài qua `meta_client.py` (kiểm tra `idempotency_key` + `DRY_RUN`).
 6. `action_writeback` — Cập nhật `Đã đăng` + link hoặc `Lỗi` + lý do vào SQLite (và đẩy sang Notion khi bật sync).
-7. `action_notify_log` — Tạo bản tóm tắt để anh Kiệt copy báo team qua Zalo (không tự gửi ra ngoài).
+7. `action_notify_log` — Tạo bản tóm tắt để người dùng chép gửi nhóm qua Zalo (không tự gửi ra ngoài).
 
 ---
 
@@ -130,17 +130,17 @@ Lưu cấu hình trong bảng **`workflows`** (`id`, `name`, `description`, `is_
   - `pull_publish_queue()`: kéo các dòng thay đổi từ DB Đăng bài trên Notion về SQLite (ưu tiên trạng thái duyệt từ Notion).
   - `push_publish_result(post_id)`: đẩy `Đã đăng` + `post_url` hoặc `Lỗi` + `error_note` lên lại Notion.
   - `sync_drafts()`: đồng bộ hai chiều bảng `content_drafts` để team xem/góp ý trên Notion.
-- Biến môi trường dự kiến (chỉ thêm vào `.env.example`, token thật nạp qua kênh an toàn khi anh cấp ở Bước 1):
+- Biến môi trường dự kiến (chỉ thêm vào `.env.example`, token thật nạp qua kênh an toàn ở Bước 1):
   - `NOTION_SYNC_ENABLED=false`
   - `NOTION_TOKEN=`
   - `NOTION_DB_STORAGE_ID=`
   - `NOTION_DB_DRAFTS_ID=`
   - `NOTION_DB_PUBLISH_ID=`
-  - `AI_WRITER_PROVIDER=` *(để trống đến khi anh chốt)*
+  - `AI_WRITER_PROVIDER=` *(để trống đến khi chốt)*
 
 ---
 
 ## 5. Điều kiện hoàn tất Bước 0 & Việc tiếp theo (Bước 1)
 
 - **Đã xong Bước 0:** Có đầy đủ thiết kế 3 lớp DB SQLite tương thích ngược `upbase-dang-bai`, đặc tả JSON cho Canvas Node-Graph, và giao diện Adapter đồng bộ Notion + AI Writer mở.
-- **Sẵn sàng vào Bước 1 (khi anh duyệt):** Viết migration tạo các bảng SQLite mới trong `upbase-dang-bai` (giữ nguyên `posts` cũ) và bộ test đọc/ghi 3 bài mẫu `DRY_RUN=true`.
+- **Sẵn sàng vào Bước 1 (sau khi duyệt):** Viết migration tạo các bảng SQLite mới trong `upbase-dang-bai` (giữ nguyên `posts` cũ) và bộ test đọc/ghi 3 bài mẫu `DRY_RUN=true`.

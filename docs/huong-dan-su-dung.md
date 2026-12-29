@@ -2,7 +2,7 @@
 
 Dành cho người không biết code. Làm theo từ trên xuống, bạn sẽ đi hết một vòng: AI viết, sửa, lên lịch, chạy thử.
 
-> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy dải vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy dải đỏ báo **ĐĂNG THẬT** hoặc nút màu cam **Đăng thật bài đến giờ**, hãy dừng lại và hỏi anh Kiệt.
+> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy dải vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy dải đỏ báo **ĐĂNG THẬT** hoặc nút màu cam **Đăng thật bài đến giờ**, bài sẽ lên Trang ngay khi bấm đăng và xác nhận.
 
 ## 1. Mở ứng dụng
 
@@ -40,6 +40,8 @@ Vào trang **Viết bài**, trang mở ra đầu tiên.
 - **Tự viết:** bấm **Tự viết bài** rồi gõ thẳng vào khung xem trước.
 
 Bấm vào chữ để sửa. Muốn AI sửa giúp thì ghi lời dặn vào ô **Muốn chỉnh gì?** rồi bấm **Sửa**. Nếu trang **Kho ảnh** có ảnh mang tên hoặc thẻ hợp chủ đề, AI tự ghép vào bài và ghi rõ ghép theo thẻ nào. Chưa ưng thì bấm **Đổi ảnh**, **Chọn từ kho** hoặc **Bỏ ảnh** ngay trên ảnh. Bài chưa có ảnh thì kéo thả ảnh hoặc video vào bài. Ảnh tối đa 10 MB, video MP4 hoặc MOV tối đa 100 MB.
+
+![Kho ảnh có gắn thẻ](anh/kho-anh.png)
 
 ## 4. Lên lịch
 
