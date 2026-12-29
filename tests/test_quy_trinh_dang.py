@@ -65,6 +65,16 @@ class QuyTrinhDang(TestCoRuntime):
         self.rt.run_due_posts()
         self.assertEqual(self.store.bao_cao_agent(1)["runs"], [])
 
+    def test_chay_thu_dong_thoi_khong_dang_trung(self) -> None:
+        self.bai()
+        self.rt.dang_bai.publisher = mock.Mock(return_value=PublishResult(ok=True, post_url="https://facebook.com/dry-run/page/posts/1"))
+        luong = [threading.Thread(target=self.rt.run_due_posts) for _ in range(4)]
+        for t in luong:
+            t.start()
+        for t in luong:
+            t.join()
+        self.assertEqual(self.rt.dang_bai.publisher.call_count, 1)
+
 
 class HenGio(TestCoRuntime):
     def test_tu_dang_bai_den_gio_khong_dung_bai_tuong_lai(self) -> None:

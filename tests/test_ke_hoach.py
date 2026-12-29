@@ -292,6 +292,65 @@ class ApiKeHoachTest(TestCoMayChu):
                 self.assertEqual(ma, 400)
                 self.assertTrue(kq["error"])
 
+    def test_duyet_lai_sau_khi_sua_o_bai_dang_khong_dang_ban_cu(self) -> None:
+        kh = self.tao(so=1)[1]["id"]
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 1)
+        nid = lich["muc"][0]["ngay_id"]
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[0], 200)
+        pid = self.store.get_ngay(nid)["post_id"]
+        # Sửa chữ ở trang Bài đăng -> bài về Nháp với nội dung mới
+        moi = "Nội dung mới đã sửa ở trang Bài đăng"
+        ma, kq = self.goi("PATCH", f"/api/posts/{pid}", {"content": moi})
+        self.assertEqual((ma, kq["post"]["status"]), (200, "Nháp"))
+        # Duyệt lại trên lịch -> phải giữ nội dung mới, không ghi đè lại bản cũ
+        ma, kq = self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")
+        self.assertEqual((ma, kq["muc"]["trang_thai"], kq["muc"]["noi_dung"]), (200, "da_duyet", moi))
+        self.assertEqual(self.store.get_post(pid)["content"], moi)
+        self.assertEqual(self.store.get_ngay(nid)["noi_dung"], moi)
+
+    def test_sua_ngay_trung_khong_lam_hong_post_va_chan_doi_gio_qua_khu(self) -> None:
+        kh = self.tao(so=2)[1]["id"]
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 2)
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/{kh}/duyet")[1]["da_duyet"], 2)
+        ds = self.store.ngay_cua_ke_hoach(kh)
+        nid1, ngay2, pid1 = ds[0]["id"], ds[1]["ngay"], ds[0]["post_id"]
+        post_truoc = self.store.get_post(pid1)
+        # Dời sang ngày đã có bài khác -> 400 và post cũ còn nguyên
+        self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid1}", {"ngay": ngay2, "gio": "10:00"})[0], 400)
+        self.assertEqual(self.store.get_post(pid1)["scheduled_at"], post_truoc["scheduled_at"])
+        self.assertEqual(self.store.get_post(pid1)["status"], "Đã duyệt")
+        # Dời bài đã duyệt về quá khứ -> 400 và post cũ còn nguyên
+        self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid1}", {"ngay": ngay(-1), "gio": "08:00"})[0], 400)
+        self.assertEqual(self.store.get_post(pid1)["scheduled_at"], post_truoc["scheduled_at"])
+        # Ảnh không hợp lệ (thư mục hoặc không tồn tại) -> 400
+        for ref_sai in (".", "../bi-mat.png", "khong-ton-tai.png"):
+            self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid1}", {"image_ref": ref_sai})[0], 400)
+
+    def test_co_logo_va_du_lieu_gu_la_khong_loi_500(self) -> None:
+        ma1, kq1 = self.tao(so=1, cac_ngay=[{"ngay": ngay(15)}], gu={"co_logo": 0.14})
+        self.assertEqual(ma1, 201)
+        self.assertEqual(self.store.get_ke_hoach(kq1["id"])["gu"]["co_logo"], 0.14)
+        ma2, kq2 = self.tao(
+            so=1,
+            cac_ngay=[{"ngay": ngay(16)}],
+            gu={"co_logo": "lon", "vi_tri_logo": ["la"], "logo_id": {"x": 1}, "san_pham_ids": [True, {}, "abc"]},
+        )
+        self.assertEqual(ma2, 201)
+        gu2 = self.store.get_ke_hoach(kq2["id"])["gu"]
+        self.assertEqual((gu2["co_logo"], gu2["vi_tri_logo"], gu2["logo_id"], gu2["san_pham_ids"]), (0.26, "tren-trai", 0, []))
+
+    def test_duyet_bai_dang_giu_cho_bi_bo_qua(self) -> None:
+        kh = self.tao(so=1)[1]["id"]
+        lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 1)
+        nid = lich["muc"][0]["ngay_id"]
+        self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{nid}/duyet")[0], 200)
+        pid = self.store.get_ngay(nid)["post_id"]
+        self.store.update_post(pid, {"idempotency_key": "dang-giu-cho"})
+        kq = self.store.duyet_ngay([nid], "thử")
+        self.assertEqual(kq["da_duyet"], 0)
+        self.assertEqual(len(kq["bo_qua"]), 1)
+        self.assertIn("giữ chỗ", kq["bo_qua"][0]["ly_do"])
+
     def test_trang_moi_mo_duoc(self) -> None:
         import urllib.request
 

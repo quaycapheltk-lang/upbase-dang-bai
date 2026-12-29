@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unicodedata
 import zipfile
+import zlib
 from io import BytesIO
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -103,7 +104,11 @@ def _doc_docx(du_lieu: bytes) -> str:
     try:
         with zipfile.ZipFile(BytesIO(du_lieu)) as zf:
             xml_data = _giai_nen_zip(zf, "word/document.xml")
-    except zipfile.BadZipFile as exc:
+    except RuntimeError as exc:
+        if "encrypted" in str(exc).lower() or "password" in str(exc).lower():
+            raise LoiDocTep("File .docx có mật khẩu bảo vệ. Hãy mở khóa rồi thử lại.") from exc
+        raise LoiDocTep("File .docx bị lỗi hoặc không đúng định dạng.") from exc
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError) as exc:
         raise LoiDocTep("File .docx bị lỗi hoặc không đúng định dạng.") from exc
     if b"<!DOCTYPE" in xml_data.upper() or b"<!ENTITY" in xml_data.upper():
         raise LoiDocTep("File .docx chứa XML không an toàn (DOCTYPE/ENTITY).")
@@ -184,9 +189,12 @@ def doc_tep(ten: str, du_lieu: bytes) -> str:
         raise LoiDocTep("File quá lớn, chỉ nhận tối đa 10 MB.")
     ext = Path(ten).suffix.lower()
     if ext in (".md", ".txt"):
+        la_utf16 = du_lieu.startswith(b"\xff\xfe") or du_lieu.startswith(b"\xfe\xff")
+        if not la_utf16 and b"\x00" in du_lieu:
+            raise LoiDocTep("File văn bản bị lỗi hoặc không phải tệp chữ.")
         van_ban = None
         for enc in ("utf-8-sig", "utf-16", "cp1258"):
-            if enc == "utf-16" and not (du_lieu.startswith(b"\xff\xfe") or du_lieu.startswith(b"\xfe\xff")):
+            if enc == "utf-16" and not la_utf16:
                 continue
             try:
                 van_ban = du_lieu.decode(enc)
@@ -195,11 +203,15 @@ def doc_tep(ten: str, du_lieu: bytes) -> str:
                 continue
         if van_ban is None:
             van_ban = du_lieu.decode("cp1258", errors="replace")
-        return _lam_sach(van_ban)
-    if ext == ".docx":
-        return _lam_sach(_doc_docx(du_lieu))
-    if ext == ".doc":
-        return _lam_sach(_doc_doc(du_lieu))
-    if ext == ".pdf":
+        sach = _lam_sach(van_ban)
+    elif ext == ".docx":
+        sach = _lam_sach(_doc_docx(du_lieu))
+    elif ext == ".doc":
+        sach = _lam_sach(_doc_doc(du_lieu))
+    elif ext == ".pdf":
         return _doc_pdf(du_lieu)
-    raise LoiDocTep("Chỉ nhận file .md, .txt, .docx, .doc hoặc .pdf.")
+    else:
+        raise LoiDocTep("Chỉ nhận file .md, .txt, .docx, .doc hoặc .pdf.")
+    if not sach.strip():
+        raise LoiDocTep("File không có nội dung văn bản.")
+    return sach

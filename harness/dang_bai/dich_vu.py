@@ -107,9 +107,8 @@ class DichVuDangBai:
             ket_qua = self._ket_qua(
                 post_id, dry_run, ok=res.ok, post_url=res.post_url, error=res.error, chua_ro=res.chua_ro,
             )
-            if not dry_run:
-                # Đăng thật: ghi ngay khi còn giữ khoá.
-                self.ghi_ket_qua(ket_qua)
+            # Ghi kết quả ngay khi còn giữ khoá để hai lượt chạy đồng thời (cả chạy thử) không đăng trùng.
+            self.ghi_ket_qua(ket_qua)
             return ket_qua
 
     def ghi_ket_qua(self, ket_qua: dict[str, Any]) -> dict[str, Any] | None:

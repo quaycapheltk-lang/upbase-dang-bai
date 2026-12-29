@@ -6,6 +6,7 @@ import json
 import re
 from datetime import date, datetime, timedelta
 from http import HTTPStatus
+from pathlib import Path
 from typing import Any
 
 from harness.ai_viet.chon_anh import la_logo
@@ -47,15 +48,21 @@ def _doc_gu(rt: Any, vao: Any) -> dict[str, Any]:
     gu["cach_ve"] = "kho" if vao.get("cach_ve") == "kho" else "codex"
     gu["ti_le"] = "4:5" if vao.get("ti_le") == "4:5" else "1:1"
     gu["co_chu"] = vao.get("co_chu") is not False
-    gu["vi_tri_logo"] = vao.get("vi_tri_logo") if vao.get("vi_tri_logo") in TEN_GOC else "tren-trai"
-    gu["co_logo"] = {"nho": 0.14, "vua": 0.2, "lon": 0.26}.get(vao.get("co_logo"), 0.2)
+    vi_tri = vao.get("vi_tri_logo")
+    gu["vi_tri_logo"] = vi_tri if isinstance(vi_tri, str) and vi_tri in TEN_GOC else "tren-trai"
+    co_logo_vao = vao.get("co_logo")
+    co_logo_map = {"nho": 0.14, "vua": 0.2, "lon": 0.26, 0.14: 0.14, 0.2: 0.2, 0.26: 0.26}
+    gu["co_logo"] = co_logo_map.get(co_logo_vao, 0.2) if isinstance(co_logo_vao, (str, int, float)) and not isinstance(co_logo_vao, bool) else 0.2
     kho = {a["id"]: a for a in rt.store.list_assets() if a["local_path"]}
-    logo = kho.get(vao.get("logo_id") or 0)
+    logo_id = vao.get("logo_id")
+    logo = kho.get(logo_id) if type(logo_id) is int else None
     if logo is not None and not logo["local_path"].lower().endswith(".png"):
         raise ValueError("Logo cần là file PNG nền trong suốt.")
     gu["logo_id"] = logo["id"] if logo else 0
     chon = vao.get("san_pham_ids") if isinstance(vao.get("san_pham_ids"), list) else []
-    gu["san_pham_ids"] = [i for i in chon if i in kho and not la_logo(kho[i]) and not la_video(kho[i]["local_path"])]
+    gu["san_pham_ids"] = list(dict.fromkeys(
+        i for i in chon if type(i) is int and i in kho and not la_logo(kho[i]) and not la_video(kho[i]["local_path"])
+    ))
     return gu
 
 
@@ -223,11 +230,14 @@ def sua_ngay(req: YeuCau) -> PhanHoi:
     if "dac_biet" in data:
         doi["dac_biet"] = int(bool(data["dac_biet"]))
     if isinstance(data.get("anh_goc_ids"), list):
-        doi["anh_goc_json"] = json.dumps([i for i in data["anh_goc_ids"] if isinstance(i, int) and store.get_asset(i)][:3])
+        doi["anh_goc_json"] = json.dumps(list(dict.fromkeys(i for i in data["anh_goc_ids"] if type(i) is int and store.get_asset(i)))[:3])
     if "image_ref" in data:
         ref = str(data["image_ref"] or "").strip()
-        if ref and not re.match(r"https?://", ref) and not (req.runtime.uploads_dir / ref).resolve().is_relative_to(req.runtime.uploads_dir.resolve()):
-            raise ValueError("Ảnh không hợp lệ.")
+        if ref and not re.match(r"https?://", ref):
+            root = req.runtime.uploads_dir.resolve()
+            dich = (root / ref).resolve()
+            if Path(ref).name != ref or dich.parent != root or not dich.is_file():
+                raise ValueError("Ảnh không hợp lệ.")
         doi["image_ref"] = ref
     for k, ham in (("ngay", _ngay), ("gio", lambda v: _gio(v, trong=False))):
         if k in data:
@@ -238,20 +248,7 @@ def sua_ngay(req: YeuCau) -> PhanHoi:
         raise ValueError("Nội dung bài không được để trống.")
     if not doi:
         return _tra_ngay(req)
-    post = store.get_post(n["post_id"]) if n["post_id"] else None
-    if post is not None:
-        if {"ngay", "gio"} >= set(doi) and post["status"] == "Đã duyệt" and not post["idempotency_key"]:
-            # Chỉ dời giờ thì bài vẫn được duyệt; chữ và ảnh không đổi.
-            ngay_cu, gio_cu = post["scheduled_at"].split(" ", 1)
-            store.update_post(post["id"], {"scheduled_at": f"{doi.get('ngay', ngay_cu)} {doi.get('gio', gio_cu)}"})
-        elif set(doi) & {"noi_dung", "image_ref", "ngay", "gio"}:
-            store.go_bai_cua_ngay(req.id)
-    if doi.keys() & {"noi_dung", "image_ref"}:
-        doi["canh_bao"] = ""  # người dùng đã tự xem và sửa
-        co_chu, co_anh = doi.get("noi_dung", n["noi_dung"]), doi.get("image_ref", n["image_ref"])
-        if co_chu and co_anh and n["buoc"] in (VIET, VE, LOI):
-            doi |= {"buoc": XONG, "loi": "", "hen_lai": ""}
-    store.sua_ngay(req.id, doi)
+    store.cap_nhat_ngay_nguoi_dung(req.id, doi)
     return _tra_ngay(req)
 
 

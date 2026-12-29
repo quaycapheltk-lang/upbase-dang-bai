@@ -94,7 +94,11 @@ class BoDung:
                     self._dang_lam.discard(khoa)
                 self.danh_thuc()
 
-        be.submit(chay)
+        try:
+            be.submit(chay)
+        except RuntimeError:
+            with self._khoa:
+                self._dang_lam.discard(khoa)
 
     def dang_lam(self) -> set[int]:
         with self._khoa:
@@ -105,7 +109,7 @@ class BoDung:
     def len_y(self, kh_id: int) -> None:
         kho = [a for a in self.store.list_assets() if a["local_path"] and not la_logo(a) and not la_video(a["local_path"])]
         truot = 0
-        while True:
+        while not self._dung:
             kh = self.store.get_ke_hoach(kh_id)
             if kh is None or kh["trang_thai"] != "len_y":
                 return
@@ -134,9 +138,12 @@ class BoDung:
             for n in con:
                 if n["ngay"] in y:
                     self.store.sua_ngay(n["id"], {**y[n["ngay"]], "loi": ""}, phien=n["phien"])
+        if self._dung:
+            return
+        gio_chung = kh["gio"] or GIO_MAC_DINH
         for n in self.store.ngay_cua_ke_hoach(kh_id):
             if not n["gio"]:
-                self.store.sua_ngay(n["id"], {"gio": kh["gio"]}, phien=n["phien"])
+                self.store.sua_ngay(n["id"], {"gio": gio_chung}, phien=n["phien"])
         # Tinh chỉnh: dừng cho người dùng chỉnh ý từng ngày rồi mới tốn lượt viết và vẽ.
         tinh_chinh = kh["che_do"] == "tinh_chinh"
         self.store.chuyen_buoc(kh_id, "len_y", "chot_y" if tinh_chinh else "viet")

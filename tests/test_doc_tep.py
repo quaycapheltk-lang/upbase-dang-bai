@@ -92,6 +92,23 @@ class TestDocTepDocx(unittest.TestCase):
         with self.assertRaisesRegex(LoiDocTep, "quá lớn khi giải nén"):
             doc_tep("bomb.docx", buf2.getvalue())
 
+    def test_docx_hong_nen_ma_hoa_va_tep_rong_nhi_phan(self):
+        import zlib
+
+        hop_le = tao_docx("<w:p><w:r><w:t>Nội dung đủ dài để nén</w:t></w:r></w:p>")
+        with mock.patch("harness.ke_hoach.doc_tep._giai_nen_zip", side_effect=zlib.error("corrupt")):
+            with self.assertRaisesRegex(LoiDocTep, "bị lỗi"):
+                doc_tep("hong.docx", hop_le)
+        with mock.patch("harness.ke_hoach.doc_tep._giai_nen_zip", side_effect=RuntimeError("File is encrypted, password required")):
+            with self.assertRaisesRegex(LoiDocTep, "mật khẩu"):
+                doc_tep("khoa.docx", hop_le)
+        with self.assertRaisesRegex(LoiDocTep, "không có nội dung"):
+            doc_tep("rong.docx", tao_docx("<w:p></w:p>"))
+        with self.assertRaisesRegex(LoiDocTep, "không có nội dung"):
+            doc_tep("rong.txt", b"   \n\t\n")
+        with self.assertRaisesRegex(LoiDocTep, "không phải tệp chữ"):
+            doc_tep("gia.txt", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+
 
 class TestDocTepPdf(unittest.TestCase):
     def _doc(self, ra=b"", loi=b"", ma=0):

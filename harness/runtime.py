@@ -181,7 +181,7 @@ class AppRuntime:
         try:
             for post_id in post_ids:
                 ket_qua = self.dang_bai.dang_mot_bai(post_id, dry_run=self.dry_run)
-                bai = self.dang_bai.ghi_ket_qua(ket_qua)
+                bai = self.store.get_post(post_id)
                 xong.append({**ket_qua, "status": bai["status"] if bai else "Lỗi"})
                 self.store.append_step_log(
                     run_id, f"bai-{post_id}", "dang_bai",

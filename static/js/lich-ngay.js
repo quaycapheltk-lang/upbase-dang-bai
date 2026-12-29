@@ -18,10 +18,12 @@ export function taoCanhNgay(ctx) {
   let tab = 0;
   let tenTrang = "Trang của bạn";
   let oDangMoLoiDan = ""; // "viet" | "ve" | ""
+  let chuLoiDan = "";
   let chuKy = "";           // dấu của dữ liệu đang hiện, không đổi thì không vẽ lại
   let choVe = false;        // có dữ liệu mới nhưng người dùng đang gõ hoặc đang bấm
   let dangNhan = false;
-  let dangLuu = Promise.resolve(); // các lần tự lưu nối đuôi nhau; nút Duyệt chờ lưu xong
+  let soDangLuu = 0;
+  let dangLuu = Promise.resolve(true); // các lần tự lưu nối đuôi nhau; nút Duyệt chờ lưu xong
   const taiTruoc = new Set();
   let hoatCanhDangChay = null, henRa = null, huongRa = 1;
 
@@ -39,7 +41,7 @@ export function taoCanhNgay(ctx) {
   function veLaiKhiRanh() {
     if (!iso || henRa) return;
     if (kyHieu() === chuKy) { choVe = false; return; }
-    if (dangNhan || oConTroDangGo()) { choVe = true; return; }
+    if (dangNhan || oConTroDangGo() || soDangLuu > 0) { choVe = true; return; }
     const khung = document.getElementById("khungChiTiet");
     const cuon = khung.scrollTop;
     ve();
@@ -49,6 +51,7 @@ export function taoCanhNgay(ctx) {
   // Tự lưu: ghi nền, giữ nguyên ô đang mở. Chỉ vẽ lại nếu bài đổi trạng thái.
   function tuLuu(m, thayDoi, loiNhan = "Đã lưu") {
     const luc = iso, cu = m.trang_thai;
+    soDangLuu++;
     dangLuu = dangLuu.then(async () => {
       try {
         const { muc } = await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, thayDoi);
@@ -64,6 +67,10 @@ export function taoCanhNgay(ctx) {
         thongBao(cu === "da_duyet" && muc.trang_thai === "cho_duyet" ? "Đã lưu. Bài về Chờ duyệt." : loiNhan);
         return true;
       } catch (err) { thongBao(err.message); return false; }
+      finally {
+        soDangLuu = Math.max(0, soDangLuu - 1);
+        if (soDangLuu === 0 && choVe) hoi();
+      }
     });
     return dangLuu;
   }
@@ -71,15 +78,22 @@ export function taoCanhNgay(ctx) {
   function dangLoiDan(ngayId, loai) {
     const khoa = `${loai}:${ngayId}`;
     if (oDangMoLoiDan !== khoa) return "";
-    const o = el("input", { type: "text", maxlength: 1000, placeholder: loai === "viet" ? "Ví dụ: viết gọn hơn, nhắc tới giờ tan làm" : "Ví dụ: nền ấm hơn, bỏ bớt chữ trên ảnh", "aria-label": "Dặn ngắn cho lần làm lại" });
+    const o = el("input", {
+      type: "text", maxlength: 1000, value: chuLoiDan,
+      placeholder: loai === "viet" ? "Ví dụ: viết gọn hơn, nhắc tới giờ tan làm" : "Ví dụ: nền ấm hơn, bỏ bớt chữ trên ảnh",
+      "aria-label": "Dặn ngắn cho lần làm lại",
+      oninput: () => { chuLoiDan = o.value; },
+    });
     const gui = el("button", {
       type: "button", className: "btn-primary btn-sm",
       onclick: async (e) => {
         const b = e.currentTarget;
         b.disabled = true;
         try {
+          await dangLuu;
           const m = await api("POST", `/api/ke-hoach/ngay/${ngayId}/${loai === "viet" ? "viet-lai" : "ve-lai"}`, { loi_dan: o.value });
           oDangMoLoiDan = "";
+          chuLoiDan = "";
           ctx.thayMuc(m.muc);
           thongBao(loai === "viet" ? "Đang viết lại bài này." : "Đang vẽ lại ảnh.");
         } catch (err) { thongBao(err.message); b.disabled = false; }
@@ -87,7 +101,7 @@ export function taoCanhNgay(ctx) {
     }, "Gửi dặn");
     o.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gui.click(); } });
     setTimeout(() => o.focus(), 0);
-    return el("div", { className: "loi-dan-tai-cho" }, o, gui, el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { oDangMoLoiDan = ""; ve(); } }, "Huỷ"));
+    return el("div", { className: "loi-dan-tai-cho" }, o, gui, el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { oDangMoLoiDan = ""; chuLoiDan = ""; ve(); } }, "Huỷ"));
   }
 
   function veY(m) {
@@ -151,7 +165,8 @@ export function taoCanhNgay(ctx) {
           const b = e.currentTarget;
           b.disabled = true;
           try {
-            await dangLuu;
+            const ok = await dangLuu;
+            if (!ok) { b.disabled = false; return; }
             const kq = await api("POST", `/api/ke-hoach/ngay/${m.ngay_id}/duyet`);
             ctx.thayMuc(kq.muc);
             const keTiep = ctx.timNgayChoDuyetKeTiep(iso, m.ke_hoach_id);
@@ -186,7 +201,8 @@ export function taoCanhNgay(ctx) {
         },
       }, "Làm lại bài");
       if (m.noi_dung) { // bài đã viết xong, thường chỉ lỡ giờ đăng
-        const ngayMoi = el("input", { type: "date", value: iso, min: ctx.homNay(), "aria-label": "Ngày đăng lại" });
+        const macDinhNgay = iso < ctx.homNay() ? ctx.homNay() : iso;
+        const ngayMoi = el("input", { type: "date", value: macDinhNgay, min: ctx.homNay(), "aria-label": "Ngày đăng lại" });
         const gioMoi = el("input", { type: "time", value: m.gio || "09:00", "aria-label": "Giờ đăng lại" });
         hanh.append(
           el("div", { className: "chon-gio-lai" }, ngayMoi, gioMoi),
@@ -195,25 +211,41 @@ export function taoCanhNgay(ctx) {
             onclick: async (e) => {
               const b = e.currentTarget;
               b.disabled = true;
+              let daDoi = false;
               try {
+                const ok = await dangLuu;
+                if (!ok) { b.disabled = false; return; }
                 await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { ngay: ngayMoi.value, gio: gioMoi.value });
+                daDoi = true;
                 await api("POST", `/api/ke-hoach/ngay/${m.ngay_id}/duyet`);
                 thongBao("Đã đổi giờ và duyệt lại bài.");
                 await ctx.taiLai();
-              } catch (err) { thongBao(err.message); b.disabled = false; }
+                if (ngayMoi.value && ngayMoi.value !== iso) ctx.chuyenNgay(ngayMoi.value, 1);
+              } catch (err) {
+                thongBao(err.message);
+                if (daDoi) await ctx.taiLai().catch(() => {});
+                b.disabled = false;
+              }
             },
           }, "Đổi giờ và duyệt lại"));
       }
-      hanh.append(thuLai);
+      if (m.post_id === null) hanh.append(thuLai);
     } else if (m.trang_thai === "da_dang") {
       if (m.chay_thu) khoi.push(el("p", { className: "note" }, "Bài này chỉ đăng thử, chưa lên Facebook thật."));
       else if (m.post_url) hanh.append(el("a", { className: "btn-link btn-primary", href: m.post_url, target: "_blank", rel: "noopener" }, "Xem trên Facebook", icon("mo-ngoai")));
     }
 
     if (m.ngay_id !== null && m.trang_thai !== "len_y" && m.trang_thai !== "chot_y" && m.trang_thai !== "da_dang") {
+      const batLoiDan = async (loai) => {
+        await dangLuu;
+        const k = `${loai}:${m.ngay_id}`;
+        if (oDangMoLoiDan !== k) chuLoiDan = "";
+        oDangMoLoiDan = oDangMoLoiDan === k ? "" : k;
+        ve();
+      };
       const phu = el("div", { className: "cot-hanh-phu" },
-        el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { const k = `viet:${m.ngay_id}`; oDangMoLoiDan = oDangMoLoiDan === k ? "" : k; ve(); } }, "Viết lại"),
-        el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { const k = `ve:${m.ngay_id}`; oDangMoLoiDan = oDangMoLoiDan === k ? "" : k; ve(); } }, "Vẽ lại ảnh"),
+        el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => batLoiDan("viet") }, "Viết lại"),
+        el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => batLoiDan("ve") }, "Vẽ lại ảnh"),
         el("button", {
           type: "button", className: "btn-nhat btn-sm",
           onclick: () => chonTuKho(async (asset) => {
@@ -328,6 +360,7 @@ export function taoCanhNgay(ctx) {
     iso = ngayMoi;
     tab = 0;
     oDangMoLoiDan = "";
+    chuLoiDan = "";
     huongRa = huong >= 0 ? 1 : -1;
     taiTruocAnhKe(iso);
     const khung = document.getElementById("khungChiTiet");
@@ -374,8 +407,9 @@ export function taoCanhNgay(ctx) {
 
   // Có dữ liệu mới trong lúc gõ hoặc bấm: đợi buông tay rồi mới vẽ lại.
   const hoi = () => setTimeout(() => { if (choVe) veLaiKhiRanh(); }, 0);
-  document.addEventListener("pointerdown", () => { dangNhan = true; }, true);
+  document.addEventListener("pointerdown", (e) => { if (e.button === 0) dangNhan = true; }, true);
   for (const ten of ["pointerup", "pointercancel"]) document.addEventListener(ten, () => setTimeout(() => { dangNhan = false; hoi(); }, 0), true);
+  window.addEventListener("blur", () => { if (dangNhan) { dangNhan = false; hoi(); } });
   document.getElementById("khungChiTiet").addEventListener("focusout", hoi);
 
   return {

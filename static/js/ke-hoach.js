@@ -124,6 +124,7 @@ function luuNhap() {
       const data = {
         che_do: state.che_do, ngay: state.ngay, ten: $("tenDot").value, tenDaSua: mocDuocChonDuLieu(),
         chien_luoc: $("chienLuoc").value, gio: state.gio, theoChienLuoc: state.theoChienLuoc,
+        cach_ve: state.cach_ve,
         mau: state.mau, phong_cach: state.phong_cach, phongCachTuMoTa: state.phongCachTuMoTa,
         khung_canh: state.khung_canh, bo_cuc: state.bo_cuc, co_chu: state.co_chu, kieu_chu: state.kieu_chu,
         ti_le: state.ti_le, dongLogo: state.dongLogo, logo_id: state.logo_id, vi_tri_logo: state.vi_tri_logo,
@@ -630,7 +631,7 @@ async function guiKeHoach(e) {
     co_chu: state.co_chu,
     cach_ve: state.cach_ve,
     ti_le: state.ti_le,
-    co_logo: CO_LOGO_SO[state.co_logo] || 0.2,
+    co_logo: state.co_logo,
     vi_tri_logo: state.vi_tri_logo,
     logo_id: state.dongLogo && state.logo_id ? state.logo_id : 0,
     san_pham_ids: state.san_pham_ids,
@@ -811,8 +812,64 @@ async function khoiDong() {
   $("formKeHoach").hidden = false;
   ganSuKien();
 
-  // Lấy gu của kế hoạch gần nhất và nháp trong localStorage song song với danh mục
+  // Theo dõi các tương tác sớm để dữ liệu tải nền không ghi đè chữ hay lựa chọn người dùng vừa nhập.
+  let daTuSua = false;
+  const oDaGo = new Set();
+  for (const id of ["tenDot", "chienLuoc", "tranh", "ghiChuAnh", "giongVan", "phongCachChu"]) {
+    $(id).addEventListener("input", () => { daTuSua = true; oDaGo.add(id); });
+  }
+  $("formKeHoach").addEventListener("change", () => { daTuSua = true; });
+  $("formKeHoach").addEventListener("click", (e) => { if (e.target.closest("button")) daTuSua = true; });
+
+  // Khôi phục nháp cục bộ và vẽ form ngay, không để người dùng gõ vào form rỗng rồi bị ghi đè.
   const nhap = docNhap();
+  if (nhap) {
+    if (nhap.chien_luoc) state.chien_luoc = nhap.chien_luoc;
+    if (nhap.gio) state.gio = nhap.gio;
+    if (typeof nhap.theoChienLuoc === "boolean") state.theoChienLuoc = nhap.theoChienLuoc;
+    if (nhap.cach_ve === "kho" || nhap.cach_ve === "codex") state.cach_ve = nhap.cach_ve;
+    if (Array.isArray(nhap.mau)) state.mau = nhap.mau;
+    if (nhap.phong_cach) state.phong_cach = nhap.phong_cach;
+    if (nhap.phongCachTuMoTa !== undefined) state.phongCachTuMoTa = nhap.phongCachTuMoTa;
+    if (nhap.khung_canh) state.khung_canh = nhap.khung_canh;
+    if (nhap.bo_cuc) state.bo_cuc = nhap.bo_cuc;
+    if (typeof nhap.co_chu === "boolean") state.co_chu = nhap.co_chu;
+    if (nhap.kieu_chu) state.kieu_chu = nhap.kieu_chu;
+    if (nhap.ti_le) state.ti_le = nhap.ti_le;
+    if (typeof nhap.dongLogo === "boolean") state.dongLogo = nhap.dongLogo;
+    if (nhap.logo_id !== undefined) state.logo_id = nhap.logo_id;
+    if (nhap.vi_tri_logo) state.vi_tri_logo = nhap.vi_tri_logo;
+    if (nhap.co_logo) state.co_logo = nhap.co_logo;
+    if (Array.isArray(nhap.san_pham_ids)) state.san_pham_ids = nhap.san_pham_ids;
+    state.tranh = nhap.tranh ?? state.tranh;
+    state.ghi_chu_anh = nhap.ghi_chu_anh ?? state.ghi_chu_anh;
+    state.giong_van = nhap.giong_van ?? state.giong_van;
+    if (nhap.tungNgay) state.tungNgay = nhap.tungNgay;
+    if (typeof nhap.moTungNgay === "boolean") state.moTungNgay = nhap.moTungNgay;
+    state.tenDaSua = Boolean(nhap.tenDaSua);
+  }
+  state.che_do = cheDoDau;
+  dienFormTuState();
+  if (nhap?.ten && nhap.tenDaSua) $("tenDot").value = nhap.ten;
+
+  const veToanBo = () => {
+    veDaiNgay();
+    veCheDo();
+    veGio();
+    veMau();
+    vePhongCach();
+    veKhungCanh();
+    veBoCuc();
+    veKieuChu();
+    veLogo();
+    veCachVe();
+    veDanhSachNgay();
+    veGiongVan();
+    capNhatXemTruoc();
+  };
+  veToanBo();
+
+  // Lấy gu của kế hoạch gần nhất song song với danh mục kho ảnh
   const taiDuLieu = (async () => {
     try {
       const [lich, kho] = await Promise.all([api("GET", "/api/lich"), api("GET", "/api/assets")]);
@@ -836,65 +893,39 @@ async function khoiDong() {
 
   const { guCu, gioCu } = await taiDuLieu;
 
-  // Mặc định ban đầu
-  if (guCu) {
+  // Chỉ áp gu đợt trước khi chưa có nháp cục bộ và người dùng chưa chỉnh form.
+  if (guCu && !nhap && !daTuSua) {
     mocGopGuVaoState(guCu);
     if (guCu.cach_ve) state.cach_ve = guCu.cach_ve;
-    if ("logo_id" in guCu) state.dongLogo = Boolean(guCu.logo_id); // giữ lựa chọn của đợt trước
+    if ("logo_id" in guCu) state.dongLogo = Boolean(guCu.logo_id);
     if (state.cach_ve !== "kho") state.cach_ve = "codex";
     if (gioCu) state.gio = gioCu;
     $("ghiNhoGuCu").textContent = "Đang dùng lại gu của đợt trước";
+    if (!oDaGo.has("tranh")) $("tranh").value = state.tranh || "";
+    if (!oDaGo.has("ghiChuAnh")) $("ghiChuAnh").value = state.ghi_chu_anh || "";
+    if (!oDaGo.has("giongVan")) $("giongVan").value = state.giong_van || "";
   }
-  // Logo mặc định: tên chứa "Asset 5" hoặc logo đầu tiên
+  // Logo mặc định: kiểm tra sau khi đã áp nháp/gu cũ để tự chuyển nếu logo cũ bị xoá.
   if (logos.length) {
     const macDinhLogo = logos.find((l) => l.name.toLowerCase().includes("asset 5")) || logos[0];
     if (!state.logo_id || !logos.some((l) => l.id === state.logo_id)) state.logo_id = macDinhLogo.id;
   }
 
-  // Nháp ghi đè (chỉ những phần người dùng đã sửa)
-  if (nhap) {
-    if (nhap.chien_luoc) state.chien_luoc = nhap.chien_luoc;
-    if (nhap.gio) state.gio = nhap.gio;
-    if (typeof nhap.theoChienLuoc === "boolean") state.theoChienLuoc = nhap.theoChienLuoc;
-    if (Array.isArray(nhap.mau)) state.mau = nhap.mau;
-    if (nhap.phong_cach) state.phong_cach = nhap.phong_cach;
-    if (nhap.phongCachTuMoTa !== undefined) state.phongCachTuMoTa = nhap.phongCachTuMoTa;
-    if (nhap.khung_canh) state.khung_canh = nhap.khung_canh;
-    if (nhap.bo_cuc) state.bo_cuc = nhap.bo_cuc;
-    if (typeof nhap.co_chu === "boolean") state.co_chu = nhap.co_chu;
-    if (nhap.kieu_chu) state.kieu_chu = nhap.kieu_chu;
-    if (nhap.ti_le) state.ti_le = nhap.ti_le;
-    if (typeof nhap.dongLogo === "boolean") state.dongLogo = nhap.dongLogo;
-    if (nhap.logo_id !== undefined) state.logo_id = nhap.logo_id;
-    if (nhap.vi_tri_logo) state.vi_tri_logo = nhap.vi_tri_logo;
-    if (nhap.co_logo) state.co_logo = nhap.co_logo;
-    if (Array.isArray(nhap.san_pham_ids)) state.san_pham_ids = nhap.san_pham_ids;
-    state.tranh = nhap.tranh ?? state.tranh;
-    state.ghi_chu_anh = nhap.ghi_chu_anh ?? state.ghi_chu_anh;
-    state.giong_van = nhap.giong_van ?? state.giong_van;
-    if (nhap.tungNgay) state.tungNgay = nhap.tungNgay;
-    if (typeof nhap.moTungNgay === "boolean") state.moTungNgay = nhap.moTungNgay;
-    dienFormTuState();
-    if (nhap.ten && nhap.tenDaSua) $("tenDot").value = nhap.ten;
+  if (guCu && !nhap && !daTuSua) {
+    veGio();
+    veMau();
+    vePhongCach();
+    veKhungCanh();
+    veBoCuc();
+    veKieuChu();
+    veCachVe();
+    veGiongVan();
   } else {
-    dienFormTuState();
+    veSanPham();
   }
-
-  // Đảm bảo chế độ lấy từ URL nếu có truyền vào
-  state.che_do = cheDoDau;
-
-  veDaiNgay();
-  veCheDo();
-  veGio();
-  veMau();
-  vePhongCach();
-  veKhungCanh();
-  veBoCuc();
-  veKieuChu();
   veLogo();
-  veCachVe();
-  veDanhSachNgay();
-  veGiongVan();
+  // Không vẽ lại danh sách từng ngày nếu người dùng đang gõ trong đó.
+  if (!document.activeElement?.closest?.("#danhSachNgay")) veDanhSachNgay();
   capNhatXemTruoc();
 }
 

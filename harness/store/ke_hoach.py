@@ -125,6 +125,57 @@ class KeHoachMixin:
                 (now_text(), kh_id),
             ).rowcount
 
+    def cap_nhat_ngay_nguoi_dung(self, ngay_id: int, doi: dict[str, Any]) -> None:
+        """Người dùng sửa ngày trên lịch: cập nhật ngày và bài đăng liên kết trong cùng một giao dịch."""
+        cot = {k: v for k, v in doi.items() if k in COT_NGAY}
+        if not cot:
+            return
+        now = now_text()
+        with self._lock, self._connect() as conn:
+            row_n = conn.execute("SELECT * FROM ke_hoach_ngay WHERE id = ?", (ngay_id,)).fetchone()
+            if row_n is None:
+                return
+            n = dict(row_n)
+            row_p = conn.execute("SELECT * FROM posts WHERE id = ?", (n["post_id"],)).fetchone() if n["post_id"] else None
+            post = dict(row_p) if row_p is not None else None
+            xoa_post_id: int | None = None
+            doi_gio_post: tuple[str, int] | None = None
+            if post is not None:
+                if {"ngay", "gio"} >= set(cot) and post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip() and not (post["post_url"] or "").strip():
+                    ngay_cu, gio_cu = post["scheduled_at"].split(" ", 1)
+                    luc_moi = f"{cot.get('ngay', ngay_cu)} {cot.get('gio', gio_cu)}"
+                    if luc_moi <= now[:16]:
+                        raise ValueError("Đã qua giờ đăng, hãy chọn giờ muộn hơn.")
+                    doi_gio_post = (luc_moi, post["id"])
+                elif set(cot) & {"noi_dung", "image_ref", "ngay", "gio"}:
+                    if not con_sua_duoc(post):
+                        raise ValueError("Bài này đã lên Trang hoặc đang đăng nên không sửa được nữa.")
+                    cot.setdefault("noi_dung", post["content"])
+                    cot.setdefault("image_ref", post["image_ref"])
+                    cot["post_id"] = None
+                    xoa_post_id = post["id"]
+            if cot.keys() & {"noi_dung", "image_ref"}:
+                cot["canh_bao"] = ""
+                co_chu = cot.get("noi_dung", n["noi_dung"])
+                co_anh = cot.get("image_ref", n["image_ref"])
+                if co_chu and co_anh and n["buoc"] in (VIET, VE, LOI):
+                    cot |= {"buoc": XONG, "loi": "", "hen_lai": ""}
+            dat = ", ".join(f"{k} = ?" for k in cot)
+            try:
+                conn.execute(
+                    f"UPDATE ke_hoach_ngay SET {dat}, phien = phien + 1, updated_at = ? WHERE id = ?",
+                    (*cot.values(), now, ngay_id),
+                )
+            except sqlite3.IntegrityError:
+                raise ValueError("Ngày đó đã có bài khác trong kế hoạch.") from None
+            if doi_gio_post is not None:
+                conn.execute(
+                    "UPDATE posts SET scheduled_at = ?, updated_at = ? WHERE id = ?",
+                    (doi_gio_post[0], now, doi_gio_post[1]),
+                )
+            elif xoa_post_id is not None:
+                conn.execute("DELETE FROM posts WHERE id = ?", (xoa_post_id,))
+
     def duyet_ngay(self, ngay_ids: list[int], nguoi_duyet: str) -> dict[str, Any]:
         """Người duyệt đồng ý: tạo (hoặc cập nhật) bài Đã duyệt đúng ngày giờ. Trả số bài và lý do ngày bị bỏ qua."""
         now, bay_gio = now_text(), now_text()[:16]
@@ -135,13 +186,20 @@ class KeHoachMixin:
                 if n is None:
                     continue
                 post = conn.execute("SELECT * FROM posts WHERE id = ?", (n["post_id"],)).fetchone() if n["post_id"] else None
-                luc = f"{n['ngay']} {n['gio']}"
-                if post is not None and post["status"] in ("Đã duyệt", "Đã đăng"):
+                if post is not None and (
+                    post["status"] == "Đã đăng"
+                    or (post["status"] == "Đã duyệt" and not (post["idempotency_key"] or "").strip())
+                ):
                     continue
+                # Khi đã có bài trong posts (như vừa sửa ở trang Bài đăng), bản trong posts mới là bản người dùng đang thấy.
+                noi_dung = post["content"] if post is not None else n["noi_dung"]
+                image_ref = post["image_ref"] if post is not None else n["image_ref"]
+                luc = post["scheduled_at"] if post is not None else f"{n['ngay']} {n['gio']}".strip()
+                co_gio = post is not None or bool((n["gio"] or "").strip())
                 ly_do = (
-                    "bài chưa dựng xong" if n["buoc"] != XONG or not n["noi_dung"].strip()
+                    "bài đang giữ chỗ đăng, hãy kiểm tra Fanpage" if post is not None and not con_sua_duoc(dict(post))
+                    else "bài chưa dựng xong" if n["buoc"] != XONG or not noi_dung.strip() or not co_gio
                     else "đã qua giờ đăng, hãy chọn giờ khác" if luc <= bay_gio
-                    else "bài đang giữ chỗ đăng, hãy kiểm tra Fanpage" if post is not None and not con_sua_duoc(dict(post))
                     else ""
                 )
                 if ly_do:
@@ -152,15 +210,19 @@ class KeHoachMixin:
                     conn.execute(
                         """UPDATE posts SET scheduled_at = ?, content = ?, image_ref = ?, title = ?, status = 'Đã duyệt',
                            approved_by = ?, error_note = '', idempotency_key = '', updated_at = ? WHERE id = ?""",
-                        (luc, n["noi_dung"], n["image_ref"], n["chu_de"], nguoi_duyet, now, pid),
+                        (luc, noi_dung, image_ref, post["title"] or n["chu_de"], nguoi_duyet, now, pid),
+                    )
+                    conn.execute(
+                        "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ?, post_id = ?, updated_at = ? WHERE id = ?",
+                        (noi_dung, image_ref, pid, now, nid),
                     )
                 else:
                     pid = conn.execute(
                         """INSERT INTO posts (scheduled_at, content, image_ref, status, title, approved_by, created_at, updated_at)
                            VALUES (?, ?, ?, 'Đã duyệt', ?, ?, ?, ?)""",
-                        (luc, n["noi_dung"], n["image_ref"], n["chu_de"], nguoi_duyet, now, now),
+                        (luc, noi_dung, image_ref, n["chu_de"], nguoi_duyet, now, now),
                     ).lastrowid
-                conn.execute("UPDATE ke_hoach_ngay SET post_id = ?, updated_at = ? WHERE id = ?", (pid, now, nid))
+                    conn.execute("UPDATE ke_hoach_ngay SET post_id = ?, updated_at = ? WHERE id = ?", (pid, now, nid))
                 xong.append(nid)
         return {"da_duyet": len(xong), "bo_qua": bo_qua}
 
@@ -168,15 +230,23 @@ class KeHoachMixin:
         """Ngày vừa bị sửa: gỡ bài đã duyệt để không đăng bản cũ. Bài đã lên Trang thì báo lỗi."""
         with self._lock, self._connect() as conn:
             row = conn.execute(
-                "SELECT p.* FROM posts p JOIN ke_hoach_ngay n ON n.post_id = p.id WHERE n.id = ?", (ngay_id,)
+                "SELECT p.*, n.ngay AS ngay_kh FROM posts p JOIN ke_hoach_ngay n ON n.post_id = p.id WHERE n.id = ?", (ngay_id,)
             ).fetchone()
             if row is not None and not con_sua_duoc(dict(row)):
                 raise ValueError("Bài này đã lên Trang hoặc đang đăng nên không sửa được nữa.")
             if row is not None:
-                # Chữ, ảnh có thể đã được sửa ở trang Bài đăng: mang bản mới nhất về ngày rồi mới gỡ bài.
-                conn.execute(
-                    "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ? WHERE id = ?", (row["content"], row["image_ref"], ngay_id)
-                )
+                # Chữ, ảnh (và giờ nếu cùng ngày) có thể đã được sửa ở trang Bài đăng: mang bản mới nhất về ngày rồi mới gỡ bài.
+                ngay_p, gio_p = row["scheduled_at"].split(" ", 1) if " " in row["scheduled_at"] else ("", "")
+                if ngay_p == row["ngay_kh"] and gio_p:
+                    conn.execute(
+                        "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ?, gio = ? WHERE id = ?",
+                        (row["content"], row["image_ref"], gio_p, ngay_id),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE ke_hoach_ngay SET noi_dung = ?, image_ref = ? WHERE id = ?",
+                        (row["content"], row["image_ref"], ngay_id),
+                    )
                 conn.execute("DELETE FROM posts WHERE id = ?", (row["id"],))
             conn.execute("UPDATE ke_hoach_ngay SET post_id = NULL WHERE id = ?", (ngay_id,))
 

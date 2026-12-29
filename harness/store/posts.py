@@ -182,6 +182,7 @@ class PostsMixin:
 
     def delete_post(self, post_id: int) -> bool:
         with self._lock, self._connect() as conn:
+            conn.execute("UPDATE ke_hoach_ngay SET post_id = NULL WHERE post_id = ?", (post_id,))
             cur = conn.execute("DELETE FROM posts WHERE id = ?", (post_id,))
             conn.commit()
             return cur.rowcount > 0

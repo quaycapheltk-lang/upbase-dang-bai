@@ -96,6 +96,7 @@ export function taoBoChon(ctx) {
     else if (chon.has(iso)) { chon.clear(); chon.add(iso); }
     else { chon.clear(); chon.add(iso); }
     mocBam = iso;
+    ctx.datRoving(iso, true);
     baoChon();
   }
 
@@ -109,7 +110,7 @@ export function taoBoChon(ctx) {
       focusISO = iso;
       keo = {
         id: e.pointerId, x0: e.clientX, y0: e.clientY, isoDau: iso, isoCuoi: iso,
-        diChuyen: false, ctrl: e.ctrlKey || e.metaKey, truoc: new Set(chon),
+        diChuyen: false, daKeoQuaO: false, ctrl: e.ctrlKey || e.metaKey, truoc: new Set(chon),
       };
       try { luoi.setPointerCapture(e.pointerId); } catch { /* trình duyệt cũ */ }
       if (e.shiftKey && mocBam && !ctx.dangXemNgay()) {
@@ -124,12 +125,13 @@ export function taoBoChon(ctx) {
       if (!keo || e.pointerId !== keo.id || ctx.dangXemNgay()) return;
       const dx = Math.abs(e.clientX - keo.x0), dy = Math.abs(e.clientY - keo.y0);
       if (!keo.diChuyen && Math.hypot(dx, dy) < 6) return;
-      if (!keo.diChuyen) { keo.diChuyen = true; luoi.classList.add("dang-keo"); }
       const elDuo = document.elementFromPoint(e.clientX, e.clientY);
       const o = elDuo?.closest?.("[data-ngay]");
       if (o && luoi.contains(o)) {
         const iso = o.dataset.ngay;
         if (iso !== keo.isoCuoi) {
+          if (!keo.diChuyen) { keo.diChuyen = true; luoi.classList.add("dang-keo"); }
+          keo.daKeoQuaO = true;
           keo.isoCuoi = iso;
           veNhapChon(keo.isoDau, iso, keo.ctrl ? keo.truoc : null);
         }
@@ -149,7 +151,7 @@ export function taoBoChon(ctx) {
         baoChon(false);
         return;
       }
-      if (!k.diChuyen && !k.laShift) bamNgay(k.isoDau, e);
+      if (!k.daKeoQuaO && !k.laShift) bamNgay(k.isoDau, e);
       else baoChon(true);
     };
     luoi.addEventListener("pointerup", (e) => ketThuc(e, false));

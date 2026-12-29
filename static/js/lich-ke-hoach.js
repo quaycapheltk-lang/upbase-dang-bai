@@ -18,7 +18,7 @@ function choDuyetDuoc(kh, dem) {
 }
 
 export function dangChayNen(data) {
-  return data.ke_hoach.some((k) => k.trang_thai === "len_y" || k.trang_thai === "dang_dung");
+  return data.ke_hoach.some((k) => k.trang_thai === "len_y" || (k.trang_thai === "dang_dung" && ((k.dem?.viet || 0) + (k.dem?.ve || 0) > 0)));
 }
 
 export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
@@ -26,6 +26,19 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
   let chuKy = "";
   let idNoiBat = null;
   let moHet = false;
+  let dangNhan = false;
+  let choVe = false;
+
+  const thaNhan = () => {
+    if (!dangNhan) return;
+    setTimeout(() => {
+      dangNhan = false;
+      if (choVe) { choVe = false; ve(); }
+    }, 0);
+  };
+  host.addEventListener("pointerdown", (e) => { if (e.button === 0) dangNhan = true; }, true);
+  for (const ten of ["pointerup", "pointercancel"]) document.addEventListener(ten, thaNhan, true);
+  window.addEventListener("blur", thaNhan);
 
   function mucCuaKH(id) {
     return data.muc.filter((m) => m.ke_hoach_id === id).sort((a, b) => a.ngay.localeCompare(b.ngay));
@@ -53,10 +66,14 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
     }
     const khiCoLoi = dem.loi > 0 || kh.trang_thai === "loi";
     if (khiCoLoi) {
-      const cau = kh.loi || mucKH.find((m) => m.trang_thai === "loi")?.loi || "Có ngày bị lỗi khi dựng bài.";
+      const mucLoi = mucKH.find((m) => m.trang_thai === "loi");
+      const coLoiDung = kh.trang_thai === "loi" || mucKH.some((m) => m.trang_thai === "loi" && m.post_id === null);
+      const cau = kh.loi || mucLoi?.loi || "Có ngày bị lỗi khi dựng bài.";
       nut(
         el("span", { className: "kh-loi", title: cau }, icon("canh-bao"), cau.length > 64 ? `${cau.slice(0, 64)}...` : cau),
-        el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => goi("chay-tiep") }, "Thử lại"),
+        coLoiDung
+          ? el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => goi("chay-tiep") }, "Thử lại")
+          : el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => { if (mucLoi) { moThangCua(mucLoi.ngay); moNgay(mucLoi.ngay); } } }, "Xem ngày lỗi"),
       );
       if (!choDuyetDuoc(kh, dem)) return;
     }
@@ -184,6 +201,8 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
       const moi = JSON.stringify([d.ke_hoach, idNoiBat, d.muc.filter((m) => m.ke_hoach_id !== null).map((m) => [m.ke_hoach_id, m.ngay, m.trang_thai, m.loi, m.canh_bao])]);
       if (moi === chuKy) return;
       chuKy = moi;
+      if (dangNhan) { choVe = true; return; }
+      choVe = false;
       ve();
     },
     phanCanh() {
