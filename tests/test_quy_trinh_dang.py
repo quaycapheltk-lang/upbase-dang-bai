@@ -124,6 +124,15 @@ class DangThat(TestCoRuntime):
             t.join()
         self.assertEqual(self.rt.dang_bai.publisher.call_count, 1)
 
+    def test_mat_mang_thi_giu_bai_cho_luot_sau(self) -> None:
+        bai = self.bai()
+        self.rt.dang_bai.publisher = mock.Mock(return_value=PublishResult(ok=True, post_url="https://facebook.com/1_2"))
+        with mock.patch.object(self.rt, "dry_run", False), mock.patch("harness.runtime.co_mang", side_effect=[False, True]):
+            self.assertEqual(self.rt.run_due_posts()["due_count"], 0)
+            self.assertEqual(self.store.get_post(bai)["status"], "Đã duyệt")
+            self.assertEqual(self.rt.run_due_posts()["due_count"], 1)
+        self.assertEqual(self.rt.dang_bai.publisher.call_count, 1)
+
     def test_bi_ngat_giua_chung_thi_khong_dang_lai(self) -> None:
         self.bai()
         self.rt.dang_bai.publisher = mock.Mock(side_effect=KeyboardInterrupt)

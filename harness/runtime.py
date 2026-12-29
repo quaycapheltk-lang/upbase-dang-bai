@@ -19,7 +19,7 @@ from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai, con_sua_duoc
 from harness.ke_hoach.dung import BoDung
 from harness.store import PostStore
 from harness.store.drafts import LOI_AI
-from meta_client import la_video, loi_video
+from meta_client import co_mang, la_video, loi_video
 
 
 VIET_CUNG_LUC = 3
@@ -198,6 +198,9 @@ class AppRuntime:
         """Đăng các bài Đã duyệt đã đến giờ. Bộ hẹn giờ gọi mỗi 20 giây khi ứng dụng đang mở."""
         self.store.danh_dau_lo_ngay(now_text()[:10])
         due = [p["id"] for p in self.store.find_due_posts()]
+        # Mất mạng thì để nguyên bài, lượt sau 20 giây thử lại: gọi Meta lúc này chỉ làm bài thành Lỗi.
+        if due and not self.dry_run and not co_mang():
+            due = []
         return {
             "checked_at": now_text(),
             "dry_run": self.dry_run,

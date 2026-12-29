@@ -103,7 +103,7 @@ class DangVideo(TestCoMayChu):
                 post_id = self.bai()
                 response = mock.MagicMock()
                 response.__enter__.return_value.read.return_value = json.dumps(payload).encode()
-                with mock.patch.object(urllib.request, "urlopen", return_value=response, side_effect=error) as call:
+                with mock.patch("harness.runtime.co_mang", return_value=True), mock.patch.object(urllib.request, "urlopen", return_value=response, side_effect=error) as call:
                     result, = self.rt.run_due_posts()["processed"]
                     self.assertEqual(self.rt.run_due_posts()["due_count"], 0)
                     call.assert_called_once()
