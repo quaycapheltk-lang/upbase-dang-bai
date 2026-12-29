@@ -1,9 +1,10 @@
 import { api, capNhatStatusBar, el, ganNutFb, hienCheDo, icon, taiTrangThaiFb, thongBao } from "./chung.js";
-import { dm, dauThang, khoangNgay, sangISO, tenThang, themNgayISO, tuISO } from "./lich-chung.js";
+import { dm, dauThang, khoangNgay, pad2, sangISO, tenThang, themNgayISO, tuISO } from "./lich-chung.js";
 import { taoBoChon } from "./lich-chon.js";
 import { taoDaiKeHoach, dangChayNen } from "./lich-ke-hoach.js";
 import { taoCanhNgay } from "./lich-ngay.js";
 import { taoLuoiThang } from "./lich-luoi.js";
+import { bienNhan } from "./nhan-mau.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -11,12 +12,13 @@ const soNgayThang = (y, m) => new Date(y, m, 0).getDate();
 
 let data = { hom_nay: sangISO(new Date()), bay_gio: "09:00", muc: [], ke_hoach: [], dip: {} };
 let mucMap = new Map();
-let keHoachNgaySet = new Set();
+let mucLoc = new Map();    // như mucMap nhưng chỉ gồm bài qua bộ lọc, dùng để vẽ lưới
+let dotMap = new Map();
+const loc = { trangThai: "", dot: "" };
 let thangDangXem = dauThang(new Date());
 let ngayDangXem = null;
 let focusISO = null;
 let mocKeHoach = null;
-let boLich = null;
 
 function homNay() { return data.hom_nay || sangISO(new Date()); }
 function isoTrongThang(d) {
@@ -26,15 +28,48 @@ function isoTrongThang(d) {
 }
 const giamChuyenDong = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const mauCua = (m) => (m.ke_hoach_id === null ? "var(--muted)" : bienNhan(dotMap.get(m.ke_hoach_id)?.mau));
+const tenDot = (m) => (m.ke_hoach_id === null ? "Tự đăng" : dotMap.get(m.ke_hoach_id)?.ten || "");
+
+function quaLoc(m) {
+  if (loc.trangThai && (m.trang_thai === "da_dang") !== (loc.trangThai === "da_dang")) return false;
+  if (loc.dot === "tu_dang") return m.ke_hoach_id === null;
+  return !loc.dot || m.ke_hoach_id === Number(loc.dot);
+}
+
 function chiMuc() {
   mucMap = new Map();
-  keHoachNgaySet = new Set();
-  for (const m of data.muc) {
-    if (!mucMap.has(m.ngay)) mucMap.set(m.ngay, []);
-    mucMap.get(m.ngay).push(m);
-    if (m.ke_hoach_id !== null) keHoachNgaySet.add(m.ngay);
+  mucLoc = new Map();
+  dotMap = new Map(data.ke_hoach.map((k) => [k.id, k]));
+  const them = (map, m) => { if (map.has(m.ngay)) map.get(m.ngay).push(m); else map.set(m.ngay, [m]); };
+  for (const m of [...data.muc].sort((a, b) => (a.gio || "").localeCompare(b.gio || ""))) {
+    them(mucMap, m);
+    if (quaLoc(m)) them(mucLoc, m);
   }
 }
+
+function veLocDot() {
+  const coBai = new Set(data.muc.map((m) => m.ke_hoach_id));
+  const ds = [["", "Mọi chiến lược"], ...data.ke_hoach.filter((k) => coBai.has(k.id)).map((k) => [String(k.id), k.ten]), ...(coBai.has(null) ? [["tu_dang", "Tự đăng"]] : [])];
+  if (!ds.some(([ma]) => ma === loc.dot)) { loc.dot = ""; chiMuc(); }
+  const o = $("locDot"), dau = JSON.stringify(ds);
+  if (o.dataset.dau === dau) return;
+  o.dataset.dau = dau;
+  o.replaceChildren(...ds.map(([ma, ten]) => el("option", { value: ma }, ten)));
+  o.value = loc.dot;
+}
+
+function doiLoc() {
+  for (const n of $("locTrangThai").children) n.setAttribute("aria-pressed", String(n.dataset.loc === loc.trangThai));
+  $("chamDot").style.background = loc.dot ? (loc.dot === "tu_dang" ? "var(--muted)" : bienNhan(dotMap.get(Number(loc.dot))?.mau)) : "transparent";
+  chiMuc();
+  luoiApi.capNhatTheoDuLieu();
+}
+$("locTrangThai").addEventListener("click", (e) => {
+  const n = e.target.closest("[data-loc]");
+  if (n) { loc.trangThai = n.dataset.loc; doiLoc(); }
+});
+$("locDot").addEventListener("change", (e) => { loc.dot = e.target.value; doiLoc(); });
 
 function tomTatThang() {
   const y = thangDangXem.getFullYear(), m = thangDangXem.getMonth();
@@ -57,29 +92,22 @@ function capNhatThongSoPhu() {
   capNhatStatusBar(`${soBai} bài trên lịch · ${soChoDuyet} bài chờ duyệt`);
 }
 
+const manHinhNho = () => window.innerWidth <= 760;
 const luoiApi = taoLuoiThang({
-  homNay, mucTheoNgay: () => mucMap, themNgayISO, sangISO, tuISO, isoTrongThang,
-  dipCua: (iso) => data.dip[iso] || "", keHoachCuaNgay: (iso) => keHoachNgaySet.has(iso),
-  coTheChon: (iso) => iso >= homNay() && !keHoachNgaySet.has(iso),
+  homNay, mucTheoNgay: () => mucLoc, dipCua: (iso) => data.dip[iso] || "", mauCua, tenDot,
+  khiCuon(d) { if (d.getTime() !== thangDangXem.getTime()) { thangDangXem = d; capNhatThongSoPhu(); } },
 });
 
 const ctxChon = {
-  get thangDangXem() { return thangDangXem; },
-  set thangDangXem(v) { thangDangXem = v; },
-  homNay, mucTheoNgay: () => mucMap, keHoachCuaNgay: (iso) => keHoachNgaySet.has(iso),
-  oTheoNgay: new Map(), khoangNgay, dm, themNgayISO, tuISO, sangISO,
-  soNgayThang, cuoiThangCua: (iso) => `${iso.slice(0, 8)}${String(soNgayThang(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)))).padStart(2, "0")}`,
-  isoTrongThang, moNgay: (iso) => moNgay(iso), dangXemNgay: () => Boolean(ngayDangXem), thongBao, manHinhNho: () => window.innerWidth <= 760,
+  homNay, mucTheoNgay: () => mucMap, thangDangXem, khoangNgay, dm, themNgayISO, tuISO, sangISO,
+  soNgayThang, cuoiThangCua: (iso) => `${iso.slice(0, 8)}${pad2(soNgayThang(Number(iso.slice(0, 4)), Number(iso.slice(5, 7))))}`,
+  isoTrongThang, moNgay: (iso) => moNgay(iso), dangXemNgay: () => Boolean(ngayDangXem), thongBao, manHinhNho,
   datRoving(iso, f) { focusISO = iso; luoiApi.datRovingNoi(iso, f); },
   baoDamThangChua(iso) {
-    if (iso.slice(0, 7) !== `${thangDangXem.getFullYear()}-${String(thangDangXem.getMonth() + 1).padStart(2, "0")}`) {
-      thangDangXem = dauThang(tuISO(iso));
-      dungLuoi();
-    }
+    if (manHinhNho() && dauThang(tuISO(iso)).getTime() !== thangDangXem.getTime()) { thangDangXem = dauThang(tuISO(iso)); dungLuoi(); }
+    else luoiApi.hienNgay(iso);
   },
-  veChon(chonSet, runs) {
-    luoiApi.capNhatLopChon(chonSet, runs);
-  },
+  veChon: (chonSet) => luoiApi.capNhatLopChon(chonSet),
   keoBoQua(danhSachBoQua) {
     for (const o of $("luoiNgay").querySelectorAll(".bi-bo-qua")) o.classList.remove("bi-bo-qua");
     for (const iso of danhSachBoQua) {
@@ -91,8 +119,8 @@ const ctxChon = {
     thanh.hidden = ds.length === 0;
     if (!ds.length) return;
     const chu = ds.length === 1
-      ? `1 ngày: ${dm(ds[0])}`
-      : `${ds.length} ngày, ${dm(ds[0])} đến ${dm(ds[ds.length - 1])}`;
+      ? `${dm(ds[0])}, 1 ngày`
+      : `${dm(ds[0])} → ${dm(ds[ds.length - 1])}, ${ds.length} ngày`;
     $("chuDaChon").textContent = chu;
     const q = `ngay=${ds.join(",")}`;
     $("linkChienLuoc").href = `/ke-hoach?che_do=chien_luoc&${q}`;
@@ -100,7 +128,6 @@ const ctxChon = {
   },
 };
 const boChon = taoBoChon(ctxChon);
-ctxChon.coTheChon = boChon.coTheChon;
 
 const daiKH = taoDaiKeHoach({
   host: $("daiKeHoach"), apiLichLai: () => taiDuLieu(), moNgay: (iso) => moNgay(iso),
@@ -109,7 +136,7 @@ const daiKH = taoDaiKeHoach({
 
 const ctxNgay = {
   homNay, mucTheoNgay: () => mucMap, dipCua: (iso) => data.dip[iso] || "",
-  themNgayISO, giamChuyenDong,
+  themNgayISO, giamChuyenDong, mauCua, tenDot, dotCua: (m) => dotMap.get(m.ke_hoach_id),
   thayMuc(m, giuChiTiet = false) {
     const i = data.muc.findIndex((x) => (m.ngay_id !== null && x.ngay_id === m.ngay_id) || (m.ngay_id === null && x.post_id === m.post_id && x.ngay === m.ngay));
     if (i >= 0) data.muc[i] = m; else data.muc.push(m);
@@ -132,35 +159,22 @@ function capNhatVungThayDoi(giuChiTiet = false) {
   luoiApi.capNhatTheoDuLieu();
   danhDauNgayMo();
   boChon.baoChon(false);
-  tomTatThang();
+  capNhatThongSoPhu();
   if (!giuChiTiet) canhNgay.veLai();
 }
 
-function dungLuoi() {
-  ctxChon.thangDangXem = thangDangXem;
-  luoiApi.dungMoi(thangDangXem, focusISO || isoTrongThang(thangDangXem));
+function dungLuoi(theoNgay = null) {
+  luoiApi.moThang(thangDangXem, { gon: Boolean(ngayDangXem) || manHinhNho(), theoNgay });
+  luoiApi.datRovingNoi(focusISO || isoTrongThang(thangDangXem), false);
   danhDauNgayMo();
-  ctxChon.oTheoNgay = luoiApi.luoi ? layMapO() : new Map();
   boChon.baoChon(false);
   capNhatThongSoPhu();
-  const trangTrong = data.muc.every((m) => m.ngay.slice(0, 7) !== `${thangDangXem.getFullYear()}-${String(thangDangXem.getMonth() + 1).padStart(2, "0")}`);
-  $("goiKhung").hidden = !trangTrong;
+  $("goiKhung").hidden = data.muc.length > 0;
 }
 
 function danhDauNgayMo() {
   for (const o of $("luoiNgay").querySelectorAll(".ngay-dang-mo")) o.classList.remove("ngay-dang-mo");
   if (ngayDangXem) $("luoiNgay").querySelector(`[data-ngay="${ngayDangXem}"]`)?.classList.add("ngay-dang-mo");
-}
-
-function layMapO() {
-  // lấy lại map từ các ô thực tế để tính dải chọn chính xác
-  const m = new Map();
-  for (const o of $("luoiNgay").querySelectorAll("[data-ngay]")) {
-    const row = o.closest(".tuan-hang");
-    const iso = o.dataset.ngay;
-    m.set(iso, { iso, tuan: Number(row?.dataset.tuanIdx || 0), cot: [...o.parentElement.querySelectorAll("[data-ngay]")].indexOf(o) });
-  }
-  return m;
 }
 
 function doiThang(n) {
@@ -171,13 +185,10 @@ function doiThang(n) {
 $("nutThangTruoc").addEventListener("click", () => doiThang(-1));
 $("nutThangSau").addEventListener("click", () => doiThang(1));
 $("nutHomNay").addEventListener("click", () => {
-  const d = tuISO(homNay());
-  const doi = thangDangXem.getMonth() !== d.getMonth() || thangDangXem.getFullYear() !== d.getFullYear();
-  thangDangXem = dauThang(d);
+  if (ngayDangXem) { moNgay(homNay()); return; }
+  thangDangXem = dauThang(tuISO(homNay()));
   focusISO = homNay();
-  dungLuoi();
-  if (doi) luoiApi.datRovingNoi(homNay(), false);
-  if (ngayDangXem) moNgay(homNay());
+  dungLuoi(homNay());
 });
 $("nutChonTrong").addEventListener("click", () => {
   const y = thangDangXem.getFullYear(), m = thangDangXem.getMonth() + 1;
@@ -256,7 +267,7 @@ function dongNgay(coFocus = true, capNhatURL = true) {
     $("sanChinh").classList.remove("che-do-ngay");
     $("khungChiTiet").hidden = true;
     $("nutVeLich").hidden = true;
-    dungLuoi();
+    dungLuoi(cu);
     if (coFocus) luoiApi.datRovingNoi(cu, true);
   });
 }
@@ -281,6 +292,7 @@ async function taiDuLieu() {
   const moi = await api("GET", "/api/lich");
   data = moi;
   chiMuc();
+  veLocDot();
   daiKH.capNhat(data, mocKeHoach);
   if (ngayDangXem) {
     capNhatVungThayDoi();
@@ -288,8 +300,7 @@ async function taiDuLieu() {
     luoiApi.capNhatTheoDuLieu();
     boChon.baoChon(false);
     capNhatThongSoPhu();
-    const ma = `${thangDangXem.getFullYear()}-${String(thangDangXem.getMonth() + 1).padStart(2, "0")}`;
-    $("goiKhung").hidden = data.muc.some((m) => m.ngay.startsWith(ma));
+    $("goiKhung").hidden = data.muc.length > 0;
   }
   datLichLamMoi();
 }
@@ -307,8 +318,10 @@ function datLichLamMoi() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) taiDuLieu().catch(() => {}); });
 
 ctxChon.ganSuKienLuoi(luoiApi.luoi);
+let nhoTruoc = manHinhNho();
+window.addEventListener("resize", () => { if (manHinhNho() !== nhoTruoc) { nhoTruoc = manHinhNho(); dungLuoi(); } });
 ganNutFb(() => taiTrangThaiFb().catch((e) => thongBao(e.message)));
-taiTrangThaiFb((fb) => { if (fb.ten) canhNgay.tenTrang = fb.ten; }).catch(() => {});
+taiTrangThaiFb().catch(() => {});
 hienCheDo("Tới giờ đã hẹn, ứng dụng sẽ tự đăng lên Fanpage.").catch(() => {});
 
 (async () => {
@@ -317,9 +330,11 @@ hienCheDo("Tới giờ đã hẹn, ứng dụng sẽ tự đăng lên Fanpage.")
     mocKeHoach = params.get("ke_hoach");
     if (mocKeHoach) {
       const kh = data.ke_hoach.find((k) => k.id === Number(mocKeHoach));
-      if (kh && kh.tu) { thangDangXem = dauThang(tuISO(kh.tu)); }
+      if (kh && kh.tu) { focusISO = kh.tu; thangDangXem = dauThang(tuISO(kh.tu)); }
     }
-    dungLuoi();
+    const bat = data.muc.map((m) => m.ngay).sort()[0] || homNay();
+    luoiApi.baoDam(bat < themNgayISO(homNay(), -60) ? bat : themNgayISO(homNay(), -60), themNgayISO(homNay(), 120));
+    dungLuoi(focusISO || homNay());
     daiKH.capNhat(data, mocKeHoach);
     if (mocKeHoach) daiKH.phanCanh();
     const ngayUrl = params.get("ngay");

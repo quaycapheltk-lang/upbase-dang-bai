@@ -16,11 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from harness.ai_viet import tao_nguoi_viet
-from harness.ai_viet.chon_anh import la_logo
+from harness.ai_viet.chon_anh import la_anh_ai, la_logo
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.ai_viet.khung import LoiAiViet
 from harness.ke_hoach import loi_nhac
 from harness.ke_hoach.kiem_tra import ghep_bai, soat_chu, sua_cau, sua_chinh_ta
+from harness.ke_hoach.style import doc_ghim
 from harness.ke_hoach.ve_anh import HetLuot, tao_tho_ve
 from meta_client import la_video
 
@@ -53,6 +54,7 @@ class BoDung:
         self._goi = threading.Event()
         self._dung = False
         self._luong: threading.Thread | None = None
+        self._ve_rieng: dict[int, dict[str, Any]] = {}
 
     # Vòng chạy -----------------------------------------------------------------
 
@@ -113,10 +115,49 @@ class BoDung:
         with self._khoa:
             return {ma for loai, ma in self._dang_lam if loai == "ngay"}
 
+    # Vẽ một ảnh riêng: ảnh thử style trước khi chạy cả đợt, hoặc ảnh cho bài lẻ ------
+
+    def ve_rieng(self, gu: dict[str, Any], n: dict[str, Any], goc: list[Path], *, xong: Any = None) -> int:
+        """Vẽ nền, trả mã để hỏi lại. Kết quả chỉ nằm trong bộ nhớ: tắt ứng dụng thì vẽ lại."""
+        with self._khoa:
+            if self._dung:
+                raise ValueError("Ứng dụng đang tắt.")
+            if sum(v["trang_thai"] == "dang_ve" for v in self._ve_rieng.values()) >= 3:
+                raise ValueError("Đang vẽ 3 ảnh rồi, chờ một ảnh xong đã.")
+            ma = max(self._ve_rieng, default=0) + 1
+            self._ve_rieng[ma] = {"trang_thai": "dang_ve", "image_ref": "", "canh_bao": "", "loi": ""}
+            for cu in sorted(self._ve_rieng)[:-20]:
+                self._ve_rieng.pop(cu)
+
+        def chay() -> None:
+            try:
+                ref, them = self._ve_va_soat({"gu": gu}, n, goc, so_ghim=len(goc))
+                if not ref:
+                    kq = {"trang_thai": "loi", "loi": them}
+                else:
+                    kq = {"trang_thai": "xong", "image_ref": ref, "canh_bao": them, **(xong(ref) if xong else {})}
+            except Exception as exc:  # noqa: BLE001
+                kq = {"trang_thai": "loi", "loi": "AI tạm hết lượt vẽ, thử lại sau." if _het_luot(exc) else str(exc)[:400]}
+            with self._khoa:
+                self._ve_rieng[ma] = {**self._ve_rieng.get(ma, {}), **kq}
+
+        self._ve.submit(chay)
+        return ma
+
+    def so_anh_rieng(self) -> int:
+        """Số lượt đã vẽ riêng, để xoay màu phụ giữa các lần."""
+        with self._khoa:
+            return max(self._ve_rieng, default=0)
+
+    def xem_ve_rieng(self, ma: int) -> dict[str, Any] | None:
+        with self._khoa:
+            kq = self._ve_rieng.get(ma)
+            return dict(kq) if kq else None
+
     # Bước 1: chia chiến lược thành ý từng ngày ----------------------------------
 
     def len_y(self, kh_id: int) -> None:
-        kho = [a for a in self.store.list_assets() if a["local_path"] and not la_logo(a) and not la_video(a["local_path"])]
+        kho = [a for a in self.store.list_assets() if a["local_path"] and not la_logo(a) and not la_anh_ai(a) and not la_video(a["local_path"])]
         truot = 0
         while not self._dung:
             kh = self.store.get_ke_hoach(kh_id)
@@ -146,6 +187,10 @@ class BoDung:
                     return
                 continue
             truot = 0
+            for n in con:
+                ghim = self._ghim(kh, n)
+                if ghim is not None and n["ngay"] in y:
+                    y[n["ngay"]]["anh_goc_json"] = json.dumps(ghim)
             if not kh["gio"]:
                 kh["gio"] = gio or GIO_MAC_DINH
                 self.store.dat_trang_thai_ke_hoach(kh_id, "len_y", gio=kh["gio"])
@@ -162,6 +207,12 @@ class BoDung:
         tinh_chinh = kh["che_do"] == "tinh_chinh"
         self.store.chuyen_buoc(kh_id, "len_y", "chot_y" if tinh_chinh else "viet")
         self.store.dat_trang_thai_ke_hoach(kh_id, "cho_chot" if tinh_chinh else "dang_dung")
+
+    @staticmethod
+    def _ghim(kh: dict[str, Any], n: dict[str, Any]) -> list[int] | None:
+        """Sản phẩm người dùng ghim cho ngày này. None là để AI tự chọn ảnh trong kho."""
+        rieng = doc_ghim(n["ghim_json"])
+        return rieng if rieng is not None else kh["gu"].get("ghim_ids") or None
 
     def _hoi_len_y(self, kh: dict, con: list[dict], da_co: list[str], san_pham: list[dict]) -> tuple[dict, str]:
         ten, ai = tao_nguoi_viet()
@@ -226,14 +277,21 @@ class BoDung:
         if kh is None or n["buoc"] != "ve":
             return
         gu = kh["gu"]
-        goc = [a for i in json.loads(n["anh_goc_json"]) if (a := self.store.get_asset(i)) and (self.rt.uploads_dir / a["local_path"]).is_file()]
+        ghim = self._ghim(kh, n) or []
+        goc = [
+            a for i in (ghim or json.loads(n["anh_goc_json"]))
+            if (a := self.store.get_asset(i)) and a["local_path"] and (self.rt.uploads_dir / a["local_path"]).is_file()
+        ]
+        if len(goc) < len(ghim):
+            self.store.sua_ngay(ngay_id, {"buoc": "loi", "loi": "Ảnh sản phẩm đã ghim không còn trong kho. Chọn lại sản phẩm rồi vẽ."}, phien=n["phien"])
+            return
         canh_bao = n["canh_bao"] if n["canh_bao"].startswith("Cần đọc lại chữ") else ""
         try:
             if gu["cach_ve"] == "kho":
                 ref = goc[0]["local_path"] if goc else ""
                 them = "" if ref else "Kho chưa có ảnh hợp ngày này, hãy chọn ảnh."
             else:
-                ref, them = self._ve_va_soat(kh, n, [self.rt.uploads_dir / a["local_path"] for a in goc])
+                ref, them = self._ve_va_soat(kh, n, [self.rt.uploads_dir / a["local_path"] for a in goc], so_ghim=len(ghim))
                 if not ref and goc:
                     ref, them = goc[0]["local_path"], f"{them} Đang dùng ảnh gốc trong kho."
         except Exception as exc:  # noqa: BLE001
@@ -245,20 +303,20 @@ class BoDung:
             phien=n["phien"],
         )
 
-    def _ve_va_soat(self, kh: dict, n: dict, goc: list[Path]) -> tuple[str, str]:
+    def _ve_va_soat(self, kh: dict, n: dict, goc: list[Path], *, so_ghim: int = 0) -> tuple[str, str]:
         """Vẽ tối đa 2 lần. Không lần nào đạt thì trả tên rỗng kèm lý do."""
         from harness.ke_hoach.dong_logo import dong_logo
 
         gu, tho = kh["gu"], self.tho_ve or tao_tho_ve()
         sua = n["yeu_cau"]
         for _ in range(2):
-            anh = tho.ve(loi_nhac.ve_anh(kh, n, co_anh_goc=bool(goc), sua=sua), goc)
+            anh = tho.ve(loi_nhac.ve_anh(kh, n, co_anh_goc=bool(goc), sua=sua, so_ghim=so_ghim), goc)
             ref = self.rt.save_uploaded_image(f"ke-hoach-{n['ngay']}.png", anh)
             tep = self.rt.uploads_dir / ref
             nhac = ""
             try:
                 dat, ly_do = loi_nhac.doc_soat_anh(
-                    tho.soat(loi_nhac.soat_anh(n, so_anh_goc=len(goc), co_chu=gu["co_chu"]), [tep, *goc])
+                    tho.soat(loi_nhac.soat_anh(n, so_anh_goc=len(goc), co_chu=gu["co_chu"], so_ghim=so_ghim), [tep, *goc])
                 )
             except LoiAiViet as exc:  # ảnh đã vẽ xong thì giữ, chỉ nhắc người dùng xem
                 dat, nhac = True, f"Chưa tự soát được ảnh ({exc}), hãy xem lại."

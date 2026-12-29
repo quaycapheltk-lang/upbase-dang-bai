@@ -1,228 +1,86 @@
 import { api, capNhatStatusBar, el, ganNutFb, hienCheDo, icon, taiTrangThaiFb, thongBao } from "./chung.js";
+import { anhUrl, hoiGhimNgay, locLogo, locSanPham, logoMacDinh, TOI_DA_GHIM, veLuoiGhim } from "./ghim.js";
+import { isoCua, ngayNgan, taoLichNho } from "./lich-nho.js";
+import { MAU_NHAN, veChonNhan } from "./nhan-mau.js";
+import { styleCoNoiDung, taoBangStyle, veKhungThu, veMotAnh } from "./style-anh.js";
 
 const $ = (id) => document.getElementById(id);
-const KHOA_NHAP = "upbase.ke-hoach.nhap.v1";
-
-const MAU_BANG = [
-  { ten: "đỏ đô", bien: "--gu-do" },
-  { ten: "vàng ánh kim", bien: "--gu-vang" },
-  { ten: "kem ấm", bien: "--gu-kem" },
-  { ten: "xanh lá trầm", bien: "--gu-la" },
-  { ten: "xanh ngọc", bien: "--gu-ngoc" },
-  { ten: "xanh trời", bien: "--gu-troi" },
-  { ten: "xanh navy", bien: "--gu-xanh" },
-  { ten: "hồng phấn", bien: "--gu-hong" },
-  { ten: "cam đất", bien: "--gu-cam" },
-  { ten: "tím mận", bien: "--gu-tim" },
-  { ten: "nâu gỗ", bien: "--gu-nau" },
-  { ten: "trắng", bien: "--gu-trang", sang: true },
-  { ten: "xám nhạt", bien: "--gu-xam", sang: true },
-  { ten: "đen", bien: "--gu-den" },
-];
-const mauTuTen = (ten) => MAU_BANG.find((m) => m.ten.toLowerCase() === String(ten).toLowerCase());
-
-const PHOI_SAN = {
-  tet: ["đỏ đô", "vàng ánh kim", "kem ấm"],
-  tuoi: ["xanh trời", "xanh lá trầm", "kem ấm"],
-  sang: ["xanh navy", "vàng ánh kim", "nâu gỗ"],
-  toigian: ["trắng", "đen", "xám nhạt"],
-};
-
-const PHONG_CACH = [
-  { ten: "Ấm áp gia đình", moTa: "Gần gũi, sum vầy, sáng ấm" },
-  { ten: "Sang trọng tinh gọn", moTa: "Sang mà ít chi tiết thừa" },
-  { ten: "Tươi mới tự nhiên", moTa: "Sáng sủa, trẻ trung, thật" },
-  { ten: "Tết truyền thống", moTa: "Đỏ vàng, mai đào, quà Tết" },
-  { ten: "Hiện đại tối giản", moTa: "Nền trơn, gọn gàng, rõ sản phẩm" },
-  { ten: "Đời thường chân thật", moTa: "Như ảnh chụp ở nhà" },
-  { ten: "Tự mô tả", moTa: "Bạn tự nói gu của mình" },
-];
-const KHUNG_CANH = ["Bàn trà ngày Tết", "Bếp sáng", "Phòng khách", "Ngoài trời", "Nền studio trơn", "Để AI chọn"];
-
-const BO_CUC = [
-  { ten: "Sản phẩm giữa", lop: "sd-giua", xem: "bo-cuc-giua", cau: "Sản phẩm đặt chính giữa khung ảnh, cân đối hai bên, chữ đặt phía trên gọn gàng." },
-  { ten: "Lệch trái chữ phải", lop: "sd-trai", xem: "bo-cuc-trai", cau: "Sản phẩm đặt lệch bên trái khung ảnh, khoảng trống bên phải để đặt dòng chữ chính." },
-  { ten: "Lệch phải chữ trái", lop: "sd-phai", xem: "bo-cuc-phai", cau: "Sản phẩm đặt lệch bên phải khung ảnh, khoảng trống bên trái để đặt dòng chữ chính." },
-  { ten: "Cận cảnh", lop: "sd-can", xem: "bo-cuc-can", cau: "Cận cảnh sản phẩm chiếm phần lớn khung hình, chữ nhỏ đặt gọn phía dưới." },
-  { ten: "Nhìn từ trên", lop: "sd-tren", xem: "bo-cuc-tren", cau: "Góc chụp nhìn thẳng từ trên xuống (flat lay), sản phẩm bày ở giữa, chữ đặt phía trên." },
-];
-
-const KIEU_CHU = [
-  { ten: "Không chân đậm", lop: "font-dam", moTa: "Rõ, dễ đọc từ xa" },
-  { ten: "Có chân thanh lịch", lop: "font-chan", moTa: "Nét cổ điển, sang trọng" },
-  { ten: "Viết tay mềm", lop: "font-tay", moTa: "Mềm mại, thân mật" },
-];
-
+const KHOA_NHAP = "upbase.ke-hoach.nhap.v2";
+const TOI_DA_NGAY = 62;
 const TEN_GOC = {
   "tren-trai": "Góc trên bên trái", "tren-phai": "Góc trên bên phải",
   "duoi-trai": "Góc dưới bên trái", "duoi-phai": "Góc dưới bên phải",
 };
-const CO_LOGO_SO = { nho: 0.14, vua: 0.2, lon: 0.26 };
 const CO_SO_TEN = { 0.14: "nho", 0.2: "vua", 0.26: "lon" };
 
 const params = new URLSearchParams(location.search);
-const cheDoDau = params.get("che_do") === "tinh_chinh" ? "tinh_chinh" : "chien_luoc";
+const homNay = isoCua(new Date());
 const ngayTuUrl = [...new Set((params.get("ngay") || "").split(",").map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
 
 const state = {
-  che_do: cheDoDau,
-  ngay: ngayTuUrl,
-  ten: "",
-  tenDaSua: false,
-  chien_luoc: "",
-  gio: "09:00",
-  theoChienLuoc: false,
-  mau: ["đỏ đô", "vàng ánh kim"],
-  phong_cach: "Ấm áp gia đình",
-  phongCachTuMoTa: "",
-  khung_canh: "Bàn trà ngày Tết",
-  bo_cuc: BO_CUC[0].cau,
-  co_chu: true,
-  kieu_chu: "Không chân đậm",
-  ti_le: "1:1",
-  dongLogo: true,
-  logo_id: 0,
-  vi_tri_logo: "tren-trai",
-  co_logo: "vua",
-  san_pham_ids: [],
-  tranh: "",
-  ghi_chu_anh: "",
-  giong_van: "",
-  chiTietMo: state_cheDoLaTinhChinh(cheDoDau),
-  moTungNgay: cheDoDau === "tinh_chinh",
-  tungNgay: {}, // ngay -> {gio, dan_do, dac_biet}
-  logoDaiDien: null,
+  che_do: "chien_luoc", ngay: [], ten: "", tenDaSua: false, nhan: "", chien_luoc: "", gio: "09:00", theoChienLuoc: false,
+  cach_ve: "codex", styles: [], ghim_ids: [], san_pham_ids: [], co_chu: true, ti_le: "1:1",
+  dongLogo: true, logo_id: 0, vi_tri_logo: "tren-trai", co_logo: "vua", giong_van: "",
+  moTungNgay: false,
+  tungNgay: {}, // ngay -> {gio, dan_do, dac_biet, ghim: null theo cả đợt, [] không ghim}
 };
 
-function state_cheDoLaTinhChinh(cd) { return cd === "tinh_chinh"; }
-
-function tieuDeKhoang() {
-  if (!state.ngay.length) return "0 bài";
-  const n = state.ngay.length;
-  const dau = `${Number(state.ngay[0].slice(8))}/${Number(state.ngay[0].slice(5, 7))}`;
-  const cuoi = `${Number(state.ngay.at(-1).slice(8))}/${Number(state.ngay.at(-1).slice(5, 7))}`;
-  return n === 1 ? `1 bài, ${dau}` : `${n} bài, ${dau} đến ${cuoi}`;
-}
-function tenTuDong() {
-  if (!state.ngay.length) return "";
-  const dau = `${Number(state.ngay[0].slice(8))}/${Number(state.ngay[0].slice(5, 7))}`;
-  const cuoi = `${Number(state.ngay.at(-1).slice(8))}/${Number(state.ngay.at(-1).slice(5, 7))}`;
-  return `Kế hoạch ${dau} đến ${cuoi}`;
-}
-
-function mocDuocChonDuLieu() {
-  const ten = $("tenDot").value;
-  return ten !== tenTuDong();
-}
-
-// Lưu nháp localStorage
-let henLuu = null;
-function luuNhap() {
-  clearTimeout(henLuu);
-  henLuu = setTimeout(() => {
-    try {
-      const data = {
-        che_do: state.che_do, ngay: state.ngay, ten: $("tenDot").value, tenDaSua: mocDuocChonDuLieu(),
-        chien_luoc: $("chienLuoc").value, gio: state.gio, theoChienLuoc: state.theoChienLuoc,
-        cach_ve: state.cach_ve,
-        mau: state.mau, phong_cach: state.phong_cach, phongCachTuMoTa: state.phongCachTuMoTa,
-        khung_canh: state.khung_canh, bo_cuc: state.bo_cuc, co_chu: state.co_chu, kieu_chu: state.kieu_chu,
-        ti_le: state.ti_le, dongLogo: state.dongLogo, logo_id: state.logo_id, vi_tri_logo: state.vi_tri_logo,
-        co_logo: state.co_logo, san_pham_ids: state.san_pham_ids, tranh: $("tranh").value,
-        ghi_chu_anh: $("ghiChuAnh").value, giong_van: $("giongVan").value, moTungNgay: state.moTungNgay,
-        tungNgay: state.tungNgay,
-      };
-      localStorage.setItem(KHOA_NHAP, JSON.stringify(data));
-    } catch { /* bỏ qua khi bộ nhớ đầy */ }
-  }, 250);
-}
-
-function docNhap() {
-  try { return JSON.parse(localStorage.getItem(KHOA_NHAP) || "null"); } catch { return null; }
-}
-
-function mocGopGuVaoState(gu = {}) {
-  if (Array.isArray(gu.mau) && gu.mau.length) state.mau = gu.mau.filter((m) => typeof m === "string").slice(0, 6);
-  if (typeof gu.phong_cach === "string" && gu.phong_cach) {
-    if (PHONG_CACH.slice(0, 6).some((p) => p.ten === gu.phong_cach)) {
-      state.phong_cach = gu.phong_cach;
-    } else {
-      state.phong_cach = "Tự mô tả";
-      state.phongCachTuMoTa = gu.phong_cach;
-    }
-  }
-  if (typeof gu.khung_canh === "string" && gu.khung_canh) state.khung_canh = gu.khung_canh;
-  if (typeof gu.bo_cuc === "string" && gu.bo_cuc) state.bo_cuc = gu.bo_cuc;
-  if (typeof gu.co_chu === "boolean") state.co_chu = gu.co_chu;
-  if (typeof gu.kieu_chu === "string" && gu.kieu_chu) state.kieu_chu = gu.kieu_chu;
-  if (gu.ti_le === "4:5" || gu.ti_le === "1:1") state.ti_le = gu.ti_le;
-  if (typeof gu.vi_tri_logo === "string" && TEN_GOC[gu.vi_tri_logo]) state.vi_tri_logo = gu.vi_tri_logo;
-  if (gu.co_logo !== undefined) state.co_logo = CO_SO_TEN[gu.co_logo] || (CO_SO_TEN[Number(gu.co_logo)] ? CO_SO_TEN[Number(gu.co_logo)] : "vua");
-  if (Array.isArray(gu.san_pham_ids)) state.san_pham_ids = gu.san_pham_ids.filter((n) => Number.isInteger(n));
-  state.tranh = typeof gu.tranh === "string" ? gu.tranh : state.tranh;
-  state.ghi_chu_anh = typeof gu.ghi_chu_anh === "string" ? gu.ghi_chu_anh : state.ghi_chu_anh;
-  state.giong_van = typeof gu.giong_van === "string" ? gu.giong_van : state.giong_van;
-  state.cach_ve = gu.cach_ve === "kho" ? "kho" : (state.cach_ve || "codex");
-  if (gu.logo_id) state.logo_id = gu.logo_id;
-  state.logoDaiDien = state.co_logo;
-}
-
 let dipMap = {};
-let assets = [];
+let coBai = new Set();
 let logos = [];
 let sanPhams = [];
 let fileCuoi = null;
 let chuCuTruocKhiThem = "";
 let dangGui = false;
+let bangStyle = null;
+let veLich = () => {};
 
-const anhUrl = (ref) => `/uploads/${encodeURIComponent(ref)}`;
-const laLogoAsset = (a) => String(a.product_tag || "").toLowerCase().split(", ").includes("logo");
-const laVideoAsset = (a) => /\.(mp4|mov)$/i.test(a.local_path || "");
+const khoang = () => `${ngayNgan(state.ngay[0])} đến ${ngayNgan(state.ngay.at(-1))}`;
+const tenTuDong = () => (state.ngay.length ? `Kế hoạch ${khoang()}` : "");
+const chuNut = () => (state.che_do === "tinh_chinh" ? `Lên ý cho ${state.ngay.length} ngày` : `Lên ${state.ngay.length} bài`);
 
-function dinhDangNgayNgan(iso) { return `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`; }
+let henLuu = null;
+function luuNhap() {
+  clearTimeout(henLuu);
+  henLuu = setTimeout(() => {
+    state.ten = $("tenDot").value;
+    state.chien_luoc = $("chienLuoc").value;
+    state.giong_van = $("giongVan").value;
+    try { localStorage.setItem(KHOA_NHAP, JSON.stringify(state)); } catch { /* bỏ qua khi bộ nhớ đầy */ }
+  }, 250);
+}
+function docNhap() {
+  try { return JSON.parse(localStorage.getItem(KHOA_NHAP) || "null"); } catch { return null; }
+}
+
 function thuCuaNgay(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"][new Date(y, m - 1, d).getDay()];
 }
 function mocKhoaNgay(ngay) {
-  if (!state.tungNgay[ngay]) state.tungNgay[ngay] = { gio: "", dan_do: "", dac_biet: false };
+  if (!state.tungNgay[ngay]) state.tungNgay[ngay] = { gio: "", dan_do: "", dac_biet: false, ghim: null };
   return state.tungNgay[ngay];
 }
 
-state.cach_ve = "codex";
-
-// --- Các hàm vẽ ---
-function veDaiNgay() {
-  const host = $("daiNgay");
-  if (!state.ngay.length) {
-    host.replaceChildren(el("span", { className: "note" }, "Đã bỏ hết ngày. Bấm Đổi ngày để chọn lại."));
-    return;
-  }
-  host.replaceChildren(...state.ngay.map((iso) => el("button", {
-    type: "button", className: "chip-ngay",
-    "aria-label": `Bỏ ngày ${dinhDangNgayNgan(iso)} khỏi kế hoạch`,
-    title: `Bỏ ngày ${dinhDangNgayNgan(iso)}`,
-    onclick: () => {
-      state.ngay = state.ngay.filter((n) => n !== iso);
-      veDaiNgay();
-      veDanhSachNgay();
-      capNhatTongKet();
-      luuNhap();
-    },
-  }, dinhDangNgayNgan(iso), icon("dong"))));
+function doiNgay(iso) {
+  if (state.ngay.includes(iso)) state.ngay = state.ngay.filter((n) => n !== iso);
+  else if (state.ngay.length >= TOI_DA_NGAY) { thongBao(`Mỗi đợt tối đa ${TOI_DA_NGAY} ngày.`); return; }
+  else state.ngay = [...state.ngay, iso].sort();
+  if (!state.tenDaSua) $("tenDot").value = tenTuDong();
+  veDanhSachNgay();
+  // Style gán theo ngày hiện đúng các ngày của đợt nên vẽ lại khi đợt đổi.
+  if (bangStyle.coNgay()) bangStyle.ve();
+  capNhatTongKet();
+  luuNhap();
 }
 
 function veCheDo() {
-  document.querySelector(`input[name="cheDo"][value="${state.che_do}"]`).checked = true;
-  veCheDoPhu();
-}
-function veCheDoPhu() {
   const tinhChinh = state.che_do === "tinh_chinh";
+  document.querySelector(`input[name="cheDo"][value="${state.che_do}"]`).checked = true;
   $("khoiTungNgay").hidden = !(tinhChinh || state.moTungNgay);
   $("nutDangRieng").hidden = tinhChinh;
+  $("nutDangRieng").textContent = state.moTungNgay ? "Thu gọn" : "Dặn riêng cho vài ngày";
   $("nutDangRieng").setAttribute("aria-expanded", String(state.moTungNgay));
-  $("chiTietHon").open = tinhChinh || state.chiTietMo;
-  $("nutTao").textContent = tinhChinh ? `Lên ý cho ${state.ngay.length} ngày` : `Lên ${state.ngay.length} bài`;
 }
 
 function veGio() {
@@ -237,95 +95,6 @@ function veGio() {
     : "Để trống giờ riêng của ngày nào thì ngày đó dùng giờ chung này.";
 }
 
-function veMau() {
-  const host = $("guMau");
-  const cacO = MAU_BANG.map((m) => {
-    const idx = state.mau.indexOf(m.ten);
-    const chon = idx !== -1;
-    const mauNen = `var(${m.bien})`;
-    return el("button", {
-      type: "button", className: "o-mau", "aria-pressed": String(chon),
-      "aria-label": `Màu ${m.ten}${chon ? `, đang ở vị trí ${idx + 1}` : ""}`,
-      onclick: () => chonMau(m.ten),
-    },
-      el("span", { className: `sac-mau${m.sang ? " sac-sang" : ""}`, style: `background:${mauNen}` },
-        chon ? String(idx + 1) : ""),
-      el("span", { className: "ten-mau" }, m.ten));
-  });
-  // Màu khác (không nằm trong bảng)
-  const mauThem = state.mau.filter((t) => !mauTuTen(t)).map((ten, i) => {
-    const idx = state.mau.indexOf(ten);
-    return el("button", {
-      type: "button", className: "o-mau", "aria-pressed": "true",
-      "aria-label": `Màu ${ten}, bấm để bỏ`,
-      onclick: () => chonMau(ten),
-    },
-      el("span", { className: "sac-mau sac-sang", style: `background:${/^#[0-9a-f]{6}$/i.test(ten) ? ten : "var(--phu)"}` }, String(idx + 1)),
-      el("span", { className: "ten-mau" }, ten));
-  });
-  host.replaceChildren(...cacO, ...mauThem);
-  $("demMau").textContent = state.mau.length
-    ? `Đã chọn ${state.mau.length}/3 màu (bấm lại để bỏ)` : "Chọn tối đa 3 màu, theo thứ tự quan trọng";
-}
-
-function chonMau(ten) {
-  const i = state.mau.indexOf(ten);
-  if (i >= 0) state.mau.splice(i, 1);
-  else if (state.mau.length >= 3) {
-    thongBao("Chỉ chọn tối đa 3 màu. Bấm một màu đang chọn để bỏ bớt.");
-    return;
-  } else state.mau.push(ten);
-  veMau();
-  capNhatXemTruoc();
-  luuNhap();
-}
-
-function vePhongCach() {
-  $("phongCachList").replaceChildren(...PHONG_CACH.map((p) => {
-    const chon = state.phong_cach === p.ten;
-    return el("button", {
-      type: "button", className: "o-phong-cach", "aria-pressed": String(chon),
-      onclick: () => {
-        state.phong_cach = p.ten;
-        vePhongCach();
-        capNhatXemTruoc();
-        luuNhap();
-      },
-    }, el("b", {}, p.ten), el("small", {}, p.moTa));
-  }));
-  const laTu = state.phong_cach === "Tự mô tả";
-  $("oPhongCachTuMoTa").hidden = !laTu;
-  if ($("phongCachChu").value !== state.phongCachTuMoTa) $("phongCachChu").value = state.phongCachTuMoTa;
-}
-
-function veChipDon(id, cacGiaTri, giaTriHien, chonFn) {
-  $(id).replaceChildren(...cacGiaTri.map((v) => {
-    const ten = typeof v === "string" ? v : v.ten;
-    const val = typeof v === "string" ? v : (v.gia || v.ten);
-    const active = giaTriHien === val;
-    return el("button", {
-      type: "button", className: "chip", "aria-pressed": String(active), onclick: () => chonFn(val),
-    }, ten);
-  }));
-}
-
-function veBoCuc() {
-  $("boCucList").replaceChildren(...BO_CUC.map((b) => el("button", {
-    type: "button", className: "o-bo-cuc", "aria-pressed": String(state.bo_cuc === b.cau),
-    onclick: () => { state.bo_cuc = b.cau; veBoCuc(); capNhatXemTruoc(); luuNhap(); },
-  }, el("span", { className: `so-do ${b.lop}`, "aria-hidden": "true" }, el("i"), el("b")), b.ten)));
-}
-
-function veKieuChu() {
-  $("coChu").checked = state.co_chu;
-  $("kieuChuNhom").hidden = !state.co_chu;
-  $("kieuChuNhom").replaceChildren(...KIEU_CHU.map((k, i) => el("button", {
-    type: "button", className: "o-kieu-chu", "aria-pressed": String(state.kieu_chu === k.ten),
-    onclick: () => { state.kieu_chu = k.ten; veKieuChu(); capNhatXemTruoc(); luuNhap(); },
-  }, el("span", { className: `mau-chu ${k.lop}` }, "Quà Tết"), el("small", {}, k.ten))));
-  for (const b of document.querySelectorAll("[data-ti-le]")) b.setAttribute("aria-pressed", String(b.dataset.tiLe === state.ti_le));
-}
-
 function veLogo() {
   $("dongLogo").checked = state.dongLogo;
   $("logoNhom").hidden = !state.dongLogo;
@@ -337,7 +106,7 @@ function veLogo() {
     $("logoChinhKhoi").hidden = false;
     $("khungLogo").replaceChildren(...logos.map((l) => el("button", {
       type: "button", className: "o-logo", "aria-pressed": String(state.logo_id === l.id),
-      title: l.name, onclick: () => { state.logo_id = l.id; veLogo(); capNhatXemTruoc(); luuNhap(); },
+      title: l.name, onclick: () => { state.logo_id = l.id; veLogo(); luuNhap(); },
     },
       el("span", { className: "logo-nua-mau" },
         el("span", { className: "logo-nen-sang" }, el("img", { src: anhUrl(l.local_path), alt: "", loading: "lazy" })),
@@ -353,40 +122,6 @@ function veLogo() {
   }
 }
 
-function veSanPham() {
-  $("sanPhamLuoi").replaceChildren(...sanPhams.map((a) => {
-    const idx = state.san_pham_ids.indexOf(a.id);
-    return el("button", {
-      type: "button", className: "o-san-pham", "aria-pressed": String(idx >= 0),
-      "aria-label": `${idx >= 0 ? `Bỏ chọn ${a.name}` : `Chọn ${a.name} làm ảnh gốc`}`,
-      title: a.name,
-      onclick: () => {
-        if (idx >= 0) state.san_pham_ids = state.san_pham_ids.filter((id) => id !== a.id);
-        else state.san_pham_ids.push(a.id);
-        veSanPham();
-        capNhatXemTruoc();
-        luuNhap();
-      },
-    },
-      el("img", { src: anhUrl(a.local_path), alt: "", loading: "lazy" }),
-      el("span", { className: "so-chon-sp" }, String(idx + 1)));
-  }));
-  $("nutBoChonSanPham").hidden = !state.san_pham_ids.length;
-  if (state.cach_ve === "kho") {
-    $("ghiChuSanPham").textContent = "Chọn ảnh cụ thể trong kho để dùng cho đợt này (không bắt buộc).";
-  } else {
-    $("ghiChuSanPham").textContent = "Để trống thì AI tự chọn ảnh hợp nhất cho từng ngày. Bấm vào ảnh để giới hạn sản phẩm dùng.";
-  }
-}
-
-function veCachVe() {
-  document.querySelector(`input[name="cachVe"][value="${state.cach_ve}"]`).checked = true;
-  $("khoiAiGu").hidden = state.cach_ve === "kho";
-  $("truongTranh").hidden = state.cach_ve === "kho";
-  $("truongGhiChuAnh").hidden = state.cach_ve === "kho";
-  veSanPham();
-}
-
 function veDanhSachNgay() {
   const host = $("danhSachNgay");
   host.replaceChildren(...state.ngay.map((iso) => {
@@ -395,14 +130,14 @@ function veDanhSachNgay() {
     const inputDanDo = el("textarea", {
       rows: 1, className: "o-dan-do", id: `dan-do-${iso}`, value: m.dan_do,
       placeholder: "Ngày này nói gì? Để trống thì theo chiến lược",
-      "aria-label": `Dặn riêng ngày ${dinhDangNgayNgan(iso)}`,
+      "aria-label": `Dặn riêng ngày ${ngayNgan(iso)}`,
       oninput: (e) => { m.dan_do = e.target.value; luuNhap(); },
       onkeydown: (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           const idx = state.ngay.indexOf(iso);
           const tiep = state.ngay[idx + 1];
-          if (tiep) $(`dan-do-${tiep}`)?.focus();
+          if (tiep) document.getElementById(`dan-do-${tiep}`)?.focus();
         }
       },
       onpaste: (e) => {
@@ -415,126 +150,128 @@ function veDanhSachNgay() {
           const ngayDich = state.ngay[start + i];
           if (!ngayDich) return;
           mocKhoaNgay(ngayDich).dan_do = noiDung;
-          const o = $(`dan-do-${ngayDich}`);
+          const o = document.getElementById(`dan-do-${ngayDich}`);
           if (o) o.value = noiDung;
         });
         const cuoi = Math.min(start + dong.length - 1, state.ngay.length - 1);
-        $(`dan-do-${state.ngay[cuoi]}`)?.focus();
+        document.getElementById(`dan-do-${state.ngay[cuoi]}`)?.focus();
         luuNhap();
       },
     });
     const inputGio = el("input", {
-      type: "time", value: m.gio, "aria-label": `Giờ riêng ngày ${dinhDangNgayNgan(iso)}`,
+      type: "time", value: m.gio, "aria-label": `Giờ riêng ngày ${ngayNgan(iso)}`,
       title: "Để trống thì theo giờ chung",
       oninput: (e) => { m.gio = e.target.value; capNhatTongKet(); luuNhap(); },
     });
     const nutSao = el("button", {
       type: "button", className: "nut-sao", "aria-pressed": String(m.dac_biet),
-      "aria-label": `Ngày đặc biệt ${dinhDangNgayNgan(iso)}`, title: "Ngày đặc biệt",
+      "aria-label": `Ngày đặc biệt ${ngayNgan(iso)}`, title: "Ngày đặc biệt",
       onclick: () => {
         m.dac_biet = !m.dac_biet;
         nutSao.setAttribute("aria-pressed", String(m.dac_biet));
         luuNhap();
       },
     }, icon("sao"));
+    const nutGhim = el("button", { type: "button", className: "nut-ghim", onclick: async () => {
+      const moi = await hoiGhimNgay({ tieuDe: `Sản phẩm ngày ${ngayNgan(iso)}`, sanPhams, ids: m.ghim, chung: state.ghim_ids });
+      if (moi === undefined) return;
+      m.ghim = moi;
+      veNutGhim();
+      capNhatTongKet();
+      luuNhap();
+    } });
+    const veNutGhim = () => {
+      const anh = (m.ghim || []).map((id) => sanPhams.find((a) => a.id === id)).filter(Boolean);
+      const chu = m.ghim === null ? "Theo đợt" : anh.length ? "" : "Không ghim";
+      nutGhim.replaceChildren(...anh.map((a) => el("img", { src: anhUrl(a.local_path), alt: a.name })), chu);
+      nutGhim.setAttribute("aria-label", `Sản phẩm ngày ${ngayNgan(iso)}: ${chu || anh.map((a) => a.name).join(", ")}`);
+      nutGhim.title = "Chọn sản phẩm riêng cho ngày này";
+    };
+    veNutGhim();
     return el("div", { className: `hang-ngay${dip ? " co-dip" : ""}` },
       el("div", { className: "thong-tin-ngay" },
-        el("b", {}, `${thuCuaNgay(iso)}, ${dinhDangNgayNgan(iso)}`),
+        el("b", {}, `${thuCuaNgay(iso)}, ${ngayNgan(iso)}`),
         dip ? el("small", { title: dip }, dip) : null),
-      nutSao, inputGio, inputDanDo);
+      nutSao, inputGio, state.cach_ve === "kho" ? null : nutGhim, inputDanDo);
   }));
 }
 
-function phanTramPhongChu() {
-  return { "Không chân đậm": 1, "Có chân thanh lịch": 2, "Viết tay mềm": 3 }[state.kieu_chu] || 1;
+function veSanPham() {
+  const kho = state.cach_ve === "kho";
+  const khoa = kho ? "san_pham_ids" : "ghim_ids";
+  veLuoiGhim($("sanPhamLuoi"), sanPhams, state[khoa], (ids) => {
+    state[khoa] = ids;
+    veSanPham();
+    capNhatTongKet();
+    luuNhap();
+  }, kho ? 0 : TOI_DA_GHIM);
+  $("tenSanPham").textContent = kho ? "Ảnh được dùng cho đợt này" : "Sản phẩm ghim cho cả đợt";
+  $("nutBoChonSanPham").textContent = kho ? "Bỏ chọn hết" : "Bỏ ghim hết";
+  $("nutBoChonSanPham").hidden = !state[khoa].length;
+  $("ghiChuSanPham").textContent = kho
+    ? "Để trống thì AI tự chọn ảnh hợp nhất trong kho cho từng ngày."
+    : `Ảnh ghim luôn gửi kèm khi vẽ, AI không được đổi hay bỏ. Tối đa ${TOI_DA_GHIM} ảnh.`;
 }
 
-let henDoiXem = null;
-function capNhatXemTruoc() {
-  const k = $("khungXem");
-  const bc = BO_CUC.find((b) => b.cau === state.bo_cuc) || BO_CUC[0];
-  k.className = `khung-xem ${bc.xem} ${state.ti_le === "4:5" ? "ti-le-doc" : ""} ${state.co_chu ? "co-chu-bat" : ""} vt-${state.vi_tri_logo} co-${state.co_logo} ${state.cach_ve === "kho" ? "khung-kho" : ""}`;
-  k.classList.remove(`kc-1`, `kc-2`, `kc-3`);
-  k.classList.add(`kc-${phanTramPhongChu()}`);
+function veCachVe() {
+  document.querySelector(`input[name="cachVe"][value="${state.cach_ve}"]`).checked = true;
+  $("khoiAiGu").hidden = state.cach_ve === "kho";
+  $("khoiVeThu").hidden = state.cach_ve === "kho";
+  veSanPham();
+}
 
-  // Màu nền: màu 1 làm chủ, màu 2 làm mảng dưới, màu 3 làm điểm nhấn
-  const cssVarCuaMau = (ten, macDinh) => {
-    const m = mauTuTen(ten);
-    if (m) return `var(${m.bien})`;
-    if (/^#[0-9a-f]{6}$/i.test(ten || "")) return ten;
-    return macDinh;
-  };
-  $("nenMau1").style.background = cssVarCuaMau(state.mau[0], "var(--gu-kem)");
-  $("nenMau2").style.background = cssVarCuaMau(state.mau[1], "var(--gu-cam)");
-  $("nenMau3").style.background = cssVarCuaMau(state.mau[2], "transparent");
-  // Chữ mẫu tự đổi sáng tối theo màu nền chính
-  const nen = (getComputedStyle($("nenMau1")).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
-  k.classList.toggle("nen-toi", 0.299 * nen[0] + 0.587 * nen[1] + 0.114 * nen[2] < 150);
-  k.classList.toggle("logo-tren", state.dongLogo && Boolean(state.logo_id) && state.vi_tri_logo.startsWith("tren"));
+function veKhoVaChu() {
+  $("coChu").checked = state.co_chu;
+  for (const b of document.querySelectorAll("[data-ti-le]")) b.setAttribute("aria-pressed", String(b.dataset.tiLe === state.ti_le));
+}
 
-  // Ảnh sản phẩm
-  const spChon = sanPhams.find((a) => a.id === state.san_pham_ids[0]) || sanPhams[0];
-  const imgSp = $("anhXemSanPham");
-  if (spChon) {
-    if (imgSp.dataset.ref !== spChon.local_path) {
-      imgSp.src = anhUrl(spChon.local_path);
-      imgSp.dataset.ref = spChon.local_path;
-    }
-    imgSp.hidden = false;
-  } else {
-    imgSp.removeAttribute("src");
-    imgSp.hidden = true;
-  }
-
-  // Logo
-  const logo = state.dongLogo && state.logo_id ? logos.find((l) => l.id === state.logo_id) : null;
-  const imgLogo = $("logoXem");
-  if (logo) {
-    if (imgLogo.dataset.ref !== logo.local_path) {
-      imgLogo.src = anhUrl(logo.local_path);
-      imgLogo.dataset.ref = logo.local_path;
-    }
-    imgLogo.hidden = false;
-  } else imgLogo.hidden = true;
-
-  // Chuyển nhịp 110ms
-  clearTimeout(henDoiXem);
-  k.classList.add("doi-nhip");
-  henDoiXem = setTimeout(() => k.classList.remove("doi-nhip"), 110);
-
-  capNhatTongKet();
+function chuStyle() {
+  const ds = state.styles.filter(styleCoNoiDung);
+  if (state.cach_ve === "kho") return "Ảnh có sẵn";
+  if (!ds.length) return "Agent tự chọn";
+  if (ds.length === 1) return ds[0].ten;
+  return `${ds.length} style`;
 }
 
 function capNhatTongKet() {
   const n = state.ngay.length;
-  $("tieuDeSoBai").textContent = tieuDeKhoang();
-  $("nutTao").textContent = state.che_do === "tinh_chinh" ? `Lên ý cho ${n} ngày` : `Lên ${n} bài`;
-  $("tomTatBai").textContent = state.ngay.length
-    ? `${n} bài, ${dinhDangNgayNgan(state.ngay[0])} đến ${dinhDangNgayNgan(state.ngay.at(-1))}` : "Chưa có ngày";
-
-  let gioChu = state.theoChienLuoc ? "Theo chiến lược (mặc định 09:00)" : (state.gio || "Theo chiến lược");
+  $("tieuDeSoBai").textContent = n ? `${n} bài, ${khoang()}` : "Chưa chọn ngày nào";
+  $("nutTao").textContent = chuNut();
+  $("tomTatBai").textContent = n ? `${n} bài` : "Chưa có ngày";
+  let gioChu = state.theoChienLuoc ? "Theo chiến lược" : (state.gio || "Theo chiến lược");
   const gioRieng = state.ngay.filter((iso) => state.tungNgay[iso]?.gio).length;
-  if (gioRieng && !state.theoChienLuoc) gioChu += ` (${gioRieng} ngày có giờ riêng)`;
+  if (gioRieng) gioChu += `, ${gioRieng} ngày giờ riêng`;
   $("tomTatGio").textContent = gioChu;
+  $("tomTatStyle").textContent = chuStyle();
+  $("tomTatDuyet").textContent = state.che_do === "tinh_chinh" ? "Từng ngày" : "Một lần cho cả loạt";
+  const phut = Math.ceil((n * 1.5) / 2 / 5) * 5;
+  $("tomTatVe").textContent = state.cach_ve === "kho" ? "Dùng ảnh có sẵn nên không mất thời gian vẽ."
+    : n ? `Vẽ ${n} ảnh mất khoảng ${phut} phút, chạy nền` : "";
 
-  $("tomTatDuyet").textContent = state.che_do === "tinh_chinh"
-    ? "Chốt ý và duyệt từng ngày" : "Duyệt một lần cho cả loạt";
-
-  $("ghiChuXemTruoc").textContent = state.cach_ve === "kho"
-    ? "Phác bố cục minh hoạ, bài đăng dùng ảnh trong kho"
-    : "Phác bố cục, ảnh thật do AI vẽ";
-  if (state.cach_ve === "kho") {
-    $("tomTatVe").textContent = "Dùng ảnh có sẵn nên không mất thời gian vẽ.";
-  } else {
-    const phut = Math.ceil((n * 1.5) / 2 / 5) * 5;
-    $("tomTatVe").textContent = n ? `Vẽ ${n} ảnh mất khoảng ${phut} phút, chạy nền` : "";
-  }
+  const thieu = state.cach_ve === "kho" ? [] : state.ngay.filter((iso) => !(state.tungNgay[iso]?.ghim ?? state.ghim_ids).length);
+  $("nhacGhim").hidden = !thieu.length;
+  $("nhacGhim").textContent = !thieu.length ? "" : thieu.length === n
+    ? "Chưa ghim sản phẩm nào. AI sẽ tự chọn ảnh thật trong kho cho từng ngày."
+    : `Chưa ghim sản phẩm cho ngày ${thieu.slice(0, 4).map(ngayNgan).join(", ")}${thieu.length > 4 ? ` và ${thieu.length - 4} ngày nữa` : ""}. AI sẽ tự chọn trong kho.`;
   capNhatStatusBar(`${n} ngày đã chọn · ${state.che_do === "tinh_chinh" ? "Tinh chỉnh từng ngày" : "Lên chiến lược"}`);
 }
 
 function capNhatDemChu() {
-  const val = $("chienLuoc").value;
-  $("demChu").textContent = `${val.length.toLocaleString("vi-VN")} / 40.000 ký tự`;
+  $("demChu").textContent = `${$("chienLuoc").value.length.toLocaleString("vi-VN")} / 40.000 ký tự`;
+}
+
+function veGiongVan() {
+  const ds = [
+    "Ấm áp, chân thành",
+    "Vui tươi, trẻ trung",
+    "Sang trọng, ngắn gọn",
+    "Tự nhiên, gần gũi",
+    "Tư vấn rõ ràng, tin cậy",
+  ];
+  $("giongVanChips").replaceChildren(...ds.map((g) => el("button", {
+    type: "button", className: "chip", "aria-pressed": String($("giongVan").value === g),
+    onclick: () => { $("giongVan").value = $("giongVan").value === g ? "" : g; veGiongVan(); luuNhap(); },
+  }, g)));
 }
 
 // --- Đọc file chiến lược ---
@@ -601,88 +338,79 @@ function ganKeoThaFile() {
   });
 }
 
-// --- Gửi ---
+// --- Vẽ thử và gửi ---
+const guGui = () => ({
+  styles: state.styles.filter(styleCoNoiDung), ghim_ids: state.cach_ve === "kho" ? [] : state.ghim_ids,
+  san_pham_ids: state.cach_ve === "kho" ? state.san_pham_ids : [], cach_ve: state.cach_ve,
+  co_chu: state.co_chu, ti_le: state.ti_le, co_logo: state.co_logo, vi_tri_logo: state.vi_tri_logo,
+  logo_id: state.dongLogo ? state.logo_id : 0, giong_van: $("giongVan").value.trim(),
+});
+
+const CHU_THU_TRONG = "Xem một ảnh theo style và sản phẩm đã ghim, ưng rồi hẵng chạy cả đợt.";
+async function veThu(style = state.styles.find(styleCoNoiDung)) {
+  const noiDung = $("chienLuoc").value.trim();
+  if (!noiDung) { thongBao("Nhập chiến lược trước để ảnh thử hợp nội dung."); $("chienLuoc").focus(); return; }
+  const nut = $("nutVeThu");
+  if (nut.disabled) return;
+  nut.disabled = true;
+  veKhungThu($("khungThu"), { dang: true });
+  try {
+    const kq = await veMotAnh({ style: style || null, ghim_ids: state.ghim_ids, noi_dung: noiDung, chu_tren_anh: "", gu: guGui() });
+    veKhungThu($("khungThu"), { kq });
+    if (kq.canh_bao) thongBao(kq.canh_bao);
+  } catch (err) { veKhungThu($("khungThu"), { loi: err.message }); } finally { nut.disabled = false; }
+}
+
 function hienLoiGui(msg, oFocus) {
-  const p = $("loiGui");
-  p.textContent = msg;
-  p.hidden = false;
-  if (oFocus) oFocus.focus();
+  $("loiGui").textContent = msg;
+  $("loiGui").hidden = false;
+  oFocus?.focus();
 }
 
 async function guiKeHoach(e) {
   e.preventDefault();
   if (dangGui) return;
-  const p = $("loiGui");
-  p.hidden = true;
-
-  if (!state.ngay.length) return hienLoiGui("Bạn chưa chọn ngày nào.", $("nutDoiNgay"));
+  $("loiGui").hidden = true;
+  if (!state.ngay.length) { hienLoiGui("Bạn chưa chọn ngày nào.", $("lichNho")); return; }
   const chienLuoc = $("chienLuoc").value.trim();
   if (chienLuoc.length < 20) {
-    return hienLoiGui("Chiến lược còn quá ngắn. Hãy viết ít nhất vài câu về sản phẩm và mục tiêu của đợt này.", $("chienLuoc"));
+    hienLoiGui("Chiến lược còn quá ngắn. Hãy viết ít nhất vài câu về sản phẩm và mục tiêu của đợt này.", $("chienLuoc"));
+    return;
   }
-  const gioChung = state.theoChienLuoc ? "" : $("gioChung").value;
-  const ten = $("tenDot").value.trim() || tenTuDong();
-  const gu = {
-    mau: state.mau,
-    phong_cach: state.phong_cach === "Tự mô tả" ? $("phongCachChu").value.trim() : state.phong_cach,
-    bo_cuc: state.bo_cuc,
-    khung_canh: state.khung_canh === "Để AI chọn" ? "" : state.khung_canh,
-    kieu_chu: state.kieu_chu,
-    co_chu: state.co_chu,
-    cach_ve: state.cach_ve,
-    ti_le: state.ti_le,
-    co_logo: state.co_logo,
-    vi_tri_logo: state.vi_tri_logo,
-    logo_id: state.dongLogo && state.logo_id ? state.logo_id : 0,
-    san_pham_ids: state.san_pham_ids,
-    tranh: $("tranh").value.trim(),
-    ghi_chu_anh: $("ghiChuAnh").value.trim(),
-    giong_van: $("giongVan").value.trim(),
-  };
-  const body = {
-    che_do: state.che_do,
-    ten,
-    chien_luoc: chienLuoc,
-    gio: gioChung,
-    cac_ngay: state.ngay.map((iso) => ({
-      ngay: iso,
-      gio: state.tungNgay[iso]?.gio || "",
-      dan_do: state.tungNgay[iso]?.dan_do || "",
-      dac_biet: Boolean(state.tungNgay[iso]?.dac_biet),
-    })),
-    gu,
-  };
-
   dangGui = true;
   const nut = $("nutTao");
   nut.disabled = true;
   nut.textContent = "Đang tạo kế hoạch...";
   try {
-    const data = await api("POST", "/api/ke-hoach", body);
+    const data = await api("POST", "/api/ke-hoach", {
+      che_do: state.che_do, ten: $("tenDot").value.trim() || tenTuDong(), mau: state.nhan, chien_luoc: chienLuoc,
+      gio: state.theoChienLuoc ? "" : $("gioChung").value, gu: guGui(),
+      cac_ngay: state.ngay.map((iso) => {
+        const m = state.tungNgay[iso] || {};
+        return { ngay: iso, gio: m.gio || "", dan_do: m.dan_do || "", dac_biet: Boolean(m.dac_biet), ghim_ids: state.cach_ve === "kho" ? null : m.ghim ?? null };
+      }),
+    });
+    clearTimeout(henLuu);
     try { localStorage.removeItem(KHOA_NHAP); } catch { /* bỏ qua */ }
     location.href = `/?ke_hoach=${data.id}`;
   } catch (err) {
     dangGui = false;
     nut.disabled = false;
-    nut.textContent = state.che_do === "tinh_chinh" ? `Lên ý cho ${state.ngay.length} ngày` : `Lên ${state.ngay.length} bài`;
+    nut.textContent = chuNut();
     let oFocus = $("chienLuoc");
-    if (/Giờ|giờ/i.test(err.message)) oFocus = state.theoChienLuoc ? $("theoChienLuoc") : $("gioChung");
-    else if (/Ngày|ngày/i.test(err.message)) oFocus = $("nutDoiNgay");
+    if (/sản phẩm/i.test(err.message)) oFocus = $("nutBoChonSanPham");
+    else if (/ngày/i.test(err.message)) oFocus = $("lichNho");
+    else if (/giờ/i.test(err.message)) oFocus = $("gioChung");
     hienLoiGui(err.message, oFocus);
   }
 }
 
 // --- Gắn sự kiện và khởi động ---
 function ganSuKien() {
-  for (const r of document.querySelectorAll('input[name="cheDo"]')) {
-    r.addEventListener("change", () => {
-      state.che_do = r.value;
-      veCheDoPhu();
-      capNhatTongKet();
-      luuNhap();
-    });
-  }
-  $("tenDot").addEventListener("input", () => luuNhap());
+  const doi = (sua, ve) => { sua(); ve(); capNhatTongKet(); luuNhap(); };
+  for (const r of document.querySelectorAll('input[name="cheDo"]')) r.addEventListener("change", () => doi(() => { state.che_do = r.value; }, veCheDo));
+  for (const r of document.querySelectorAll('input[name="cachVe"]')) r.addEventListener("change", () => doi(() => { state.cach_ve = r.value; }, () => { veCachVe(); veDanhSachNgay(); }));
+  $("tenDot").addEventListener("input", () => { state.tenDaSua = Boolean($("tenDot").value.trim()); luuNhap(); });
   $("chienLuoc").addEventListener("input", () => {
     capNhatDemChu();
     if (fileCuoi) veThongTinFile(false);
@@ -699,102 +427,39 @@ function ganSuKien() {
     luuNhap();
   });
   ganKeoThaFile();
-
-  $("gioChung").addEventListener("input", (e) => {
-    state.gio = e.target.value;
-    state.theoChienLuoc = false;
-    veGio();
-    capNhatTongKet();
-    luuNhap();
-  });
-  for (const b of $("goiYGio").querySelectorAll("button")) {
-    b.addEventListener("click", () => {
-      state.gio = b.dataset.gio;
-      state.theoChienLuoc = false;
-      veGio();
-      capNhatTongKet();
-      luuNhap();
-    });
-  }
-  $("theoChienLuoc").addEventListener("click", () => {
-    state.theoChienLuoc = !state.theoChienLuoc;
-    veGio();
-    capNhatTongKet();
-    luuNhap();
-  });
-
-  for (const r of document.querySelectorAll('input[name="cachVe"]')) {
-    r.addEventListener("change", () => { state.cach_ve = r.value; veCachVe(); capNhatXemTruoc(); luuNhap(); });
-  }
-  for (const b of $("phoiSan").querySelectorAll("[data-phoi]")) {
-    b.addEventListener("click", () => { state.mau = [...PHOI_SAN[b.dataset.phoi]]; veMau(); capNhatXemTruoc(); luuNhap(); });
-  }
-  const themMauKhac = () => {
-    const chu = $("mauKhacChu").value.trim();
-    if (!chu) return $("mauKhacChu").focus();
-    chonMau(chu);
-    $("mauKhacChu").value = "";
-  };
-  $("nutThemMau").addEventListener("click", themMauKhac);
-  $("mauKhacChu").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); themMauKhac(); } });
-  $("mauKhacPicker").addEventListener("input", (e) => {
-    $("mauKhacChu").value = e.target.value;
-    if (state.mau.includes(e.target.value)) chonMau(e.target.value);
-  });
-  $("mauKhacPicker").addEventListener("change", (e) => {
-    const ma = e.target.value;
-    $("mauKhacChu").value = "";
-    chonMau(ma);
-  });
-
-  $("phongCachChu").addEventListener("input", (e) => { state.phongCachTuMoTa = e.target.value; luuNhap(); });
-  $("coChu").addEventListener("change", (e) => { state.co_chu = e.target.checked; veKieuChu(); capNhatXemTruoc(); luuNhap(); });
-  for (const b of document.querySelectorAll("[data-ti-le]")) {
-    b.addEventListener("click", () => { state.ti_le = b.dataset.tiLe; veKieuChu(); capNhatXemTruoc(); luuNhap(); });
-  }
-  $("dongLogo").addEventListener("change", (e) => { state.dongLogo = e.target.checked; veLogo(); capNhatXemTruoc(); luuNhap(); });
-  for (const b of document.querySelectorAll("[data-goc]")) {
-    b.addEventListener("click", () => { state.vi_tri_logo = b.dataset.goc; veLogo(); capNhatXemTruoc(); luuNhap(); });
-  }
-  for (const b of document.querySelectorAll("[data-co-logo]")) {
-    b.addEventListener("click", () => { state.co_logo = b.dataset.coLogo; veLogo(); capNhatXemTruoc(); luuNhap(); });
-  }
-  $("nutBoChonSanPham").addEventListener("click", () => { state.san_pham_ids = []; veSanPham(); capNhatXemTruoc(); luuNhap(); });
-  $("chiTietHon").addEventListener("toggle", () => { if (state.che_do !== "tinh_chinh") state.chiTietMo = $("chiTietHon").open; });
-  for (const id of ["tranh", "ghiChuAnh", "giongVan"]) $(id).addEventListener("input", () => luuNhap());
-
-  $("nutDangRieng").addEventListener("click", () => {
-    state.moTungNgay = !state.moTungNgay;
-    veCheDoPhu();
-    luuNhap();
-  });
+  const datGio = (gio) => doi(() => { state.gio = gio; state.theoChienLuoc = false; }, veGio);
+  $("gioChung").addEventListener("input", (e) => datGio(e.target.value));
+  for (const b of $("goiYGio").querySelectorAll("button")) b.addEventListener("click", () => datGio(b.dataset.gio));
+  $("theoChienLuoc").addEventListener("click", () => doi(() => { state.theoChienLuoc = !state.theoChienLuoc; }, veGio));
+  $("coChu").addEventListener("change", (e) => doi(() => { state.co_chu = e.target.checked; }, veKhoVaChu));
+  for (const b of document.querySelectorAll("[data-ti-le]")) b.addEventListener("click", () => doi(() => { state.ti_le = b.dataset.tiLe; }, veKhoVaChu));
+  $("dongLogo").addEventListener("change", (e) => doi(() => { state.dongLogo = e.target.checked; }, veLogo));
+  for (const b of document.querySelectorAll("[data-goc]")) b.addEventListener("click", () => doi(() => { state.vi_tri_logo = b.dataset.goc; }, veLogo));
+  for (const b of document.querySelectorAll("[data-co-logo]")) b.addEventListener("click", () => doi(() => { state.co_logo = b.dataset.coLogo; }, veLogo));
+  $("nutBoChonSanPham").addEventListener("click", () => doi(() => { state[state.cach_ve === "kho" ? "san_pham_ids" : "ghim_ids"] = []; }, veSanPham));
+  $("giongVan").addEventListener("input", () => { veGiongVan(); luuNhap(); });
+  $("nutDangRieng").addEventListener("click", () => doi(() => { state.moTungNgay = !state.moTungNgay; }, veCheDo));
+  $("nutVeThu").addEventListener("click", () => veThu());
   $("formKeHoach").addEventListener("submit", guiKeHoach);
 }
 
-function veKhungCanh() {
-  veChipDon("khungCanhList", KHUNG_CANH, state.khung_canh, (v) => { state.khung_canh = v; veKhungCanh(); luuNhap(); });
-}
-function veGiongVan() {
-  const ds = [
-    "Ấm áp, chân thành",
-    "Vui tươi, trẻ trung",
-    "Sang trọng, ngắn gọn",
-    "Tự nhiên, gần gũi",
-    "Tư vấn rõ ràng, tin cậy",
-  ];
-  $("giongVanChips").replaceChildren(...ds.map((g) => el("button", {
-    type: "button", className: "chip", "aria-pressed": String($("giongVan").value === g),
-    onclick: () => { $("giongVan").value = $("giongVan").value === g ? "" : g; veGiongVan(); luuNhap(); },
-  }, g)));
-}
-
-function dienFormTuState() {
-  if (!$("tenDot").value || !state.tenDaSua) $("tenDot").value = tenTuDong();
-  $("chienLuoc").value = state.chien_luoc || "";
-  $("tranh").value = state.tranh || "";
-  $("ghiChuAnh").value = state.ghi_chu_anh || "";
-  $("giongVan").value = state.giong_van || "";
-  capNhatDemChu();
+function dungLaiGu(gu, gio) {
+  const layIds = (ds, kho) => (Array.isArray(ds) ? ds.filter((i) => kho.some((a) => a.id === i)) : []);
+  // Ngày gán riêng của đợt cũ không còn nghĩa, đưa hết về luân phiên.
+  state.styles = (gu.styles || []).map((s) => ({ ...s, dung: "luan_phien", ngay: [] }));
+  state.cach_ve = gu.cach_ve === "kho" ? "kho" : "codex";
+  state.ghim_ids = layIds(gu.ghim_ids, sanPhams);
+  state.san_pham_ids = layIds(gu.san_pham_ids, sanPhams);
+  state.co_chu = gu.co_chu !== false;
+  state.ti_le = gu.ti_le === "4:5" ? "4:5" : "1:1";
+  if (TEN_GOC[gu.vi_tri_logo]) state.vi_tri_logo = gu.vi_tri_logo;
+  state.co_logo = CO_SO_TEN[gu.co_logo] || "vua";
+  state.dongLogo = Boolean(gu.logo_id);
+  state.logo_id = gu.logo_id || 0;
+  state.giong_van = gu.giong_van || "";
+  if (gio) state.gio = gio;
+  $("giongVan").value = state.giong_van;
+  $("ghiNhoGuCu").textContent = " · Đang dùng lại style của đợt trước";
 }
 
 async function khoiDong() {
@@ -802,136 +467,72 @@ async function khoiDong() {
   ganNutFb(chamFb);
   chamFb();
   hienCheDo().catch(() => {});
-  sbCanhBaoBanPhim();
+  $("sbCanhBao").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("sbCanhBao").click(); } });
 
-  if (!ngayTuUrl.length) {
-    $("trongNgay").hidden = false;
-    $("sbTomTat").textContent = "Chưa chọn ngày nào";
-    return;
-  }
-  $("formKeHoach").hidden = false;
-  ganSuKien();
-
-  // Theo dõi các tương tác sớm để dữ liệu tải nền không ghi đè chữ hay lựa chọn người dùng vừa nhập.
-  let daTuSua = false;
-  const oDaGo = new Set();
-  for (const id of ["tenDot", "chienLuoc", "tranh", "ghiChuAnh", "giongVan", "phongCachChu"]) {
-    $(id).addEventListener("input", () => { daTuSua = true; oDaGo.add(id); });
-  }
-  $("formKeHoach").addEventListener("change", () => { daTuSua = true; });
-  $("formKeHoach").addEventListener("click", (e) => { if (e.target.closest("button")) daTuSua = true; });
-
-  // Khôi phục nháp cục bộ và vẽ form ngay, không để người dùng gõ vào form rỗng rồi bị ghi đè.
+  // Khôi phục nháp trước khi vẽ, không để người dùng gõ vào form rỗng rồi bị ghi đè.
   const nhap = docNhap();
-  if (nhap) {
-    if (nhap.chien_luoc) state.chien_luoc = nhap.chien_luoc;
-    if (nhap.gio) state.gio = nhap.gio;
-    if (typeof nhap.theoChienLuoc === "boolean") state.theoChienLuoc = nhap.theoChienLuoc;
-    if (nhap.cach_ve === "kho" || nhap.cach_ve === "codex") state.cach_ve = nhap.cach_ve;
-    if (Array.isArray(nhap.mau)) state.mau = nhap.mau;
-    if (nhap.phong_cach) state.phong_cach = nhap.phong_cach;
-    if (nhap.phongCachTuMoTa !== undefined) state.phongCachTuMoTa = nhap.phongCachTuMoTa;
-    if (nhap.khung_canh) state.khung_canh = nhap.khung_canh;
-    if (nhap.bo_cuc) state.bo_cuc = nhap.bo_cuc;
-    if (typeof nhap.co_chu === "boolean") state.co_chu = nhap.co_chu;
-    if (nhap.kieu_chu) state.kieu_chu = nhap.kieu_chu;
-    if (nhap.ti_le) state.ti_le = nhap.ti_le;
-    if (typeof nhap.dongLogo === "boolean") state.dongLogo = nhap.dongLogo;
-    if (nhap.logo_id !== undefined) state.logo_id = nhap.logo_id;
-    if (nhap.vi_tri_logo) state.vi_tri_logo = nhap.vi_tri_logo;
-    if (nhap.co_logo) state.co_logo = nhap.co_logo;
-    if (Array.isArray(nhap.san_pham_ids)) state.san_pham_ids = nhap.san_pham_ids;
-    state.tranh = nhap.tranh ?? state.tranh;
-    state.ghi_chu_anh = nhap.ghi_chu_anh ?? state.ghi_chu_anh;
-    state.giong_van = nhap.giong_van ?? state.giong_van;
-    if (nhap.tungNgay) state.tungNgay = nhap.tungNgay;
-    if (typeof nhap.moTungNgay === "boolean") state.moTungNgay = nhap.moTungNgay;
-    state.tenDaSua = Boolean(nhap.tenDaSua);
-  }
-  state.che_do = cheDoDau;
-  dienFormTuState();
-  if (nhap?.ten && nhap.tenDaSua) $("tenDot").value = nhap.ten;
+  if (nhap) for (const k of Object.keys(state)) if (nhap[k] !== undefined && typeof nhap[k] === typeof state[k]) state[k] = nhap[k];
+  state.ngay = (ngayTuUrl.length ? ngayTuUrl : state.ngay).filter((n) => n >= homNay);
+  if (params.has("che_do")) state.che_do = params.get("che_do") === "tinh_chinh" ? "tinh_chinh" : "chien_luoc";
+  $("tenDot").value = state.tenDaSua ? state.ten : tenTuDong();
+  $("chienLuoc").value = state.chien_luoc;
+  $("giongVan").value = state.giong_van;
+  capNhatDemChu();
 
-  const veToanBo = () => {
-    veDaiNgay();
-    veCheDo();
-    veGio();
-    veMau();
-    vePhongCach();
-    veKhungCanh();
-    veBoCuc();
-    veKieuChu();
-    veLogo();
-    veCachVe();
-    veDanhSachNgay();
-    veGiongVan();
-    capNhatXemTruoc();
-  };
+  let daTuSua = false;
+  for (const kieu of ["input", "change", "click"]) {
+    $("formKeHoach").addEventListener(kieu, (e) => { if (kieu !== "click" || e.target.closest("button")) daTuSua = true; });
+  }
+  ganSuKien();
+  bangStyle = taoBangStyle($("bangStyle"), {
+    state, veThu, layChienLuoc: () => $("chienLuoc").value, layNgay: () => state.ngay,
+    khiDoi: () => { capNhatTongKet(); luuNhap(); },
+  });
+  veLich = taoLichNho($("lichNho"), {
+    layNgay: () => state.ngay, doi: doiNgay, choPhep: (iso) => iso >= homNay,
+    dauNgay: (iso) => ({ lop: coBai.has(iso) ? "ln-co-bai" : "", chu: [dipMap[iso], coBai.has(iso) ? "đã có bài" : ""].filter(Boolean).join(", ") }),
+  });
+  veKhungThu($("khungThu"), { chuTrong: CHU_THU_TRONG });
+  const veToanBo = () => { veCheDo(); veGio(); bangStyle.ve(); veKhoVaChu(); veLogo(); veCachVe(); veGiongVan(); veDanhSachNgay(); capNhatTongKet(); };
+  const veNhan = () => veChonNhan($("mauNhan"), state.nhan, (ma) => { state.nhan = ma; luuNhap(); });
+  veNhan();
   veToanBo();
 
-  // Lấy gu của kế hoạch gần nhất song song với danh mục kho ảnh
-  const taiDuLieu = (async () => {
-    try {
-      const [lich, kho] = await Promise.all([api("GET", "/api/lich"), api("GET", "/api/assets")]);
-      dipMap = lich.dip || {};
-      assets = kho.assets || [];
-      logos = assets.filter((a) => a.local_path && laLogoAsset(a) && a.local_path.toLowerCase().endsWith(".png"));
-      sanPhams = assets.filter((a) => a.local_path && !laLogoAsset(a) && !laVideoAsset(a));
-
-      let guCu = null, gioCu = "";
-      const idGanNhat = lich.ke_hoach?.[0]?.id;
-      if (idGanNhat) {
-        try {
-          const ct = await api("GET", `/api/ke-hoach/${idGanNhat}`);
-          guCu = ct.ke_hoach?.gu || null;
-          gioCu = ct.ke_hoach?.gio || "";
-        } catch { /* bỏ qua nếu chưa đọc được */ }
-      }
-      return { guCu, gioCu };
-    } catch { return { guCu: null, gioCu: "" }; }
-  })();
-
-  const { guCu, gioCu } = await taiDuLieu;
-
-  // Chỉ áp gu đợt trước khi chưa có nháp cục bộ và người dùng chưa chỉnh form.
-  if (guCu && !nhap && !daTuSua) {
-    mocGopGuVaoState(guCu);
-    if (guCu.cach_ve) state.cach_ve = guCu.cach_ve;
-    if ("logo_id" in guCu) state.dongLogo = Boolean(guCu.logo_id);
-    if (state.cach_ve !== "kho") state.cach_ve = "codex";
-    if (gioCu) state.gio = gioCu;
-    $("ghiNhoGuCu").textContent = "Đang dùng lại gu của đợt trước";
-    if (!oDaGo.has("tranh")) $("tranh").value = state.tranh || "";
-    if (!oDaGo.has("ghiChuAnh")) $("ghiChuAnh").value = state.ghi_chu_anh || "";
-    if (!oDaGo.has("giongVan")) $("giongVan").value = state.giong_van || "";
+  const [lich, kho] = await Promise.all([
+    api("GET", "/api/lich").catch(() => ({})), api("GET", "/api/assets").catch((err) => { thongBao(err.message); return {}; }),
+  ]);
+  dipMap = lich.dip || {};
+  coBai = new Set((lich.muc || []).map((m) => m.ngay));
+  logos = locLogo(kho.assets || []);
+  sanPhams = locSanPham(kho.assets || []);
+  if (!state.nhan) {
+    // Chọn sẵn màu chưa dùng ở các đợt gần đây để lịch dễ phân biệt.
+    const daDung = (lich.ke_hoach || []).slice(0, MAU_NHAN.length - 1).map((k) => k.mau);
+    state.nhan = (MAU_NHAN.find(([m]) => !daDung.includes(m)) || MAU_NHAN[0])[0];
+    veNhan();
   }
-  // Logo mặc định: kiểm tra sau khi đã áp nháp/gu cũ để tự chuyển nếu logo cũ bị xoá.
-  if (logos.length) {
-    const macDinhLogo = logos.find((l) => l.name.toLowerCase().includes("asset 5")) || logos[0];
-    if (!state.logo_id || !logos.some((l) => l.id === state.logo_id)) state.logo_id = macDinhLogo.id;
+  const ganNhat = lich.ke_hoach?.[0]?.id;
+  if (ganNhat && !nhap) {
+    const cu = await api("GET", `/api/ke-hoach/${ganNhat}`).catch(() => null);
+    if (cu?.ke_hoach?.gu && !daTuSua) dungLaiGu(cu.ke_hoach.gu, cu.ke_hoach.gio);
   }
-
-  if (guCu && !nhap && !daTuSua) {
-    veGio();
-    veMau();
-    vePhongCach();
-    veKhungCanh();
-    veBoCuc();
-    veKieuChu();
-    veCachVe();
-    veGiongVan();
-  } else {
+  if (logos.length && !logos.some((l) => l.id === state.logo_id)) {
+    state.logo_id = logoMacDinh(logos).id;
+  }
+  if (kho.assets) {
+    const con = (ids) => ids.filter((i) => sanPhams.some((a) => a.id === i));
+    state.ghim_ids = con(state.ghim_ids);
+    state.san_pham_ids = con(state.san_pham_ids);
+    for (const m of Object.values(state.tungNgay)) if (m.ghim?.length) { m.ghim = con(m.ghim); if (!m.ghim.length) m.ghim = null; }
+  }
+  veLich();
+  if (daTuSua) {
+    // Người dùng đang gõ dở: chỉ vẽ phần cần dữ liệu kho, không động vào ô đang nhập.
+    veLogo();
     veSanPham();
-  }
-  veLogo();
-  // Không vẽ lại danh sách từng ngày nếu người dùng đang gõ trong đó.
-  if (!document.activeElement?.closest?.("#danhSachNgay")) veDanhSachNgay();
-  capNhatXemTruoc();
-}
-
-function sbCanhBaoBanPhim() {
-  const sb = $("sbCanhBao");
-  sb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sb.click(); } });
+    if (!document.activeElement?.closest?.("#danhSachNgay")) veDanhSachNgay();
+    capNhatTongKet();
+  } else veToanBo();
 }
 
 khoiDong();

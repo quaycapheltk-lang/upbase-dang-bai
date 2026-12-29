@@ -1,154 +1,176 @@
-// Dựng và vá lưới tháng: 7 cột T2-CN, nút chọn tuần ở mép trái, đường kẻ mảnh.
+// Lưới lịch cuộn liền theo tuần: tháng này nối thẳng sang tháng sau, mọi tuần cao bằng nhau.
+// Khi mở một ngày (hoặc trên điện thoại) lưới thu lại, chỉ hiện đúng một tháng.
 import { el, icon } from "./chung.js";
-import { anhCua, dauTrangThaiMuc, dm, iconTT, nhanTT, TT } from "./lich-chung.js";
+import { dauThang, dauTuanISO, dm, iconTT, nhanTT, sangISO, themNgayISO, TT, tuISO } from "./lich-chung.js";
 
 const CHU_COT = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const CAO_DONG = 21; // một dòng bài trong ô, khớp với .dong-bai trong lich-thang.css
+const maThang = (d) => sangISO(d).slice(0, 7);
+const cuoiThang = (d) => sangISO(new Date(d.getFullYear(), d.getMonth() + 1, 0));
 
 export function taoLuoiThang(ctx) {
   const luoi = document.getElementById("luoiNgay");
   const oTheoNgay = new Map();
-  let tuanCuaNgay = new Map();
-  let thangIdx = 0;
+  let hang = [];          // các hàng tuần: { node, t2 }
+  let tu = "", den = "";  // thứ Hai đầu và Chủ Nhật cuối đang dựng
+  let motThang = null;    // chế độ thu gọn: chỉ hiện tháng này
+  let soDong = 3;
+  let dangTuCuon = false;
 
-  function taoO(iso, homNay, tuanIdx, cotIdx) {
+  const caoHang = () => hang.find((h) => !h.node.hidden)?.node.offsetHeight || 0;
+
+  function dongBai(m) {
+    const loi = m.trang_thai === "loi";
+    return el("div", {
+      className: `dong-bai ${(TT[m.trang_thai] || TT.len_y).lop}`, style: `--mau-dot:${ctx.mauCua(m)}`,
+      title: [m.gio, m.chu_de, nhanTT(m), ctx.tenDot(m), m.canh_bao].filter(Boolean).join(" · "),
+    },
+      el("b", {}, m.gio || ""), el("span", { className: "ten-bai" }, m.chu_de || "(Chưa đặt tên)"),
+      m.dang_lam ? el("i", { className: "cham-song" }) : m.canh_bao && !loi ? icon("canh-bao") : iconTT(m));
+  }
+
+  function toO(rec) {
+    const { o, iso } = rec;
     const ds = ctx.mucTheoNgay().get(iso) || [];
-    const m = ds[0];
-    const dip = ctx.dipCua(iso);
-    const ngoaiThang = Number(iso.slice(5, 7)) - 1 !== thangIdx;
-    const quaKhu = iso < homNay;
-    const laHomNay = iso === homNay;
-    const keHoach = ctx.keHoachCuaNgay(iso);
-    const dacBiet = ds.some((x) => x.dac_biet);
+    const chuKy = JSON.stringify([soDong, ctx.homNay(), ds.map((m) => [m.ngay_id, m.post_id, m.trang_thai, m.gio, m.chu_de, m.dang_lam, m.canh_bao, ctx.mauCua(m)])]);
+    if (rec.chuKy === chuKy) return;
+    rec.chuKy = chuKy;
+    const dip = ctx.dipCua(iso), ngay = Number(iso.slice(8)), thang = Number(iso.slice(5, 7));
+    const quaKhu = iso < ctx.homNay();
+    o.classList.toggle("qua-khu", quaKhu);
+    o.classList.toggle("hom-nay", iso === ctx.homNay());
+    o.classList.toggle("ngay-trong", !ds.length && !quaKhu);
+    if (iso === ctx.homNay()) o.setAttribute("aria-current", "date"); else o.removeAttribute("aria-current");
+    o.setAttribute("aria-label", [dm(iso), dip, ds.length ? `${ds.length} bài: ${ds.map((m) => `${m.gio} ${nhanTT(m)}`).join(", ")}` : quaKhu ? "đã qua" : "trống"].filter(Boolean).join(", "));
 
-    const lop = ["o-ngay"];
-    if (ngoaiThang) lop.push("ngoai-thang");
-    if (quaKhu) lop.push("qua-khu");
-    if (laHomNay) lop.push("hom-nay");
-    if (m) lop.push("co-bai");
-    else if (!quaKhu) lop.push("ngay-trong");
-
-    const soNhan = el("span", { className: "so-ngay" }, String(Number(iso.slice(8, 10))));
-    const dau = el("div", { className: "o-dau" },
-      soNhan,
-      dip ? el("span", { className: "o-dip", title: dip }, dip) : "",
-      dacBiet || dip ? el("span", { className: `sao-dip${dacBiet ? " dac-biet" : ""}`, title: dacBiet ? "Ngày đặc biệt" : dip }, icon("sao")) : "",
+    // Đủ chỗ thì hiện hết; thiếu chỗ thì bớt một dòng để ghi "+N bài".
+    const hien = ds.length <= soDong ? ds : ds.slice(0, Math.max(0, soDong - 1));
+    o.replaceChildren(
+      el("div", { className: "o-dau" },
+        el("span", { className: "so-ngay" }, String(ngay)),
+        ngay === 1 ? el("span", { className: "nhan-thang" }, `Tháng ${thang}`) : "",
+        dip ? el("span", { className: "o-dip", title: dip }, dip) : ""),
+      el("div", { className: "o-bai" }, ...hien.map(dongBai),
+        hien.length < ds.length ? el("span", { className: "them-bai" }, `+${ds.length - hien.length} bài`) : ""),
+      el("div", { className: "dot-mini" }, ...ds.slice(0, 3).map((m) => el("i", { className: m.trang_thai === "loi" ? "dot-loi" : "", style: `background:${ctx.mauCua(m)}` }))),
     );
-
-    const baiKhoi = el("div", { className: "o-bai" });
-    if (m) {
-      const baiChu = el("div", { className: "bai-chu" },
-        el("div", { className: "bai-gio" }, m.gio || "", m.dang_lam ? el("i", { className: "cham-song", title: "Đang làm" }) : ""),
-        el("div", { className: "bai-chu-de" }, m.chu_de || "(Chưa đặt chủ đề)"));
-      baiKhoi.append(
-        el("div", { className: "bai-dau" }, m.image_ref ? el("div", { className: "o-thumb" }, anhCua(m.image_ref, m.chu_de)) : el("div", { className: "o-thumb thumb-chu" }, icon("but")), baiChu),
-        el("div", { className: "bai-trang-thai" },
-          el("span", { className: "tt-trai" }, dauTrangThaiMuc(m), m.canh_bao ? el("span", { className: "co-canh-bao", title: m.canh_bao }, icon("canh-bao")) : ""),
-          ds.length > 1 ? el("span", { className: "them-bai" }, `+${ds.length - 1} bài`) : ""));
-    }
-
-    const chuDauTu = el("span", { className: "goi-trong" }, quaKhu || keHoach ? "" : "Trống, kéo để chọn");
-    const dotMini = el("span", { className: `dot-mini ${m ? (TT[m.trang_thai] || TT.len_y).lop : ""}${m?.trang_thai === "loi" ? " dot-loi" : ""}` },
-      m ? iconTT(m) : "");
-
-    const aria = [
-      `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`,
-      dip || "",
-      m ? `${ds.length} bài: ${nhanTT(m)}` : (quaKhu ? "đã qua" : (keHoach ? "đã có trong kế hoạch" : "trống")),
-    ].filter(Boolean).join(", ");
-
-    const o = el("div", {
-      className: lop.join(" "), role: "gridcell", "data-ngay": iso,
-      tabindex: "-1", "aria-selected": "false", "aria-label": aria,
-    }, dau, baiKhoi, chuDauTu, dotMini);
-
-    const oRow = { o, iso, tuan: tuanIdx, cot: cotIdx, tuIndex: tuanIdx, mLen: ds.length, chuKy: ds.map((x) => `${x.ngay_id}:${x.post_id}:${x.trang_thai}:${x.gio}:${x.chu_de}:${x.image_ref}:${x.dang_lam}:${x.canh_bao}`).join("|") };
-    oTheoNgay.set(iso, oRow);
-    tuanCuaNgay.set(iso, tuanIdx);
-    return o;
   }
 
-  function dungMoi(thangDangXem, focusISO) {
-    oTheoNgay.clear();
-    tuanCuaNgay = new Map();
-    const homNay = ctx.homNay();
-    const nam = thangDangXem.getFullYear();
-    thangIdx = thangDangXem.getMonth();
-    const dau = new Date(nam, thangIdx, 1);
-    const lech = (dau.getDay() + 6) % 7;
-    const batDau = ctx.themNgayISO(ctx.sangISO(dau), -lech);
-    const cuoi = new Date(nam, thangIdx + 1, 0);
-    const lechCuoi = 6 - ((cuoi.getDay() + 6) % 7);
-    const ketThuc = ctx.themNgayISO(ctx.sangISO(cuoi), lechCuoi);
-    const soTuan = Math.round(Math.round((ctx.tuISO(ketThuc) - ctx.tuISO(batDau)) / 864e5) / 7) + 1;
-
-    const head = el("div", { className: "hang-dau-thang", role: "row" },
-      el("span", { className: "goc-tuan", role: "columnheader", "aria-label": "Chọn cả tuần" }),
-      ...CHU_COT.map((t) => el("div", { className: "cot-dau", role: "columnheader" }, t)));
-
-    const rows = [];
-    for (let t = 0; t < soTuan; t++) {
-      const isoT2 = ctx.themNgayISO(batDau, t * 7);
-      const ngayTuan = Array.from({ length: 7 }, (_, i) => ctx.themNgayISO(isoT2, i));
-      const nutTuan = el("button", {
-        type: "button", className: "nut-tuan", "data-tuan": JSON.stringify(ngayTuan),
-        title: `Chọn tuần từ ${dm(isoT2)}`, "aria-label": `Chọn cả tuần từ ${dm(isoT2)}`,
-        tabindex: "-1",
-      }, el("span", { className: "vach-tuan" }));
-      const daXong = ngayTuan[6] < homNay && !ngayTuan.some((x) => ctx.mucTheoNgay().has(x));
-      rows.push(el("div", { className: `tuan-hang${daXong ? " tuan-xong" : ""}`, role: "row", "data-tuan-idx": String(t) },
-        nutTuan, ...ngayTuan.map((iso, i) => taoO(iso, homNay, t, i))));
-    }
-    luoi.replaceChildren(head, ...rows);
-    luoi.style.setProperty("--so-tuan", String(soTuan));
-    ctx.oTheoNgay = oTheoNgay;
-    capNhatLopChon(new Set(), []);
-    datRovingNoi(oTheoNgay.has(focusISO) ? focusISO : ctx.isoTrongThang(thangDangXem), false);
+  function taoTuan(t2) {
+    const ngayTuan = Array.from({ length: 7 }, (_, i) => themNgayISO(t2, i));
+    const node = el("div", { className: "tuan-hang", role: "row" },
+      el("button", {
+        type: "button", className: "nut-tuan", "data-tuan": JSON.stringify(ngayTuan), tabindex: "-1",
+        title: `Chọn tuần từ ${dm(t2)}`, "aria-label": `Chọn cả tuần từ ${dm(t2)}`,
+      }, el("span", { className: "vach-tuan" })),
+      ...ngayTuan.map((iso) => {
+        const ngay = Number(iso.slice(8));
+        const lop = ["o-ngay"];
+        if (Number(iso.slice(5, 7)) % 2 === 0) lop.push("thang-chan");
+        if (ngay <= 7) lop.push("dau-thang");
+        if (ngay === 1 && tuISO(iso).getDay() !== 1) lop.push("ngay-mot");
+        const o = el("div", { className: lop.join(" "), role: "gridcell", "data-ngay": iso, tabindex: "-1", "aria-selected": "false" });
+        const rec = { o, iso, chuKy: "" };
+        oTheoNgay.set(iso, rec);
+        toO(rec);
+        return o;
+      }));
+    return { node, t2 };
   }
 
-  // Vá chỉ những ô đổi dữ liệu, không dựng lại lưới để giữ focus và vùng đang kéo.
-  function capNhatTheoDuLieu() {
-    if (!oTheoNgay.size) return;
-    const dauChuKy = (iso) => (ctx.mucTheoNgay().get(iso) || []).map((m) => `${m.ngay_id}:${m.post_id}:${m.trang_thai}:${m.gio}:${m.chu_de}:${m.image_ref}:${m.dang_lam}:${m.canh_bao}`).join("|");
-    const active = document.activeElement?.dataset?.ngay;
-    for (const [iso, rec] of [...oTheoNgay]) {
-      const moi = dauChuKy(iso);
-      if (rec.chuKy === moi) continue;
-      const moiO = taoO(iso, ctx.homNay(), rec.tuan, rec.cot);
-      moiO.tabIndex = rec.o.tabIndex;
-      rec.o.replaceWith(moiO);
-    }
-    if (active && oTheoNgay.has(active)) {
-      const o = oTheoNgay.get(active).o;
-      if (document.activeElement !== o) o.focus({ preventScroll: true });
-    }
+  // Dựng thêm tuần cho đủ khoảng cần xem, giữ nguyên chỗ đang cuộn.
+  function baoDam(a, b) {
+    const a2 = dauTuanISO(a), b2 = themNgayISO(dauTuanISO(b), 6);
+    if (!hang.length) { tu = a2; den = themNgayISO(a2, -1); }
+    const truoc = [], sau = [];
+    for (let t = a2; t < tu; t = themNgayISO(t, 7)) truoc.push(taoTuan(t));
+    for (let t = themNgayISO(den, 1); t < b2; t = themNgayISO(t, 7)) sau.push(taoTuan(t));
+    if (!truoc.length && !sau.length) return;
+    const cuon = luoi.scrollTop;
+    if (truoc.length) { (hang[0]?.node || null) ? hang[0].node.before(...truoc.map((h) => h.node)) : luoi.append(...truoc.map((h) => h.node)); tu = a2; }
+    luoi.append(...sau.map((h) => h.node));
+    if (b2 > den) den = b2;
+    hang = [...truoc, ...hang, ...sau];
+    if (truoc.length) luoi.scrollTop = cuon + truoc.length * caoHang();
   }
 
-  function capNhatLopChon(chonSet, runs) {
-    for (const [iso, rec] of oTheoNgay) {
+  function apMotThang() {
+    const dau = motThang && dauTuanISO(sangISO(motThang)), cuoi = motThang && cuoiThang(motThang);
+    for (const h of hang) h.node.hidden = Boolean(motThang) && (h.t2 < dau || h.t2 > cuoi);
+    luoi.classList.toggle("mot-thang", Boolean(motThang));
+    const ma = motThang && maThang(motThang);
+    for (const r of oTheoNgay.values()) r.o.classList.toggle("ngoai-thang", Boolean(ma) && !r.iso.startsWith(ma));
+  }
+
+  // Đưa tuần chứa ngày lên hàng thứ `cach` của khung nhìn (0 là trên cùng).
+  function cuonToi(iso, cach = 0) {
+    if (motThang) return;
+    const i = hang.findIndex((h) => h.t2 === dauTuanISO(iso));
+    if (i < 0) return;
+    dangTuCuon = true;
+    luoi.scrollTop = Math.max(0, i - cach) * caoHang();
+    requestAnimationFrame(() => { dangTuCuon = false; });
+  }
+
+  function hienNgay(iso) {
+    baoDam(iso, iso);
+    if (motThang) return;
+    const cao = caoHang(), i = hang.findIndex((h) => h.t2 === dauTuanISO(iso));
+    const soHang = Math.floor((luoi.clientHeight - 26) / cao);
+    if (i * cao < luoi.scrollTop - 1) cuonToi(iso, 0);
+    else if ((i + 1) * cao > luoi.scrollTop + luoi.clientHeight - 25) cuonToi(iso, Math.max(0, soHang - 1));
+  }
+
+  // Mở lưới ở đúng tháng. gon = true thì chỉ hiện tháng đó.
+  function moThang(d, { gon = false, theoNgay = null } = {}) {
+    motThang = gon ? dauThang(d) : null;
+    baoDam(sangISO(dauThang(d)), gon ? cuoiThang(d) : themNgayISO(cuoiThang(d), 35));
+    apMotThang();
+    doDong();
+    if (!gon) cuonToi(theoNgay || sangISO(dauThang(d)), theoNgay ? 1 : 0);
+  }
+
+  function doDong() {
+    if (motThang) return;
+    const moi = Math.max(1, Math.floor((caoHang() - 34) / CAO_DONG));
+    if (moi === soDong) return;
+    soDong = moi;
+    capNhatTheoDuLieu();
+  }
+
+  function capNhatTheoDuLieu() { for (const rec of oTheoNgay.values()) toO(rec); }
+
+  // Dải chọn: ngày liền nhau dính thành một dải, chỉ bo góc ở hai đầu cả cụm.
+  function capNhatLopChon(chonSet) {
+    for (const [iso, { o }] of oTheoNgay) {
       const sel = chonSet.has(iso);
-      rec.o.classList.toggle("dang-chon", sel);
-      rec.o.setAttribute("aria-selected", String(sel));
-      rec.o.classList.toggle("bi-bo-qua", false);
-    }
-    // Vẽ dải liền bằng lớp đầu/giữa/cuối theo từng tuần trên nền lưới.
-    for (const rec of oTheoNgay.values()) rec.o.classList.remove("dai-dau", "dai-giua", "dai-cuoi", "dai-don");
-    for (const r of runs) {
-      const ds = [...oTheoNgay.values()].filter((rec) => rec.tuan === r.tuan && rec.cot >= r.tuCot && rec.cot <= r.denCot);
-      ds.forEach((rec, i) => {
-        if (ds.length === 1) rec.o.classList.add("dai-don");
-        else if (i === 0) rec.o.classList.add("dai-dau");
-        else if (i === ds.length - 1) rec.o.classList.add("dai-cuoi");
-        else rec.o.classList.add("dai-giua");
-      });
+      o.classList.toggle("dang-chon", sel);
+      o.setAttribute("aria-selected", String(sel));
+      o.classList.toggle("dai-dau", sel && !chonSet.has(themNgayISO(iso, -1)));
+      o.classList.toggle("dai-cuoi", sel && !chonSet.has(themNgayISO(iso, 1)));
     }
   }
 
   function datRovingNoi(iso, coFocus = true) {
     for (const rec of oTheoNgay.values()) rec.o.tabIndex = rec.iso === iso ? 0 : -1;
-    const o = oTheoNgay.get(iso);
-    if (o && coFocus) o.o.focus({ preventScroll: true });
-    if (o) o.o.setAttribute("aria-current", o.iso === ctx.homNay() ? "date" : "false");
+    if (coFocus) { hienNgay(iso); oTheoNgay.get(iso)?.o.focus({ preventScroll: true }); }
   }
 
-  return { dungMoi, capNhatTheoDuLieu, capNhatLopChon, datRovingNoi, luoi };
+  luoi.replaceChildren(el("div", { className: "hang-dau-thang", role: "row" },
+    el("span", { className: "goc-tuan", role: "columnheader", "aria-label": "Chọn cả tuần" }),
+    ...CHU_COT.map((t) => el("div", { className: "cot-dau", role: "columnheader" }, t))));
+
+  // Cuộn tới đâu, tên tháng trên đầu đổi theo tới đó; gần hết thì dựng thêm.
+  luoi.addEventListener("scroll", () => {
+    if (motThang || !hang.length) return;
+    const cao = caoHang();
+    if (!dangTuCuon && cao) {
+      const h = hang[Math.min(hang.length - 1, Math.round(luoi.scrollTop / cao) + 1)];
+      ctx.khiCuon(dauThang(tuISO(h.t2)));
+    }
+    if (luoi.scrollTop + luoi.clientHeight * 2 > luoi.scrollHeight) baoDam(den, themNgayISO(den, 70));
+  }, { passive: true });
+  new ResizeObserver(doDong).observe(luoi);
+
+  return { luoi, baoDam, moThang, hienNgay, capNhatTheoDuLieu, capNhatLopChon, datRovingNoi };
 }

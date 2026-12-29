@@ -1,5 +1,4 @@
-import { el, icon } from "./chung.js";
-import { media } from "./kho-anh.js";
+import { icon } from "./chung.js";
 
 export const THU_TU = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 export const THU_NGAN = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -33,12 +32,6 @@ export function tieuDeNgay(iso) {
 export const dauThang = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 export const tenThang = (d) => `Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
 
-export function dichChuotNgay(homNay, iso) {
-  if (iso < homNay) return -1;
-  if (iso === homNay) return 0;
-  return 1;
-}
-
 export const TT = {
   len_y: { nhan: "Đang lên ý", hinh: "bong-den", lop: "tt-lam" },
   chot_y: { nhan: "Chờ chốt ý", hinh: "but", lop: "tt-cho" },
@@ -55,17 +48,3 @@ export function iconTT(m) {
   const tt = TT[m.trang_thai] || TT.len_y;
   return icon(m.trang_thai === "da_dang" && m.chay_thu ? "gui" : tt.hinh);
 }
-
-export function dauTrangThaiMuc(m, ngan = false) {
-  const lop = (TT[m.trang_thai] || TT.len_y).lop;
-  const chu = ngan ? nhanTT(m).replace("Đang ", "") : nhanTT(m);
-  return el("span", { className: `muc-tt ${lop}` }, iconTT(m), el("span", {}, chu));
-}
-
-export function anhCua(ref, ten = "") {
-  if (!ref) return "";
-  const u = /^https?:\/\//i.test(ref) ? ref : `/uploads/${encodeURIComponent(ref)}`;
-  return /\.(mp4|mov)(?:[?#]|$)/i.test(ref) ? el("video", { src: u, muted: true }) : el("img", { src: u, alt: ten, loading: "lazy" });
-}
-
-export { icon, el, media };

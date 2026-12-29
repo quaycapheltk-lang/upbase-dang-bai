@@ -6,6 +6,7 @@ const cot = { views: "Lượt xem", reactions: "Cảm xúc", comments: "Bình lu
 let rows = [];
 let connected = false;
 let refreshing = false;
+let thang = null; // tiến độ bài của tháng này, lấy từ lịch
 
 function ve() {
   $("metaState").textContent = connected
@@ -30,6 +31,11 @@ function ve() {
     el("span", {}, "Tổng tương tác"),
     el("b", {}, hienSo(soBaiTuongTac ? tongTuongTac : null)),
     el("small", {}, `${soBaiTuongTac}/${rows.length} bài có số`)));
+  if (thang) {
+    the.unshift(el("article", {}, el("span", {}, `Tiến độ tháng ${thang.so}`),
+      el("b", {}, thang.tong ? `${Math.round((thang.xong / thang.tong) * 100)}%` : "—"),
+      el("small", {}, thang.tong ? `${thang.xong}/${thang.tong} bài trong lịch đã đăng` : "Tháng này chưa có bài trong lịch")));
+  }
   $("theMeta").replaceChildren(...the);
 
   const top = rows.filter((r) => Number.isInteger(r.metrics.views)).sort((a, b) => b.metrics.views - a.metrics.views).slice(0, 8);
@@ -64,6 +70,13 @@ ganNutFb(an(() => taiTrangThaiFb()));
 an(async () => {
   hienCheDo().catch((err) => thongBao(err.message));
   taiTrangThaiFb().catch((err) => thongBao(err.message));
-  ({ posts: rows, connected } = await api("GET", "/api/insights"));
+  let lich;
+  [{ posts: rows, connected }, lich] = await Promise.all([api("GET", "/api/insights"), api("GET", "/api/lich").catch(() => null)]);
+  if (lich) {
+    const d = new Date();
+    const muc = lich.muc.filter((m) => m.ngay.startsWith(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-`));
+    // Bài chạy thử không lên Trang nên không tính là đã đăng.
+    thang = { so: d.getMonth() + 1, tong: muc.length, xong: muc.filter((m) => m.trang_thai === "da_dang" && !m.chay_thu).length };
+  }
   ve();
 })();

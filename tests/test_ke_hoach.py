@@ -173,10 +173,13 @@ class DungKeHoachTest(NenKeHoach):
         self.store.dat_trang_thai_ke_hoach(kh, "tam_dung")
         self.assertEqual(self.store.viec_dang_cho(), [])
 
-    def test_ngay_da_co_ke_hoach_thi_khong_tao_trung(self) -> None:
-        self.tao(2)
-        with self.assertRaisesRegex(ValueError, "đã nằm trong một kế hoạch"):
-            self.tao(1)
+    def test_hai_dot_chung_ngay_deu_ra_bai(self) -> None:
+        a, b = self.tao(2), self.tao(1, gio="19:00")
+        bo = self.bo()
+        ds = [*self.chay(bo, a), *self.chay(bo, b)]
+        self.assertEqual(self.store.duyet_ngay([n["id"] for n in ds], "thử")["da_duyet"], 3)
+        gio = sorted(p["scheduled_at"] for p in self.store.list_posts() if p["scheduled_at"].startswith(ngay(1)))
+        self.assertEqual(gio, [f"{ngay(1)} 09:00", f"{ngay(1)} 19:00"])
 
     def test_lo_ngay_thi_bao_loi_khong_dang_don(self) -> None:
         kh = self.tao(2)
@@ -201,6 +204,14 @@ class DungKeHoachTest(NenKeHoach):
             conn.execute("UPDATE posts SET post_url = 'https://facebook.com/1' WHERE id = ?", (da_dang,))
         self.assertEqual(self.store.huy_ke_hoach(kh), 1)
         self.assertEqual([p["id"] for p in self.store.list_posts()], [da_dang])
+        # Đợt vào lưu trữ để bài đã đăng còn tên và màu nhãn.
+        self.assertEqual(self.store.get_ke_hoach(kh)["trang_thai"], "luu_tru")
+        self.assertEqual([n["post_id"] for n in self.store.ngay_cua_ke_hoach(kh)], [da_dang])
+
+    def test_huy_dot_chua_dang_thi_xoa_han(self) -> None:
+        kh = self.tao(2)
+        self.assertEqual(self.store.huy_ke_hoach(kh), 2)
+        self.assertIsNone(self.store.get_ke_hoach(kh))
 
 
 class LoiNhacVaSoatTest(NenKeHoach):

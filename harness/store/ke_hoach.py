@@ -14,7 +14,9 @@ LEN_Y, CHOT_Y, VIET, VE, XONG, LOI = "len_y", "chot_y", "viet", "ve", "xong", "l
 COT_NGAY = {
     "ngay", "gio", "dan_do", "dac_biet", "chu_de", "goc", "canh", "chu_tren_anh", "anh_goc_json", "noi_dung", "image_ref",
     "buoc", "yeu_cau", "canh_bao", "loi", "lan_thu", "hen_lai", "post_id",
+    "style_id", "mau_phu", "ghim_json",
 }
+LUU_TRU = "luu_tru"  # đợt đã huỷ nhưng có bài đã lên Trang: giữ tên và màu nhãn cho các bài đó
 
 
 def trang_thai_ngay(n: dict[str, Any], post: dict[str, Any] | None) -> str:
@@ -25,23 +27,18 @@ def trang_thai_ngay(n: dict[str, Any], post: dict[str, Any] | None) -> str:
 
 
 class KeHoachMixin:
-    def tao_ke_hoach(self, ten: str, che_do: str, chien_luoc: str, gio: str, gu: dict[str, Any], cac_ngay: list[dict[str, Any]]) -> int:
+    def tao_ke_hoach(self, ten: str, che_do: str, chien_luoc: str, gio: str, gu: dict[str, Any], cac_ngay: list[dict[str, Any]], mau: str = "") -> int:
         now = now_text()
         with self._lock, self._connect() as conn:
-            dau = ", ".join("?" * len(cac_ngay))
-            trung = conn.execute(
-                f"SELECT ngay FROM ke_hoach_ngay WHERE ngay IN ({dau}) ORDER BY ngay", [n["ngay"] for n in cac_ngay]
-            ).fetchall()
-            if trung:
-                ds = ", ".join(f"{r['ngay'][8:]}/{r['ngay'][5:7]}" for r in trung[:5])
-                raise ValueError(f"Ngày {ds}{' và nhiều ngày khác' if len(trung) > 5 else ''} đã nằm trong một kế hoạch. Bỏ chọn hoặc huỷ kế hoạch cũ trước.")
             kh = conn.execute(
-                "INSERT INTO ke_hoach (ten, che_do, chien_luoc, gio, gu_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (ten, che_do, chien_luoc, gio, json.dumps(gu, ensure_ascii=False), now, now),
+                "INSERT INTO ke_hoach (ten, che_do, chien_luoc, gio, gu_json, mau, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (ten, che_do, chien_luoc, gio, json.dumps(gu, ensure_ascii=False), mau, now, now),
             ).lastrowid
             conn.executemany(
-                "INSERT INTO ke_hoach_ngay (ke_hoach_id, ngay, gio, dan_do, dac_biet, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                [(kh, n["ngay"], n["gio"] or gio, n["dan_do"], int(n["dac_biet"]), now) for n in cac_ngay],
+                """INSERT INTO ke_hoach_ngay (ke_hoach_id, ngay, gio, dan_do, dac_biet, style_id, mau_phu, ghim_json, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                [(kh, n["ngay"], n["gio"] or gio, n["dan_do"], int(n["dac_biet"]), n.get("style_id", ""), n.get("mau_phu", ""), n.get("ghim_json", ""), now)
+                 for n in cac_ngay],
             )
             return int(kh)
 
@@ -65,6 +62,13 @@ class KeHoachMixin:
             conn.execute(
                 "UPDATE ke_hoach SET trang_thai = ?, gio = COALESCE(?, gio), updated_at = ? WHERE id = ?",
                 (trang_thai, gio, now_text(), kh_id),
+            )
+
+    def doi_nhan_ke_hoach(self, kh_id: int, *, ten: str | None = None, mau: str | None = None) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE ke_hoach SET ten = COALESCE(?, ten), mau = COALESCE(?, mau), updated_at = ? WHERE id = ?",
+                (ten, mau, now_text(), kh_id),
             )
 
     def ngay_cua_ke_hoach(self, kh_id: int) -> list[dict[str, Any]]:
@@ -93,7 +97,7 @@ class KeHoachMixin:
                         (*cot.values(), now_text(), ngay_id),
                     )
                 except sqlite3.IntegrityError:
-                    raise ValueError("Ngày đó đã có bài khác trong kế hoạch.") from None
+                    raise ValueError("Ngày đó đã có bài khác của cùng đợt này.") from None
             else:
                 cur = conn.execute(
                     f"UPDATE ke_hoach_ngay SET {dat}, updated_at = ? WHERE id = ? AND phien = ?",
@@ -178,7 +182,7 @@ class KeHoachMixin:
                     (*cot.values(), now, ngay_id),
                 )
             except sqlite3.IntegrityError:
-                raise ValueError("Ngày đó đã có bài khác trong kế hoạch.") from None
+                raise ValueError("Ngày đó đã có bài khác của cùng đợt này.") from None
             if doi_gio_post is not None:
                 conn.execute(
                     "UPDATE posts SET scheduled_at = ?, updated_at = ? WHERE id = ?",
@@ -242,16 +246,23 @@ class KeHoachMixin:
         self.cap_nhat_ngay_nguoi_dung(ngay_id, {}, bo_duyet=True)
 
     def huy_ke_hoach(self, kh_id: int) -> int:
-        """Gỡ mọi ngày chưa đăng cùng bài đang chờ của chúng. Bài đã lên Trang giữ nguyên trong lịch."""
-        go = 0
+        """Gỡ mọi ngày chưa đăng cùng bài đang chờ của chúng. Bài đã lên Trang giữ nguyên trong lịch,
+        đợt chuyển sang lưu trữ để các bài đó còn tên và màu nhãn; không có bài nào thì xoá hẳn."""
+        go = giu = 0
         with self._lock, self._connect() as conn:
             for n in conn.execute("SELECT * FROM ke_hoach_ngay WHERE ke_hoach_id = ?", (kh_id,)).fetchall():
                 post = conn.execute("SELECT * FROM posts WHERE id = ?", (n["post_id"],)).fetchone() if n["post_id"] else None
-                if post is not None and con_sua_duoc(dict(post)):
+                if post is not None and not con_sua_duoc(dict(post)):
+                    giu += 1
+                    continue
+                if post is not None:
                     conn.execute("DELETE FROM posts WHERE id = ?", (post["id"],))
-                go += post is None or con_sua_duoc(dict(post))
-            conn.execute("DELETE FROM ke_hoach_ngay WHERE ke_hoach_id = ?", (kh_id,))
-            conn.execute("DELETE FROM ke_hoach WHERE id = ?", (kh_id,))
+                conn.execute("DELETE FROM ke_hoach_ngay WHERE id = ?", (n["id"],))
+                go += 1
+            if giu:
+                conn.execute("UPDATE ke_hoach SET trang_thai = ?, updated_at = ? WHERE id = ?", (LUU_TRU, now_text(), kh_id))
+            else:
+                conn.execute("DELETE FROM ke_hoach WHERE id = ?", (kh_id,))
         return go
 
     def danh_dau_lo_ngay(self, hom_nay: str) -> int:

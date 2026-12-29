@@ -431,7 +431,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-that:hover:not(:disabled) { background: var(--nhan-hover); }
 .btn-danger { background: var(--err-fg); color: var(--primary-fg); }
 .btn-danger:hover:not(:disabled) { background: var(--err-hover); }
-:is(button, .tab) span:empty:not(.cham, .rail-dot) { display: none; }
+:is(button, .tab) span:empty:not(.cham, .rail-dot, .cham-mau, .cham-dot) { display: none; }
 .btn-sm { min-height: 28px; padding: 0 9px; font-size: 12px; }
 .nut-hinh { min-height: 28px; width: 28px; padding: 0; font-size: 14px; }
 .nut-xoa:hover:not(:disabled), .nut-xoa:focus-visible { background: var(--err-bg); color: var(--err-fg); }

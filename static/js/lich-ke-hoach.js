@@ -1,6 +1,7 @@
 // Dải kế hoạch nằm giữa thanh trên và lưới tháng.
 import { api, el, hoiLai, icon, thongBao } from "./chung.js";
 import { dm } from "./lich-chung.js";
+import { bienNhan } from "./nhan-mau.js";
 
 function demCuaKH(kh, mucKH) {
   const dem = { ...Object.fromEntries(Object.keys(kh.dem).map((k) => [k, 0])), ...kh.dem };
@@ -131,6 +132,7 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
   }
 
   function dongKH(kh) {
+    if (kh.trang_thai === "luu_tru") return null; // đợt đã hủy, chỉ còn giữ tên và màu cho bài đã đăng
     const mucKH = mucCuaKH(kh.id);
     if (!mucKH.length) return null;
     const dem = demCuaKH(kh, mucKH);
@@ -158,7 +160,7 @@ export function taoDaiKeHoach({ host, apiLichLai, moNgay, moThangCua }) {
     hanhDong(kh, mucKH, dem, (...ds) => hanh.push(...ds));
 
     const hang = el("div", { className: `kh-dong${kh.id === idNoiBat ? " noi-bat" : ""}`, "data-kh": String(kh.id) },
-      el("div", { className: "kh-ten", title: `${kh.ten} (${dm(kh.tu)} đến ${dm(kh.den)})` }, kh.ten),
+      el("div", { className: "kh-ten", title: `${kh.ten} (${dm(kh.tu)} đến ${dm(kh.den)})` }, el("i", { className: "cham-dot", style: `background:${bienNhan(kh.mau)}` }), kh.ten),
       el("div", { className: "kh-giua" }, thanh, chuTienDo),
       el("div", { className: "kh-nut" }, ...hanh,
         el("button", {

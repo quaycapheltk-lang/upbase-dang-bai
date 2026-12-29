@@ -50,6 +50,12 @@
         </div>
         <div class="thang-phai">
           <span class="tom-tat-thang" id="tomTatThang"></span>
+          <div class="loc-lich" id="locTrangThai" role="group" aria-label="Lọc theo trạng thái">
+            <button type="button" data-loc="" aria-pressed="true">Tất cả</button>
+            <button type="button" data-loc="chua" aria-pressed="false">Chưa đăng</button>
+            <button type="button" data-loc="da_dang" aria-pressed="false">Đã đăng</button>
+          </div>
+          <label class="loc-dot"><i class="cham-dot" id="chamDot"></i><select id="locDot" aria-label="Lọc theo chiến lược"><option value="">Mọi chiến lược</option></select></label>
           <button type="button" class="btn-nhat btn-sm" id="nutChonTrong">Chọn ngày trống</button>
           <button type="button" class="btn-nhat btn-sm" id="nutCaThang">Cả tháng</button>
           <button type="button" class="btn-secondary btn-sm" id="nutVeLich" hidden>Về lịch tháng</button>

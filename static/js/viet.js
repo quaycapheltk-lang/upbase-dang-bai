@@ -1,3 +1,5 @@
+import { veMotAnh } from "./style-anh.js";
+import { hoiVeAnh } from "./ve-bai-le.js";
 import { chonTuKho, ganThaFile, media, nutTrenAnh } from "./kho-anh.js";
 import { oChonGio } from "./lich.js";
 import { api, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, taiTrangThaiFb, thongBao } from "./chung.js";
@@ -51,6 +53,7 @@ function veAnh(b) {
   $("anhFb").replaceChildren(media(anh, "Ảnh của bài"), suaDuoc(b) ? nutTrenAnh({
     "Đổi ảnh": () => $("fileAnh").click(),
     "Chọn từ kho": moKho,
+    "Vẽ lại": veAnhBai,
     "Bỏ ảnh": () => chay(() => ganAnh(b, "")),
   }) : "");
 }
@@ -141,21 +144,18 @@ async function lam(id, ten, viec) {
   try { await viec(); } finally { ban.delete(id); await tai(); }
 }
 
-const soBai = () => Number(document.querySelector("[name=soBai]:checked").value);
-const tenNutViet = () => { $("nutViet").textContent = `Viết ${soBai()} bài`; };
-document.querySelector(".so-bai").addEventListener("change", tenNutViet);
 $("formViet").addEventListener("submit", (e) => {
   e.preventDefault();
   if ($("nutViet").disabled) return;
   $("nutViet").disabled = true;
-  $("nutViet").textContent = soBai() > 1 ? "Đang chia ý..." : "Đang gửi...";
+  $("nutViet").textContent = "Đang gửi...";
   chay(async () => {
-    const { ids } = await api("POST", "/api/viet", { yeu_cau: $("yeuCau").value, so_bai: soBai() });
+    const { ids } = await api("POST", "/api/viet", { yeu_cau: $("yeuCau").value, so_bai: 1 });
     chon = ids.at(-1); // bài nằm trên cùng danh sách
     await tai();
     mo(chon);
     $("ds").scrollTop = 0;
-  }).finally(() => { $("nutViet").disabled = false; tenNutViet(); });
+  }).finally(() => { $("nutViet").disabled = false; $("nutViet").textContent = "Viết bài"; });
 });
 $("yeuCau").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("formViet").requestSubmit(); });
 
@@ -221,6 +221,24 @@ const moKho = () => {
   chay(() => chonTuKho((asset) => ganAnh(b, asset.local_path)));
 };
 $("nutKhoAnh").addEventListener("click", moKho);
+
+// Vẽ ở nền: chỉ khóa bài đang vẽ, bài khác vẫn làm được. Ảnh xong luôn nằm trong kho.
+function veAnhBai() {
+  const b = bai();
+  chay(async () => {
+    const chu = chuCua(b).trim();
+    if (!chu) { $("noiDung").focus(); throw new Error("Viết nội dung trước để ảnh vẽ cho hợp."); }
+    const body = await hoiVeAnh({ chu, veLai: Boolean(anhCua(b)) });
+    if (!body) return;
+    await lam(b.id, "Đang vẽ ảnh, thường mất một đến hai phút", async () => {
+      const kq = await veMotAnh(body);
+      luuTam(b.id, { anh: kq.image_ref });
+      await luu(b);
+      thongBao(kq.canh_bao || "Đã vẽ xong và gắn vào bài. Ảnh cũng được lưu trong kho.");
+    });
+  });
+}
+$("nutVeAnh").addEventListener("click", veAnhBai);
 
 $("nutVeNhap").addEventListener("click", () => chay(async () => {
   const b = bai();
@@ -310,7 +328,6 @@ async function hoiFacebook() {
 }
 ganNutFb(() => chay(hoiFacebook));
 
-tenNutViet();
 veBai();
 chay(tai);
 chay(() => hienCheDo("Tới giờ đã hẹn, ứng dụng sẽ tự đăng lên Fanpage."));

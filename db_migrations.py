@@ -164,6 +164,7 @@ KE_HOACH_SQL = (
         gio TEXT NOT NULL DEFAULT '',
         gu_json TEXT NOT NULL DEFAULT '{}',
         trang_thai TEXT NOT NULL DEFAULT 'len_y',
+        mau TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
     )""",
@@ -172,7 +173,7 @@ KE_HOACH_SQL = (
     """CREATE TABLE IF NOT EXISTS ke_hoach_ngay (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ke_hoach_id INTEGER NOT NULL REFERENCES ke_hoach(id),
-        ngay TEXT NOT NULL UNIQUE,
+        ngay TEXT NOT NULL,
         gio TEXT NOT NULL DEFAULT '',
         dan_do TEXT NOT NULL DEFAULT '',
         dac_biet INTEGER NOT NULL DEFAULT 0,
@@ -191,9 +192,51 @@ KE_HOACH_SQL = (
         hen_lai TEXT NOT NULL DEFAULT '',
         phien INTEGER NOT NULL DEFAULT 0,
         post_id INTEGER,
-        updated_at TEXT NOT NULL
+        style_id TEXT NOT NULL DEFAULT '',
+        mau_phu TEXT NOT NULL DEFAULT '',
+        ghim_json TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL,
+        UNIQUE (ke_hoach_id, ngay)
     )""",
 )
+
+# Nhãn màu của đợt; style, màu phụ và sản phẩm ghim của từng ngày.
+# `ghim_json` rỗng nghĩa là theo sản phẩm ghim chung của đợt, "[]" là ngày này không ghim gì.
+KE_HOACH_EXTRA_COLUMNS = (("mau", "TEXT NOT NULL DEFAULT ''"),)
+KE_HOACH_NGAY_EXTRA_COLUMNS = (
+    ("style_id", "TEXT NOT NULL DEFAULT ''"),
+    ("mau_phu", "TEXT NOT NULL DEFAULT ''"),
+    ("ghim_json", "TEXT NOT NULL DEFAULT ''"),
+)
+
+
+def _them_cot(conn: sqlite3.Connection, bang: str, cac_cot: tuple[tuple[str, str], ...]) -> None:
+    co = {row[1] for row in conn.execute(f"PRAGMA table_info({bang})")}
+    for ten, kieu in cac_cot:
+        if ten not in co:
+            conn.execute(f"ALTER TABLE {bang} ADD COLUMN {ten} {kieu}")
+
+
+def _bo_khoa_moi_ngay_mot_bai(conn: sqlite3.Connection) -> None:
+    """Bản cũ chỉ cho mỗi ngày một bài trên toàn bộ lịch. Dựng lại bảng để nhiều đợt chung một ngày."""
+    khoa_ngay = any(
+        idx[2] and [c[2] for c in conn.execute(f"PRAGMA index_info({idx[1]})")] == ["ngay"]
+        for idx in conn.execute("PRAGMA index_list(ke_hoach_ngay)").fetchall()
+    )
+    if not khoa_ngay:
+        return
+    conn.commit()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("ALTER TABLE ke_hoach_ngay RENAME TO ke_hoach_ngay_cu")
+        conn.execute(KE_HOACH_SQL[1])
+        cot = ", ".join(row[1] for row in conn.execute("PRAGMA table_info(ke_hoach_ngay_cu)"))
+        conn.execute(f"INSERT INTO ke_hoach_ngay ({cot}) SELECT {cot} FROM ke_hoach_ngay_cu")
+        conn.execute("DROP TABLE ke_hoach_ngay_cu")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
@@ -205,6 +248,9 @@ def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
 
     for ddl in (*NEW_TABLES_SQL, *THEO_DOI_SQL, *KE_HOACH_SQL):
         conn.execute(ddl)
+    _them_cot(conn, "ke_hoach", KE_HOACH_EXTRA_COLUMNS)
+    _them_cot(conn, "ke_hoach_ngay", KE_HOACH_NGAY_EXTRA_COLUMNS)
+    _bo_khoa_moi_ngay_mot_bai(conn)
 
     existing_post_cols = {
         row[1] for row in conn.execute("PRAGMA table_info(posts)").fetchall()

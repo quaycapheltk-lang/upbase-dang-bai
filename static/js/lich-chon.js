@@ -7,7 +7,7 @@ export function taoBoChon(ctx) {
   let keo = null;          // phiên kéo chuột
   let focusISO = ctx.isoTrongThang(ctx.thangDangXem);
 
-  const coTheChon = (iso) => iso >= ctx.homNay() && !ctx.keHoachCuaNgay(iso);
+  const coTheChon = (iso) => iso >= ctx.homNay();
   const mucCua = (iso) => (ctx.mucTheoNgay().get(iso) || []).filter(Boolean);
 
   function danhSachChon() {
@@ -23,33 +23,13 @@ export function taoBoChon(ctx) {
   }
 
   function baoChon(ghiAm = true) {
-    cacRun = tinhRun();
-    ctx.veChon(chon, cacRun);
+    ctx.veChon(chon);
     ctx.tomTatChon(danhSachChon());
     if (ghiAm) {
       const chu = docVung();
       if (chu) document.getElementById("vungDoc").textContent = chu;
     }
   }
-
-  // Gom các ngày chọn thành dải theo từng tuần (liên tục cả qua hàng tuần).
-  function tinhRun() {
-    const ds = danhSachChon();
-    const runs = [];
-    const idx = (iso) => {
-      const tuan = ctx.oTheoNgay.get(iso)?.tuan ?? -1;
-      return tuan >= 0 ? { tuan, cot: (ctx.tuISO(iso).getDay() + 6) % 7 } : null;
-    };
-    let cur = null;
-    for (const iso of ds) {
-      const p = idx(iso);
-      if (!p) continue;
-      if (cur && cur.tuan === p.tuan && p.cot === cur.denCot + 1) cur.denCot = p.cot;
-      else { cur = { tuan: p.tuan, tuCot: p.cot, denCot: p.cot }; runs.push(cur); }
-    }
-    return runs;
-  }
-  let cacRun = [];
 
   function chonTap(hop, thayThe = true) {
     if (thayThe) chon.clear();
@@ -88,8 +68,7 @@ export function taoBoChon(ctx) {
       return;
     }
     if (!coTheChon(iso)) {
-      if (iso < ctx.homNay()) ctx.thongBao("Ngày đã qua, không lên kế hoạch mới được.");
-      else ctx.thongBao("Ngày này đã thuộc một kế hoạch.");
+      ctx.thongBao("Ngày đã qua, không lên kế hoạch mới được.");
       return;
     }
     if (chon.has(iso) && chon.size === 1) chon.delete(iso);
@@ -125,7 +104,30 @@ export function taoBoChon(ctx) {
       if (!keo || e.pointerId !== keo.id || ctx.dangXemNgay()) return;
       const dx = Math.abs(e.clientX - keo.x0), dy = Math.abs(e.clientY - keo.y0);
       if (!keo.diChuyen && Math.hypot(dx, dy) < 6) return;
-      const elDuo = document.elementFromPoint(e.clientX, e.clientY);
+      keo.x = e.clientX; keo.y = e.clientY;
+      keoToi(e.clientX, e.clientY);
+      cuonKhiKeo();
+    });
+
+    // Kéo sát mép trên hoặc dưới thì lịch tự cuộn, chọn vắt sang tháng khác không phải nhả chuột.
+    function cuonKhiKeo() {
+      if (!keo || keo.hen) return;
+      const r = luoi.getBoundingClientRect();
+      const huong = keo.y > r.bottom - 36 ? 1 : keo.y < r.top + 50 ? -1 : 0;
+      if (!huong || !keo.daKeoQuaO) return;
+      const k = keo;
+      k.hen = setTimeout(() => {
+        k.hen = null;
+        if (keo !== k) return;
+        luoi.scrollTop += huong * 40;
+        keoToi(k.x, k.y);
+        cuonKhiKeo();
+      }, 60);
+    }
+
+    function keoToi(x, y) {
+      const r = luoi.getBoundingClientRect();
+      const elDuo = document.elementFromPoint(x, Math.min(r.bottom - 4, Math.max(r.top + 30, y)));
       const o = elDuo?.closest?.("[data-ngay]");
       if (o && luoi.contains(o)) {
         const iso = o.dataset.ngay;
@@ -136,7 +138,7 @@ export function taoBoChon(ctx) {
           veNhapChon(keo.isoDau, iso, keo.ctrl ? keo.truoc : null);
         }
       }
-    });
+    }
 
     const ketThuc = (e, huy) => {
       if (!keo || e.pointerId !== keo.id) return;
@@ -243,8 +245,7 @@ export function taoBoChon(ctx) {
     for (const x of khoang) if (coTheChon(x)) ds.add(x);
     chon.clear();
     for (const x of ds) chon.add(x);
-    cacRun = tinhRun();
-    ctx.veChon(chon, cacRun);
+    ctx.veChon(chon);
     ctx.tomTatChon([...chon].sort());
     ctx.keoBoQua(khoang.filter((x) => !coTheChon(x)));
   }
@@ -252,7 +253,6 @@ export function taoBoChon(ctx) {
   return {
     chonSet: chon,
     baoChon,
-    tinhRun,
     coTheChon,
     chonTap,
     xoa() { chon.clear(); baoChon(); },
