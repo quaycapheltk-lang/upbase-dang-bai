@@ -33,7 +33,7 @@
   --phu-man: rgb(11 31 77 / 55%);
   /* Ô màu để chọn gu hình ảnh, không dùng cho chữ. */
   --gu-do: #b3202a; --gu-hong: #e8a0b0; --gu-cam: #e8742a; --gu-vang: #d9a441; --gu-kem: #f3e7cf; --gu-la: #3f7d4e;
-  --gu-ngoc: #1f7a7a; --gu-troi: #5aa3d6; --gu-xanh: #17325c; --gu-tim: #6c4a86; --gu-nau: #7a5236; --gu-trang: #ffffff; --gu-den: #1d1d1f;
+  --gu-ngoc: #1f7a7a; --gu-troi: #5aa3d6; --gu-xanh: #17325c; --gu-tim: #6c4a86; --gu-nau: #7a5236; --gu-trang: #ffffff; --gu-xam: #d5d8dc; --gu-den: #1d1d1f;
   --bo-the: 6px;
   --bo-nut: 5px;
   --nhip: 240ms; --nhip-nhanh: 110ms; --duong-cong: cubic-bezier(.2, 0, .38, .9);
