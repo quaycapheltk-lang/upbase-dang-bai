@@ -19,7 +19,7 @@ from harness.ai_viet.chon_anh import la_logo
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.ai_viet.khung import LoiAiViet
 from harness.ke_hoach import loi_nhac
-from harness.ke_hoach.kiem_tra import soat_chu, sua_chinh_ta
+from harness.ke_hoach.kiem_tra import ghep_bai, soat_chu, sua_cau, sua_chinh_ta
 from harness.ke_hoach.ve_anh import HetLuot, tao_tho_ve
 from meta_client import la_video
 
@@ -169,12 +169,12 @@ class BoDung:
             nhac, sua = loi_nhac.viet_bai(kh, n, khac[-8:]), ""
             for lan in range(3):
                 bai = ai.viet(nhac + (f"\n\nBản vừa rồi chưa đạt, viết lại và {sua}." if sua else ""))
-                chu = "\n\n".join([bai.caption, *(x for x in (bai.cta, bai.hashtags) if x and x not in bai.caption)])
+                chu = ghep_bai(bai.caption, bai.cta, bai.hashtags)
                 sua = soat_chu(chu, nguon, () if ten == "gia_lap" else bai_khac)
                 if not sua:
                     break
-            if ten != "gia_lap":
-                chu = self._chinh_ta(ai, chu)
+            if ten != "gia_lap" and not sua:
+                chu = self._bien_tap(ai, chu, nguon)
         except Exception as exc:  # noqa: BLE001
             self._hong(n, exc)
             return
@@ -187,13 +187,15 @@ class BoDung:
         )
 
     @staticmethod
-    def _chinh_ta(ai: Any, chu: str) -> str:
-        """AI đôi khi gõ sai dấu. Lượt soát này hỏng thì giữ nguyên bài, không bắt viết lại."""
+    def _bien_tap(ai: Any, chu: str, nguon: str) -> str:
+        """Sửa chữ gõ sai và câu tối nghĩa. Lượt này hỏng thì giữ nguyên bài, không bắt viết lại."""
         try:
-            return sua_chinh_ta(chu, loi_nhac.doc_chinh_ta(ai.hoi(loi_nhac.soat_chinh_ta(chu))))
+            tu, cau = loi_nhac.doc_bien_tap(ai.hoi(loi_nhac.bien_tap(chu)))
         except Exception as exc:  # noqa: BLE001
-            print(f"[dựng kế hoạch] chưa soát được chính tả: {exc}", file=sys.stderr, flush=True)
+            print(f"[dựng kế hoạch] chưa biên tập được: {exc}", file=sys.stderr, flush=True)
             return chu
+        moi = sua_cau(chu, cau)
+        return sua_chinh_ta(chu if soat_chu(moi, nguon) else moi, tu)
 
     # Bước 3: vẽ ảnh, soát, đóng logo --------------------------------------------
 

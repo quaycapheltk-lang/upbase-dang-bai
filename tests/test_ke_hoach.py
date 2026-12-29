@@ -10,7 +10,7 @@ from unittest import mock
 from harness.ai_viet.khung import LoiAiViet
 from harness.ke_hoach import loi_nhac
 from harness.ke_hoach.dung import BoDung
-from harness.ke_hoach.kiem_tra import soat_chu, sua_chinh_ta
+from harness.ke_hoach.kiem_tra import ghep_bai, soat_chu, sua_cau, sua_chinh_ta
 from harness.ke_hoach.ve_anh import HetLuot
 from tests.ho_tro import TestCoMayChu, TestCoRuntime
 
@@ -210,6 +210,14 @@ class LoiNhacVaSoatTest(NenKeHoach):
         cap = [{"sai": "ngưới", "dung": "người"}, {"sai": "Ngường", "dung": "Người"}, {"sai": "quà", "dung": "hộp quà đắt tiền"},
                {"sai": "250.000đ", "dung": "150.000đ"}, "rác"]
         self.assertEqual(sua_chinh_ta("Ngường nhà tặng ngưới thân quà 250.000đ", cap), "Người nhà tặng người thân quà 250.000đ")
+
+    def test_sua_cau_va_ghep_bai(self) -> None:
+        bai = "Mẹ thích trà. Thói quen của hai mẹ chồng là uống sớm. Còn 5 ngày nữa."
+        ra = sua_cau(bai, [{"sai": "Thói quen của hai mẹ chồng là uống sớm.", "dung": "Sáng nào mẹ cũng uống sớm."},
+                           {"sai": "Còn 5 ngày nữa.", "dung": "Còn 6 ngày nữa."}])
+        self.assertEqual(ra, "Mẹ thích trà. Sáng nào mẹ cũng uống sớm. Còn 5 ngày nữa.")
+        self.assertEqual(ghep_bai("Quà đẹp.\n\nBạn nhắn tin cho Trang nhé.", "Nhắn tin cho Trang để được tư vấn.", "#A"), "Quà đẹp.\n\nBạn nhắn tin cho Trang nhé.\n\n#A")
+        self.assertEqual(ghep_bai("Quà đẹp.", "Nhắn tin cho Trang.", "#A"), "Quà đẹp.\n\nNhắn tin cho Trang.\n\n#A")
 
     def test_logo_khong_bi_phong_to_va_giu_dung_mau(self) -> None:
         from harness.ke_hoach.dong_logo import doc_png, dong_logo, ghi_png

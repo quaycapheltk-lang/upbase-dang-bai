@@ -76,3 +76,26 @@ def sua_chinh_ta(noi_dung: str, cap: object) -> str:
         if len(sai.split()) == len(dung.split()) and SequenceMatcher(None, _tran(sai), _tran(dung)).ratio() >= 0.7:
             chu = re.sub(rf"(?<!\w){re.escape(sai)}(?!\w)", lambda _: dung, chu)
     return chu
+
+
+def sua_cau(noi_dung: str, cap: object) -> str:
+    """Thay cả câu tối nghĩa. Bỏ qua câu không chép đúng, dài ngắn khác hẳn hoặc đổi con số."""
+    chu = unicodedata.normalize("NFC", noi_dung)
+    for c in cap if isinstance(cap, list) else []:
+        if not isinstance(c, dict):
+            continue
+        sai, dung = (unicodedata.normalize("NFC", str(c.get(k) or "")).strip() for k in ("sai", "dung"))
+        if len(sai) < 12 or chu.count(sai) != 1 or "#" in sai + dung or "\n" in sai + dung or not 0.4 <= len(dung) / len(sai) <= 1.7:
+            continue
+        if sorted(re.findall(r"\d+", sai)) == sorted(re.findall(r"\d+", dung)):
+            chu = chu.replace(sai, dung)
+    return chu
+
+
+def ghep_bai(caption: str, cta: str, hashtags: str) -> str:
+    """Ghép ba phần AI trả. Đoạn cuối đã mời nhắn tin thì bỏ câu kêu gọi thứ hai."""
+    doan = [d.strip() for d in caption.strip().split("\n") if d.strip()]
+    cuoi = " ".join(doan[-2:]).lower()
+    moi = re.compile(r"nhắn (?:tin |sớm )?(?:cho |ngay cho )?(?:trang|shop|chúng mình)|nhắn tin|inbox|gọi (?:ngay )?(?:số|hotline)|đặt (?:hàng|ngay)")
+    lap = bool(cta) and moi.search(cuoi) and moi.search(cta.lower())
+    return "\n\n".join([caption, *(x for x in ("" if lap else cta, hashtags) if x and x not in caption)])

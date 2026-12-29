@@ -32,12 +32,16 @@ def dip_cua_ngay(ngay: str) -> str:
     return NGAY_LE.get(ngay[5:], "")
 
 
-def ta_ngay(ngay: str) -> str:
+MOC_DEM_NGUOC = {30, 20, 15, 10, 7, 5, 3, 1}
+
+
+def ta_ngay(ngay: str, *, chi_moc: bool = False) -> str:
+    """`chi_moc`: chỉ nhắc đếm ngược ở vài mốc, để 30 bài không bài nào cũng "còn N ngày nữa là Tết"."""
     d = date.fromisoformat(ngay)
     dip = dip_cua_ngay(ngay)
     mung = MUNG_MOT.get(d.year)
     con = (mung - d).days if mung else 0
-    them = f", {dip}" if dip else f", còn {con} ngày tới Tết" if 0 < con <= 45 else ""
+    them = f", {dip}" if dip else f", còn {con} ngày tới Tết" if (con in MOC_DEM_NGUOC if chi_moc else 0 < con <= 45) else ""
     return f"{ngay} ({THU[d.weekday()]}{them})"
 
 
@@ -115,11 +119,14 @@ def doc_len_y(text: str, cac_ngay: list[dict[str, Any]], ma_anh: set[int]) -> tu
 def viet_bai(kh: dict[str, Any], n: dict[str, Any], truoc: list[str]) -> str:
     mo_dau = "\n".join(f"- {t}" for t in truoc) or "(chưa có)"
     than = (
-        f"Ngày đăng: {ta_ngay(n['ngay'])}\nGóc viết: {n['goc']}\n"
+        f"Ngày đăng: {ta_ngay(n['ngay'], chi_moc=True)}\nGóc viết: {n['goc']}\n"
         + (f"Dặn riêng cho ngày này (theo trước tiên): {n['dan_do']}\n" if n["dan_do"] else "")
         + (f"Giọng văn: {kh['gu']['giong_van']}\n" if kh["gu"]["giong_van"] else "")
         + f"\nCHIẾN LƯỢC CHUNG (chỉ lấy phần hợp với ngày này)\n{kh['chien_luoc']}"
         + f"\n\nCÂU MỞ ĐẦU CÁC BÀI KHÁC, KHÔNG LẶP LẠI KIỂU NÀY\n{mo_dau}"
+        + "\n\nChỉ đếm ngược số ngày tới Tết khi dòng Ngày đăng có ghi. Kêu gọi hành động nói đúng một lần ở cuối, theo góc viết của ngày này "
+        "và đổi cách nói, đừng dùng mãi một câu mẫu; bài kể chuyện, chưa bán hàng thì kết bằng một câu hỏi và để trống phần kêu gọi. "
+        "Câu nào cũng phải rõ nghĩa, đúng thực tế, đọc lên như người thật nói."
         + "\n\nĐây là thực phẩm: không nói sản phẩm chữa, trị hay phòng bệnh, không cam kết kết quả."
     )
     ln = ghep_loi_nhac(n["chu_de"], than)
@@ -128,17 +135,21 @@ def viet_bai(kh: dict[str, Any], n: dict[str, Any], truoc: list[str]) -> str:
     return ln
 
 
-def soat_chinh_ta(noi_dung: str) -> str:
+def bien_tap(noi_dung: str) -> str:
     return (
-        "Soát chính tả tiếng Việt cho bài dưới đây, đọc từng chữ một. Chỉ tìm chữ gõ sai hoặc sai dấu (ví dụ “ngưới” phải là “người”), "
-        "không đổi cách diễn đạt, tên riêng, hashtag hay con số.\n"
-        'Chỉ trả về JSON: {"loi": [{"sai": "chữ sai đúng như trong bài", "dung": "chữ đúng"}]}. Không có lỗi thì "loi" là [].\n\n'
+        "Bạn là biên tập viên tiếng Việt khó tính. Đọc bài Facebook dưới đây từng chữ một và tìm hai loại lỗi:\n"
+        "1. Chữ gõ sai hoặc sai dấu (ví dụ “ngưới” phải là “người”).\n"
+        "2. Câu tối nghĩa, vô lý, sai ngữ pháp hoặc lặp ý với câu ngay trước. Câu đã ổn thì để yên, không sửa theo sở thích.\n"
+        "Không đổi tên riêng, hashtag, con số; không thêm thông tin mới.\n"
+        'Chỉ trả về JSON: {"chu": [{"sai": "chữ sai đúng như trong bài", "dung": "chữ đúng"}], '
+        '"cau": [{"sai": "nguyên câu lỗi, chép đúng như trong bài", "dung": "câu viết lại"}]}. Không có lỗi thì để [].\n\n'
         f"BÀI\n{noi_dung}"
     )
 
 
-def doc_chinh_ta(text: str) -> Any:
-    return _json_dau_tien(text, "loi")["loi"]
+def doc_bien_tap(text: str) -> tuple[Any, Any]:
+    d = _json_dau_tien(text, "chu")
+    return d["chu"], d.get("cau")
 
 
 def ve_anh(kh: dict[str, Any], n: dict[str, Any], *, co_anh_goc: bool, sua: str = "") -> str:
