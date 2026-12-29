@@ -126,7 +126,8 @@ def viet_bai(kh: dict[str, Any], n: dict[str, Any], truoc: list[str]) -> str:
         + f"\n\nCÂU MỞ ĐẦU CÁC BÀI KHÁC, KHÔNG LẶP LẠI KIỂU NÀY\n{mo_dau}"
         + "\n\nChỉ đếm ngược số ngày tới Tết khi dòng Ngày đăng có ghi. Kêu gọi hành động nói đúng một lần ở cuối, theo góc viết của ngày này "
         "và đổi cách nói, đừng dùng mãi một câu mẫu; bài kể chuyện, chưa bán hàng thì kết bằng một câu hỏi và để trống phần kêu gọi. "
-        "Câu nào cũng phải rõ nghĩa, đúng thực tế, đọc lên như người thật nói."
+        "Câu nào cũng phải rõ nghĩa, đúng thực tế, đọc lên như người thật nói. "
+        "Chiến lược không nói thì đừng tả thành phần, số lượng, cách đóng gói hay quy trình của sản phẩm."
         + "\n\nĐây là thực phẩm: không nói sản phẩm chữa, trị hay phòng bệnh, không cam kết kết quả."
     )
     ln = ghep_loi_nhac(n["chu_de"], than)
