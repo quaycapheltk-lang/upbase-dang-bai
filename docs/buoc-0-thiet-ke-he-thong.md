@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử:** Đây là thiết kế ban đầu, có các ý tưởng như canvas nối dây và Notion chưa phản ánh ứng dụng hiện nay. Xem [đặc tả hệ thống hiện tại](dac-ta-he-thong.md).
+
 # Bước 0 — Thiết kế hệ thống Harness Đăng bài Tự động (Upbase)
 
 > Bản thiết kế ban đầu, giữ lại để tham khảo. Hệ thống hiện tại xem ở [README](../README.md).
