@@ -1,6 +1,6 @@
 // Cảnh ngày: mọi bài trong ngày xếp trên một trục giờ dọc, sửa tại chỗ thì tự lưu.
-import { api, dongHoChay, el, icon, iconChay, khungCho, khungChu, thongBao } from "./chung.js";
-import { chonTuKho } from "./kho-anh.js";
+import { api, dongHoChay, el, icon, iconChay, guiFile, khungCho, khungChu, thongBao } from "./chung.js";
+import { chonTuKho, ganThaFile, laVideo, nutTrenAnh, TEP_NHAN } from "./kho-anh.js";
 import { ganLanChuotNgay } from "./lich-lan.js";
 import { dm, iconTT, lopTT, nhanTT, tieuDeNgay } from "./lich-chung.js";
 
@@ -231,15 +231,6 @@ export function taoCanhNgay(ctx) {
       el("div", { className: "hang-lam-lai" },
         el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => batLoiDan("viet") }, "Viết lại"),
         el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => batLoiDan("ve") }, "Vẽ lại ảnh"),
-        el("button", {
-          type: "button", className: "btn-secondary btn-sm",
-          onclick: () => chonTuKho(async (asset) => {
-            const ref = asset.local_path || asset.image_ref || "";
-            const kq = await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { image_ref: ref });
-            ctx.thayMuc(kq.muc);
-            thongBao("Đã đổi ảnh cho bài.");
-          }),
-        }, "Chọn ảnh từ kho"),
         styles.length > 1 ? chonStyle : ""),
       dangLoiDan(m.ngay_id, "viet"), dangLoiDan(m.ngay_id, "ve"),
     ];
@@ -271,13 +262,43 @@ export function taoCanhNgay(ctx) {
     return el("div", {}, chu, nut);
   }
 
+  const doiAnhDuoc = (m) => m.ngay_id !== null && !m.dang_lam && !["len_y", "chot_y", "viet", "da_dang"].includes(m.trang_thai);
+
+  async function doiAnh(m, ref) {
+    if (!await choLuuNgay(m.ngay_id)) throw new Error("Hãy sửa phần chưa lưu của bài này trước.");
+    const daDuyet = m.trang_thai === "da_duyet";
+    const { muc } = await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { image_ref: ref });
+    ctx.thayMuc(muc);
+    thongBao(`Đã gắn ${laVideo(ref) ? "video" : "ảnh"} vào bài.${daDuyet && muc.trang_thai === "cho_duyet" ? " Bài về Chờ duyệt." : ""}${m.image_ref ? " Tệp cũ vẫn ở trong kho." : ""}`);
+  }
+
+  async function taiAnhTuMay(m, nguon) {
+    if (!nguon.files.length) return;
+    try {
+      thongBao(`Đang tải ${nguon.files[0].name}...`);
+      await doiAnh(m, await guiFile(nguon));
+    } catch (err) { thongBao(err.message); }
+  }
+
+  // Đổi ảnh hoặc video ngay trên bài: lấy từ kho hay từ máy đều được, tệp mới cũng tự vào kho.
+  function khungAnh(m) {
+    const anh = anhBai(m);
+    if (!doiAnhDuoc(m)) return anh;
+    const tep = el("input", { type: "file", hidden: true, accept: TEP_NHAN, "aria-label": "Tải ảnh hoặc video từ máy", onchange: async () => { await taiAnhTuMay(m, tep); tep.value = ""; } });
+    const nut = nutTrenAnh({
+      "Chọn từ kho": () => chonTuKho((asset) => doiAnh(m, asset.local_path)).catch((err) => thongBao(err.message)),
+      "Tải từ máy": () => tep.click(),
+    });
+    return el("div", { className: `khung-anh-bai${anh ? "" : " chua-co"}` }, anh || el("p", { className: "note" }, "Bài chưa có ảnh hoặc video. Kéo thả một tệp vào đây cũng được."), nut, tep);
+  }
+
   function anhBai(m) {
     if (!m.image_ref) {
       if (m.trang_thai !== "ve") return "";
       return el("div", { className: "anh-bai cho-anh" }, m.dang_lam ? khungCho("Đang vẽ ảnh", "Đợi chút nhé, thường một đến hai phút.", m.lam_tu * 1000) : "Ảnh sẽ hiện ở đây");
     }
     const src = /^https?:\/\//i.test(m.image_ref) ? m.image_ref : `/uploads/${encodeURIComponent(m.image_ref)}`;
-    if (/\.(mp4|mov)(?:[?#]|$)/i.test(m.image_ref)) return el("div", { className: "anh-bai" }, el("video", { src, controls: true }));
+    if (laVideo(m.image_ref)) return el("div", { className: "anh-bai" }, el("video", { src, controls: true, preload: "metadata" }));
     return el("button", {
       type: "button", className: "anh-bai", "aria-label": "Xem ảnh to",
       onclick: () => {
@@ -291,15 +312,17 @@ export function taoCanhNgay(ctx) {
   // Phần khách sẽ thấy, xếp như một bài Facebook: tên Trang, chữ, rồi ảnh hết bề ngang.
   function baiFacebook(m) {
     const chu = m.dang_lam && m.trang_thai === "viet" && !m.noi_dung ? khungChu(4) : chuBai(m);
-    const anh = anhBai(m);
+    const anh = khungAnh(m);
     if (!chu && !anh) return "";
     const ten = ctx.tenTrang();
-    return el("div", { className: "bai-facebook" },
+    const bai = el("div", { className: "bai-facebook" },
       el("div", { className: "dau-trang-fb" },
         el("span", { className: "anh-trang-fb", "aria-hidden": "true" }, ten[0].toUpperCase()),
         el("div", {}, el("b", { className: "ten-trang-fb" }, ten), el("small", {}, `${dm(iso)}${m.gio ? ` lúc ${m.gio}` : ""}`))),
       chu ? el("div", { className: "chu-fb" }, chu) : "",
       anh);
+    if (doiAnhDuoc(m)) ganThaFile(bai, (nguon) => taiAnhTuMay(m, nguon));
+    return bai;
   }
 
   // Bài thử và bài chưa kịp lấy số thì nói thẳng là chưa có, không hiện số 0.
@@ -413,7 +436,7 @@ export function taoCanhNgay(ctx) {
   function taiTruocAnhKe(ngay) {
     for (const d of [ctx.themNgayISO(ngay, -1), ctx.themNgayISO(ngay, 1)]) {
       for (const m of layMucNgay(d)) {
-        if (m.image_ref && !taiTruoc.has(m.image_ref) && !m.image_ref.startsWith("http")) {
+        if (m.image_ref && !taiTruoc.has(m.image_ref) && !m.image_ref.startsWith("http") && !laVideo(m.image_ref)) {
           taiTruoc.add(m.image_ref);
           const im = new Image();
           im.src = `/uploads/${encodeURIComponent(m.image_ref)}`;

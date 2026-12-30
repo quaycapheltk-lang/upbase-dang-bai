@@ -49,41 +49,8 @@
 .vi-tri-bai:empty { display: none; }
 
 /* Kho ảnh modal & trang /kho-anh */
-.hop-kho { width: min(820px, calc(100% - 24px)); }
-.hop-dau { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
 .dau-kho { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
 .thanh-tim-kho { margin-bottom: 12px; }
-.luoi-kho { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; margin-top: 14px; }
-.the-kho {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  border: 1px solid var(--border);
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--card);
-  overflow-wrap: anywhere;
-}
-.khung-media-kho { position: relative; border-radius: 6px; overflow: hidden; background: var(--surface-sub); }
-.khung-media-kho img, .khung-media-kho video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
-.nhan-id-anh {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 800;
-  background: var(--primary);
-  color: var(--primary-fg);
-}
-button.the-chon { text-align: left; justify-content: stretch; align-content: start; white-space: normal; color: var(--text); font-weight: 400; }
-button.the-chon:hover { border-color: var(--cho-fg); background: var(--cho-bg); }
-.tai-trong-hop { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
-.nut-tai { position: relative; overflow: hidden; flex: none; margin: 0; cursor: pointer; }
-.nut-tai:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.hop-kho .luoi-kho { max-height: 52vh; overflow-y: auto; }
 .loc-the { margin-top: 8px; }
 .loc-the .gio-chip { font-family: inherit; }
 .the-kho-day-du { grid-template-rows: auto auto 1fr auto; align-items: start; }
@@ -96,10 +63,7 @@ input[type="text"].ten-anh:is(:hover, :focus) { border-color: var(--border); bac
 .the button:hover { background: var(--phu); }
 .the .icon { width: 11px; height: 11px; }
 input[type="text"].them-the { width: 74px; flex: 1; min-width: 60px; min-height: 26px; padding: 0 7px; font-size: 11.5px; border-style: dashed; }
-.the-kho b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.the-kho small { color: var(--muted); font-size: 11.5px; }
 .nut-kho { justify-content: space-between; margin-top: auto; flex-wrap: nowrap; }
-.trong-kho { grid-column: 1 / -1; text-align: center; padding: 24px 12px; }
 
 /* Chuyển trang ở Bài đăng */
 .phan-trang { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 18px; background: var(--card); border-top: 1px solid var(--border); }
@@ -239,8 +203,6 @@ textarea.than-bai-xem {
 /* Ảnh của bài, nút thao tác nằm ngay trên ảnh */
 .anh-fb { position: relative; background: var(--draft-bg); border-top: 1px solid var(--border-soft); }
 .anh-fb :is(img, video) { display: block; width: 100%; max-height: 380px; object-fit: contain; }
-.nut-tren-anh { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
-.nut-tren-anh button { box-shadow: var(--bong); }
 :is(.bai-fb, .the-bai-xem).dang-tha { outline: 2px dashed var(--cho-fg); outline-offset: 2px; }
 .fb-tuong-tac {
   display: grid;

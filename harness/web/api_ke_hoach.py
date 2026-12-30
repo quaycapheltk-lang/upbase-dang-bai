@@ -12,7 +12,7 @@ from typing import Any
 from db_migrations import ten_bo_style
 from harness.ai_viet import tao_nguoi_viet
 from harness.ai_viet.so_token import viec_ai
-from harness.ai_viet.chon_anh import THE_ANH_AI, la_anh_ai, la_logo
+from harness.ai_viet.chon_anh import la_anh_ai, la_logo
 from harness.ke_hoach import style as kieu
 from harness.ke_hoach.doc_tep import doc_tep
 from harness.ke_hoach.loi_nhac import TEN_GOC, dip_cua_ngay, gio_hop_le
@@ -295,7 +295,7 @@ def _tep_ghim(rt: Any, ids: list[int]) -> list[Path]:
 
 
 def ve_mot_anh(req: YeuCau) -> PhanHoi:
-    """Vẽ một ảnh ở nền: ảnh thử của một style, hoặc ảnh cho bài lẻ (`luu_kho`)."""
+    """Vẽ một ảnh ở nền: ảnh thử của một style, hoặc ảnh cho bài lẻ (`luu_kho`). Ảnh nào cũng vào kho, chỉ khác tên."""
     data, rt = req.json(), req.runtime
     vao = data.get("gu") if isinstance(data.get("gu"), dict) else {}
     gu = _doc_gu(rt, {**vao, "styles": [data["style"]] if isinstance(data.get("style"), dict) else [], "ghim_ids": data.get("ghim_ids")})
@@ -313,11 +313,7 @@ def ve_mot_anh(req: YeuCau) -> PhanHoi:
         "mau_phu": kieu.ta_mau(mau[(rt.bo_dung.so_anh_rieng()) % len(mau)]) if mau else "",
     }
 
-    def luu_kho(ref: str) -> dict[str, Any]:
-        a = rt.store.create_asset(f"AI vẽ {dong_dau[:60]}", local_path=ref, product_tag=THE_ANH_AI)
-        return {"asset_id": a["id"]}
-
-    ma = rt.bo_dung.ve_rieng(gu, n, _tep_ghim(rt, gu["ghim_ids"]), xong=luu_kho if data.get("luu_kho") is True else None)
+    ma = rt.bo_dung.ve_rieng(gu, n, _tep_ghim(rt, gu["ghim_ids"]), ten=f"{'AI vẽ' if data.get('luu_kho') is True else 'Vẽ thử'} {dong_dau[:60]}")
     return PhanHoi({"ma": ma}, HTTPStatus.ACCEPTED)
 
 

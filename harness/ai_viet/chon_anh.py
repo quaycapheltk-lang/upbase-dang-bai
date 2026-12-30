@@ -10,6 +10,8 @@ import unicodedata
 from pathlib import PurePath
 from typing import Any
 
+from harness.store.thu_vien import THE_ANH_AI
+
 TOI_DA_GOI_Y = 8
 # Chữ hay có sẵn trong tên tệp nhưng không nói lên nội dung.
 CHU_THUA = {
@@ -38,9 +40,6 @@ def _co_trong(tu: list[str], van: list[str], van_khong_dau: list[str]) -> bool:
 def la_logo(asset: dict[str, Any]) -> bool:
     """Logo chỉ để đóng lên ảnh, không bao giờ tự làm ảnh bài."""
     return "logo" in asset["product_tag"].lower().split(", ")
-
-
-THE_ANH_AI = "ảnh AI vẽ"
 
 
 def la_anh_ai(asset: dict[str, Any]) -> bool:

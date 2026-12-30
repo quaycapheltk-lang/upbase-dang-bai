@@ -41,6 +41,10 @@ Vào trang **Viết bài**, trang mở ra đầu tiên.
 
 Bấm vào chữ để sửa. Muốn AI sửa giúp thì ghi lời dặn vào ô **Muốn chỉnh gì?** rồi bấm **Sửa**. Nếu trang **Kho ảnh** có ảnh mang tên hoặc thẻ hợp chủ đề, AI tự ghép vào bài và ghi rõ ghép theo thẻ nào. Chưa ưng thì bấm **Đổi ảnh**, **Chọn từ kho** hoặc **Bỏ ảnh** ngay trên ảnh. Bài chưa có ảnh thì kéo thả ảnh hoặc video vào bài. Ảnh tối đa 10 MB, video MP4 hoặc MOV tối đa 100 MB.
 
+Ở trang **Lịch đăng**, mở một ngày rồi bấm **Chọn từ kho** hoặc **Tải từ máy** ngay trên ảnh để đổi ảnh, hoặc thay bằng video (ví dụ TVC). Bài đã duyệt mà đổi ảnh thì quay về **Chờ duyệt** để bạn xem lại.
+
+Trang **Kho ảnh** xếp tệp theo ngày như album điện thoại và lọc được **Ảnh tải lên**, **AI vẽ**, **Video**. Ảnh AI vẽ nào cũng được giữ lại để dùng lại; ảnh AI tự chấm chưa ổn có nhãn **chưa đạt**.
+
 ![Kho ảnh có gắn thẻ](anh/kho-anh.png)
 
 ## 4. Lên lịch

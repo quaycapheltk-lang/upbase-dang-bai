@@ -181,8 +181,10 @@ class StyleQuaMayChuTest(TestCoMayChu):
 
         thu = ve()
         self.assertEqual(thu["trang_thai"], "xong", thu)
-        self.assertEqual(len(self.store.list_assets()), so_anh)  # ảnh thử không lẫn vào kho
-        self.assertTrue(ve(luu_kho=True)["asset_id"])
+        ve(luu_kho=True)
+        ten = [(a["name"], a["product_tag"], a["local_path"] != "") for a in self.store.list_assets()[so_anh:]]
+        self.assertEqual(ten, [("Vẽ thử Bài lẻ hôm nay", "ảnh AI vẽ", True), ("AI vẽ Bài lẻ hôm nay", "ảnh AI vẽ", True)])
+        self.assertEqual(self.store.list_assets()[so_anh]["local_path"], thu["image_ref"])
         # Ảnh AI vẽ không được dùng làm ảnh sản phẩm thật.
         self.assertEqual(self.tao(gu={"ghim_ids": [self.store.list_assets()[-1]["id"]]})[0], 400)
 

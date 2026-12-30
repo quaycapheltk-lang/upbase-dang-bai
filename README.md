@@ -66,7 +66,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 | Lịch đăng | Xem cả tháng, chọn cụm ngày để lập kế hoạch, xem và duyệt từng ngày |
 | Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
 | Bài đăng | Xem lịch theo tuần, sửa bài, theo dõi bài tự đăng khi đến giờ, xuất CSV |
-| Kho ảnh | Tải ảnh và video, gắn thẻ, tìm theo tên hoặc thẻ |
+| Kho ảnh | Xem ảnh và video theo ngày như album, lọc ảnh tải lên, ảnh AI vẽ hoặc video, gắn thẻ, tìm theo tên hoặc thẻ. Mọi ảnh AI vẽ đều tự lưu ở đây, kể cả ảnh chưa đạt |
 | Số liệu Meta | Xem lượt xem, cảm xúc, bình luận, chia sẻ của bài đã đăng |
 | Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp và những lần nhờ AI sửa bài |
 
@@ -76,7 +76,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 155/155 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 163/163 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
 | Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |

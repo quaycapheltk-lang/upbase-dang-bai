@@ -25,6 +25,7 @@ for _duoi, _loai in ((".js", "text/javascript"), (".css", "text/css"), (".svg", 
 STATIC_DIR = BASE_DIR / "static"
 MAX_BODY = 12 * 1024 * 1024
 MAX_BODY_UPLOAD = MAX_VIDEO_BYTES + 1024 * 1024  # chỉ dành cho form có kèm file
+KHUC_VIDEO = 4 * 1024 * 1024
 TRANG = {
     "/": "lich.html",
     "/ke-hoach": "ke-hoach.html",
@@ -37,7 +38,7 @@ TRANG = {
 DUONG = [*api_bai_dang.DUONG, *api_viet.DUONG, *api_theo_doi.DUONG, *api_ke_hoach.DUONG]
 
 
-def _doc_file(root: Path, relative: str) -> PhanHoi:
+def _doc_file(root: Path, relative: str, khoang: str = "") -> PhanHoi:
     root = root.resolve()
     target = (root / urllib.parse.unquote(relative)).resolve()
     if not target.is_file() or not target.is_relative_to(root):
@@ -45,6 +46,19 @@ def _doc_file(root: Path, relative: str) -> PhanHoi:
     mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
     if mime.startswith("text/"):
         mime += "; charset=utf-8"
+    # Trình duyệt xin từng khúc video để tua, khỏi đọc cả trăm MB mỗi lần xem.
+    if khoang and mime.startswith("video/"):
+        co = target.stat().st_size
+        k = re.fullmatch(r"bytes=(\d*)-(\d*)", khoang.strip())
+        if k and (k[1] or k[2]):
+            dau = int(k[1]) if k[1] else max(0, co - int(k[2]))
+            cuoi = min(int(k[2]), co - 1) if k[1] and k[2] else co - 1
+            if dau > cuoi:
+                return PhanHoi(raw=b"", status=HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE, content_type=mime, headers={"Content-Range": f"bytes */{co}"})
+            cuoi = min(cuoi, dau + KHUC_VIDEO - 1)
+            with target.open("rb") as f:
+                f.seek(dau)
+                return PhanHoi(raw=f.read(cuoi - dau + 1), status=HTTPStatus.PARTIAL_CONTENT, content_type=mime, headers={"Content-Range": f"bytes {dau}-{cuoi}/{co}", "Accept-Ranges": "bytes"})
     return PhanHoi(raw=target.read_bytes(), content_type=mime)
 
 
@@ -62,7 +76,7 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
                 if path.startswith("/static/"):
                     return _doc_file(STATIC_DIR, path.removeprefix("/static/"))
                 if path.startswith("/uploads/"):
-                    return _doc_file(runtime.uploads_dir, path.removeprefix("/uploads/"))
+                    return _doc_file(runtime.uploads_dir, path.removeprefix("/uploads/"), self.headers.get("Range", ""))
             else:
                 # Chặn trang web lạ trong trình duyệt ra lệnh cho ứng dụng trên máy.
                 origin = self.headers.get("Origin")
@@ -99,7 +113,9 @@ def make_handler(runtime: AppRuntime) -> type[BaseHTTPRequestHandler]:
             self.send_header("Content-Type", res.content_type)
             self.send_header("Content-Length", str(len(raw)))
             path = urllib.parse.urlparse(self.path).path
-            cache = "public, max-age=86400" if path.startswith("/static/font/") else "no-store"
+            # Tệp trong uploads có tên riêng cho từng lần lưu nên giữ lại được, mở album khỏi tải lại từ đầu.
+            giu = path.startswith("/static/font/") or (path.startswith("/uploads/") and res.status < 400)
+            cache = "private, max-age=86400" if giu else "no-store"
             self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
             for name, value in res.headers.items():
