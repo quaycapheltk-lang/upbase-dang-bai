@@ -69,7 +69,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 | Lên chiến lược | Mở từ Lịch đăng: đưa chiến lược, chọn bộ style, dặn riêng từng ngày, lên cả đợt |
 | Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
 | Bài đăng | Danh sách mọi bài có sang trang, lọc theo trạng thái, sửa, duyệt, xuất CSV để mở bằng Excel hay Google Sheet |
-| Kho ảnh | Tải ảnh và video, gắn thẻ, tìm theo tên hoặc thẻ |
+| Kho ảnh | Xem ảnh và video theo ngày như album, lọc ảnh tải lên, ảnh AI vẽ hoặc video, gắn thẻ, tìm theo tên hoặc thẻ. Ảnh AI vẽ nào cũng được giữ ở đây, kể cả ảnh chưa đạt |
 | Số liệu Meta | Xem lượt xem, cảm xúc, bình luận, chia sẻ của bài đã đăng |
 | Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp, từng việc AI đã làm và số token đã dùng |
 
@@ -79,7 +79,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 158/158 kiểm thử đạt ngày 30/12/2026 |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 163/163 kiểm thử đạt ngày 30/12/2026 |
 | Lập kế hoạch nhiều ngày | Đã giả lập 30 ngày, chưa chạy trọn 30 ngày thật |
 | Vẽ ảnh mới | Chỉ dùng được Codex |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |

@@ -30,7 +30,7 @@ Với bài lẻ, dùng Viết bài hoặc tự viết rồi hẹn giờ. Với �
 | `/` | Lịch tháng, chọn cụm ngày, xem kế hoạch và bài. |
 | `/viet` | Viết bằng AI hoặc tự viết, sửa, chọn ảnh, hẹn giờ hay đăng ngay. |
 | `/bai-dang` | Danh sách bài có phân trang, lọc, sửa, duyệt, đổi giờ, xuất CSV. |
-| `/kho-anh` | Tải ảnh, video, gắn tên và thẻ, tìm và quản lý tệp. |
+| `/kho-anh` | Xem ảnh, video theo ngày, lọc theo loại, tải lên, gắn tên và thẻ, quản lý tệp. |
 | `/so-lieu` | Cập nhật và xem số liệu bài đã đăng từ Meta khi có quyền. |
 | `/nhat-ky-agent` | Báo cáo 7, 30 hoặc 90 ngày, ghi nhận, xem lượt AI và token khi công cụ trả số. |
 | `/ke-hoach` | Thiết lập và theo dõi đợt nhiều ngày, style, dặn dò, dựng và duyệt. |

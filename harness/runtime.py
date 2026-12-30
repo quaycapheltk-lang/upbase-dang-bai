@@ -68,6 +68,7 @@ class AppRuntime:
     def khoi_dong(self) -> None:
         """Gọi sau khi đã chiếm được cổng mạng, để không đụng bản đang chạy khác."""
         self.store.recover_interrupted()
+        self.store.dua_anh_ai_cu_vao_kho(self.uploads_dir)
 
     def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh", *, them: str = "", tim_anh: bool = False, luot: int = 0, viec: str = "Viết bài") -> dict[str, Any]:
         """AI viết một đề bài. Kết quả luôn là Chờ duyệt, không bao giờ tự duyệt.

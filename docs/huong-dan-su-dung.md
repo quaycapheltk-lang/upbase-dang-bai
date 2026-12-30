@@ -45,7 +45,7 @@ Vẽ ảnh mới hiện chỉ dùng được Codex. Máy không có Codex vẫn 
 
 1. Vào **Viết bài**, gõ chủ đề rồi bấm **Viết bài**. Muốn tự viết thì gõ thẳng vào khung xem trước.
 2. Bấm vào chữ để sửa, hoặc nhờ AI: **Ngắn hơn**, **Vui hơn**, **Bớt quảng cáo**.
-3. Trên ảnh, bấm **Chọn từ kho** để đổi ảnh.
+3. Trên ảnh, bấm **Chọn từ kho** để đổi ảnh hoặc thay bằng video. Tệp chưa có trong kho thì bấm **Tải từ máy** ở cuối hộp chọn.
 4. Bấm **Lên lịch**, chọn ngày và giờ.
 
 ![Chọn ảnh sản phẩm từ kho](anh/khochon.jpg)
@@ -106,7 +106,8 @@ Bài hiện dần trên lịch. Trong lần thử, 10 bài dùng ảnh có sẵn
 ## 7. Theo dõi sau khi đăng
 
 - **Bài đăng:** xem mọi bài. Bấm **Xuất CSV** để tải bảng tính. Trong Google Sheet, chọn **Tệp**, **Nhập** rồi tải file lên. Ứng dụng chưa tự đẩy lên Sheet.
-- **Kho ảnh:** giữ logo và ảnh gốc. Gắn thẻ rõ như "dtnest, hộp" vì AI chọn ảnh theo thẻ.
+- **Lịch đăng:** mở một ngày, bấm **Chọn từ kho** hoặc **Tải từ máy** ngay trên ảnh để thay ảnh hay gắn video MP4, MOV (ví dụ TVC). Bài đã duyệt mà đổi tệp thì về **Chờ duyệt**.
+- **Kho ảnh:** xếp theo ngày như album, giữ logo, ảnh gốc, video và mọi ảnh AI đã vẽ. Ảnh AI tự chấm chưa ổn có nhãn **Chưa đạt**. Gắn thẻ rõ như "dtnest, hộp" vì AI chọn ảnh theo thẻ.
 - **Số liệu Meta:** bấm **Cập nhật từ Meta** để lấy lượt xem, cảm xúc, bình luận.
 - **Nhật ký Agent:** xem AI đã làm gì và tốn bao nhiêu token. Phần vẽ hình của Codex có thể chưa nằm trong số.
 

@@ -25,6 +25,7 @@ from harness.ke_hoach import loi_nhac
 from harness.ke_hoach.kiem_tra import ghep_bai, soat_chu, sua_cau, sua_chinh_ta
 from harness.ke_hoach.style import doc_ghim
 from harness.ke_hoach.ve_anh import HetLuot, tao_tho_ve
+from harness.store.thu_vien import THE_ANH_AI, THE_CHUA_DAT
 from meta_client import la_video
 
 VIET_CUNG_LUC, VE_CUNG_LUC = 3, 2
@@ -128,8 +129,8 @@ class BoDung:
 
     # Vẽ một ảnh riêng: ảnh thử style trước khi chạy cả đợt, hoặc ảnh cho bài lẻ ------
 
-    def ve_rieng(self, gu: dict[str, Any], n: dict[str, Any], goc: list[Path], *, xong: Any = None) -> int:
-        """Vẽ nền, trả mã để hỏi lại. Kết quả chỉ nằm trong bộ nhớ: tắt ứng dụng thì vẽ lại."""
+    def ve_rieng(self, gu: dict[str, Any], n: dict[str, Any], goc: list[Path], *, ten: str) -> int:
+        """Vẽ nền, trả mã để hỏi lại. Ảnh nằm trong kho với tên `ten`; còn mã thì chỉ trong bộ nhớ, tắt ứng dụng là mất."""
         with self._khoa:
             if self._dung:
                 raise ValueError("Ứng dụng đang tắt.")
@@ -144,11 +145,11 @@ class BoDung:
 
         def chay() -> None:
             try:
-                ref, them = self._ve_va_soat({"gu": gu}, n, goc, so_ghim=len(goc))
+                ref, them = self._ve_va_soat({"gu": gu, "ten_anh": ten}, n, goc, so_ghim=len(goc))
                 if not ref:
                     kq = {"trang_thai": "loi", "loi": them}
                 else:
-                    kq = {"trang_thai": "xong", "image_ref": ref, "canh_bao": them, **(xong(ref) if xong else {})}
+                    kq = {"trang_thai": "xong", "image_ref": ref, "canh_bao": them}
             except Exception as exc:  # noqa: BLE001
                 kq = {"trang_thai": "loi", "loi": "AI tạm hết lượt vẽ, thử lại sau." if _het_luot(exc) else str(exc)[:400]}
             with self._khoa:
@@ -339,14 +340,16 @@ class BoDung:
                 dat, nhac = True, f"Chưa tự soát được ảnh ({exc}), hãy xem lại."
             if dat:
                 logo = self.store.get_asset(gu["logo_id"]) if gu["logo_id"] else None
-                if logo is None:
-                    return ref, nhac
-                try:
-                    tep.write_bytes(dong_logo(anh, (self.rt.uploads_dir / logo["local_path"]).read_bytes(), gu["vi_tri_logo"], gu["co_logo"]))
-                except Exception as exc:  # noqa: BLE001  lỗi logo không được làm mất ảnh vừa vẽ
-                    return ref, f"Chưa đóng được logo: {exc}"
+                if logo is not None:
+                    try:
+                        tep.write_bytes(dong_logo(anh, (self.rt.uploads_dir / logo["local_path"]).read_bytes(), gu["vi_tri_logo"], gu["co_logo"]))
+                    except Exception as exc:  # noqa: BLE001  lỗi logo không được làm mất ảnh vừa vẽ
+                        nhac = f"Chưa đóng được logo: {exc}"
+            # Ảnh nào vẽ ra cũng vào kho để xem lại và dùng lại, kể cả ảnh chưa đạt.
+            ten = kh.get("ten_anh") or f"{n['ngay'][8:10]}/{n['ngay'][5:7]} {n['chu_de']}"
+            self.store.create_asset(ten[:200], local_path=ref, product_tag=THE_ANH_AI if dat else f"{THE_ANH_AI}, {THE_CHUA_DAT}", notes="" if dat else ly_do[:400])
+            if dat:
                 return ref, nhac
-            tep.unlink(missing_ok=True)
             sua = ly_do
         return "", f"Ảnh vẽ chưa đạt: {sua}"
 

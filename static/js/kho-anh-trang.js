@@ -1,9 +1,11 @@
-import { cacThe, ganThaFile, locKho, media } from "./kho-anh.js";
+import { cacThe, ganThaFile, locKho, media, nhanTep, taoLocLoai, theoNgay } from "./kho-anh.js";
 import { an, api, capNhatStatusBar, el, ganNutFb, guiFile, hienCheDo, hoiLai, icon, nutHinh, taiTrangThaiFb, thongBao } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
 let tatCa = [];
 let theLoc = "";
+const loai = taoLocLoai(() => ve());
+$("locThe").before(loai.khung);
 const thuong = (chu) => chu.toLowerCase();
 
 async function luu(a, doi) {
@@ -48,16 +50,18 @@ function veLocThe() {
 function ve() {
   veLocThe();
   const tuKhoa = $("timKho").value.trim();
-  const hien = locKho(tatCa, tuKhoa).filter((a) => !theLoc || cacThe(a).some((t) => thuong(t) === theLoc));
+  const khop = locKho(tatCa, tuKhoa).filter((a) => !theLoc || cacThe(a).some((t) => thuong(t) === theLoc));
+  loai.ve(khop);
+  const hien = loai.loc(khop);
   const chuaThe = tatCa.filter((a) => !a.product_tag).length;
   $("demKho").textContent = `${tatCa.length} tệp`;
-  capNhatStatusBar(`Kho ảnh: ${tatCa.length} tệp${chuaThe ? ` · ${chuaThe} tệp chưa có thẻ` : ""}${tuKhoa || theLoc ? ` · Đang lọc còn ${hien.length}` : ""}`);
+  capNhatStatusBar(`Kho ảnh: ${tatCa.length} tệp${chuaThe ? ` · ${chuaThe} tệp chưa có thẻ` : ""}${hien.length < tatCa.length ? ` · Đang lọc còn ${hien.length}` : ""}`);
   if (!hien.length) {
     $("luoiKhoTrang").replaceChildren(el("p", { className: "note trong-kho" },
-      tatCa.length ? "Không có tệp nào khớp." : "Kho đang trống. Thả ảnh vào khung phía trên để bắt đầu."));
+      tatCa.length ? loai.trong() : "Kho đang trống. Thả ảnh vào khung phía trên để bắt đầu."));
     return;
   }
-  $("luoiKhoTrang").replaceChildren(...hien.map((a) => {
+  $("luoiKhoTrang").replaceChildren(...theoNgay(hien, (a) => {
     const ten = el("input", { type: "text", className: "ten-anh", value: a.name, title: "Bấm để đổi tên", "aria-label": `Tên tệp #${a.id}` });
     ten.addEventListener("change", an(async () => {
       try { await luu(a, { ten: ten.value }); } catch (err) { ten.value = a.name; throw err; }
@@ -66,7 +70,7 @@ function ve() {
     return el("article", { className: "the-kho the-kho-day-du", "data-ma": a.id },
       el("div", { className: "khung-media-kho" },
         a.local_path ? media(a.local_path, a.name) : el("span", { className: "note" }, "Thiếu tệp"),
-        el("span", { className: "nhan-id-anh" }, `ID #${a.id}`)),
+        ...nhanTep(a)),
       ten,
       oThe(a),
       el("div", { className: "actions nut-kho" },

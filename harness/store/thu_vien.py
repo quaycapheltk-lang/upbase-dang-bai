@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 TOI_DA_THE = 12
+THE_ANH_AI = "ảnh AI vẽ"
+THE_CHUA_DAT = "chưa đạt"  # AI tự soát thấy ảnh vừa vẽ có lỗi: giữ trong kho để xem lại, không gắn vào bài
+MOC_DUA_ANH_VAO_KHO = "anh-ai-vao-kho"
+TEN_ANH_AI = re.compile(r"(?P<ngay>\d{8})_(?P<gio>\d{6})_[0-9a-f]{6}_(?:ke-hoach-(?P<cho>\d{4}-\d{2}-\d{2})|generated-image)\.png")
 
 
 def chuan_the(chu: str) -> str:
@@ -33,8 +39,9 @@ class ThuVienMixin:
         external_url: str = "",
         product_tag: str = "",
         notes: str = "",
+        created_at: str = "",
     ) -> dict[str, Any]:
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self._lock, self._connect() as conn:
             cur = conn.execute(
                 """
@@ -54,6 +61,30 @@ class ThuVienMixin:
     def list_assets(self) -> list[dict[str, Any]]:
         with self._connect() as conn:
             return [dict(r) for r in conn.execute("SELECT * FROM assets ORDER BY id ASC").fetchall()]
+
+    def dua_anh_ai_cu_vao_kho(self, uploads_dir: Path) -> int:
+        """Ảnh AI vẽ trước khi có album chỉ nằm trên đĩa: đưa vào kho theo ngày vẽ. Chỉ chạy một lần, để ảnh đã xoá khỏi kho không tự quay lại."""
+        with self._lock, self._connect() as conn:
+            if conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (MOC_DUA_ANH_VAO_KHO,)).fetchone():
+                return 0
+            da_co = {r[0] for r in conn.execute("SELECT local_path FROM assets")}
+            bai = {r[0]: f"{r[1][8:10]}/{r[1][5:7]} {r[2]}" for r in conn.execute("SELECT image_ref, ngay, chu_de FROM ke_hoach_ngay WHERE image_ref != ''")}
+            moi = []
+            for tep in sorted(uploads_dir.iterdir()):
+                k = TEN_ANH_AI.fullmatch(tep.name)
+                if not k or tep.name in da_co:
+                    continue
+                n = k["ngay"], k["gio"]
+                luc = f"{n[0][:4]}-{n[0][4:6]}-{n[0][6:]} {n[1][:2]}:{n[1][2:4]}:{n[1][4:]}"
+                ten = bai.get(tep.name) or (f"Ảnh vẽ cho {k['cho'][8:]}/{k['cho'][5:7]}" if k["cho"] else "Ảnh AI vẽ")
+                moi.append((ten[:200], tep.name, THE_ANH_AI, luc))
+            conn.executemany("INSERT INTO assets (name, asset_type, local_path, product_tag, created_at) VALUES (?, 'image', ?, ?, ?)", moi)
+            conn.execute(
+                "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)",
+                (MOC_DUA_ANH_VAO_KHO, f"Đưa {len(moi)} ảnh AI cũ vào kho", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            conn.commit()
+            return len(moi)
 
     def update_asset(self, asset_id: int, *, name: str | None = None, product_tag: str | None = None) -> dict[str, Any] | None:
         moi: dict[str, str] = {}

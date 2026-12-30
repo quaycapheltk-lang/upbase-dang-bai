@@ -38,9 +38,24 @@ class GiaoDienTest(unittest.TestCase):
     def test_mau_chi_khai_bao_mot_cho(self) -> None:
         sau_bien = CSS.split("\n}\n", 1)[1]
         khac = [sau_bien, *(p.read_text(encoding="utf-8") for p in STATIC.rglob("*") if p.suffix in (".html", ".js"))]
-        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("viet", "bien-tap", "theo-doi", "lich-thang", "ke-hoach", "style-anh")]
+        khac += [(STATIC / f"css/{ten}.css").read_text(encoding="utf-8") for ten in ("viet", "bien-tap", "theo-doi", "lich-thang", "ke-hoach", "style-anh", "kho")]
         for text in khac:
             self.assertNotRegex(text, r"#[0-9a-fA-F]{3,8}\b(?=\s*[;,)\"'])|rgba?\(")
+
+    def test_trang_nao_mo_hop_kho_thi_nap_kieu_cua_hop(self) -> None:
+        def cac_module(ten: str, da: set[str]) -> set[str]:
+            if ten not in da:
+                da.add(ten)
+                for con in re.findall(r'from "\./([\w-]+)\.js"', (STATIC / f"js/{ten}.js").read_text(encoding="utf-8")):
+                    cac_module(con, da)
+            return da
+
+        for p in STATIC.glob("*.html"):
+            html = p.read_text(encoding="utf-8")
+            goc = re.findall(r'src="/static/js/([\w-]+)\.js"', html)
+            if any("kho-anh" in cac_module(g, set()) for g in goc):
+                with self.subTest(trang=p.name):
+                    self.assertIn("/static/css/kho.css", html)
 
     def test_cac_id_giao_dien_trung_khop_javascript(self) -> None:
         pages = {

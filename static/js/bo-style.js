@@ -168,7 +168,7 @@ export function taoBoStyle(host, { state, laySanPham, apDung, don = false }) {
     sanSang = true;
     if (!boDangDung()) {
       state.bo_id = 0;
-      const bo = state.ghim_ids.length && cuaBo(state.ghim_ids);
+      const bo = state.ghim_ids.length ? cuaBo(state.ghim_ids) : null;
       const cungStyle = !state.styles.length || state.styles.some((s) => bo?.styles.some((k) => k.ten === s.ten));
       if (bo && coNhap && state.styles.length && !cungStyle) { ve(); luu(); return; }
       if (bo && coNhap && state.styles.length) state.bo_id = bo.id;
