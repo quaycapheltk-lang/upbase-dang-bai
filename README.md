@@ -4,7 +4,7 @@ Công cụ giúp nhóm viết, duyệt, lên lịch và đăng bài lên Trang F
 
 Đây là sản phẩm của Nhóm 4 trong kỳ thực tập AI Marketing tại Upbase.
 
-![Trang Viết bài](docs/anh/viet-bai.png)
+![Lịch đăng của cả tháng](docs/anh/lich.jpg)
 
 Ứng dụng mở ra ở chế độ chạy thử: mọi lượt đăng, kể cả tự động khi đến giờ, chỉ tạo kết quả giả lập và không gửi gì lên Facebook.
 
@@ -34,13 +34,12 @@ Người không viết code có thể đọc [hướng dẫn sử dụng](docs/h
 
 ```mermaid
 flowchart LR
-    A["Nhập chủ đề"] --> B["AI viết nháp<br/>và chọn ảnh"]
-    B --> C["Người dùng<br/>đọc, sửa, duyệt"]
-    C --> D["Lên lịch"]
-    D --> E["Đến giờ,<br/>tự đăng"]
-    E --> F["Kiểm tra<br/>điều kiện"]
-    F --> G["Gửi Meta<br/>hoặc chạy thử"]
-    G --> H["Lưu kết quả<br/>và số liệu"]
+    A["Bài lẻ:<br/>nhập chủ đề"] --> C["AI viết,<br/>chọn hoặc vẽ ảnh"]
+    B["Cả đợt: chọn ngày,<br/>đưa chiến lược và style"] --> C
+    C --> D["Máy soát<br/>chữ và ảnh"]
+    D --> E["Người đọc,<br/>sửa, duyệt"]
+    E --> F["Đến giờ,<br/>tự đăng"]
+    F --> G["Số liệu<br/>và nhật ký"]
 ```
 
 AI chỉ tạo bản nháp; người dùng đọc, sửa, duyệt và chọn giờ. Khi đã duyệt và đến giờ, bộ hẹn giờ trong ứng dụng tự đăng bài (hoặc chạy thử nếu đang ở chế độ chạy thử). Bộ hẹn giờ kiểm tra mỗi 20 giây và chỉ chạy khi ứng dụng đang mở; tắt ứng dụng thì mở lại sẽ đăng bù các bài đã quá giờ (riêng bài thuộc kế hoạch nhiều ngày chỉ đăng bù trong đúng ngày đó).
@@ -49,8 +48,11 @@ Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ
 
 ## Lập lịch nhiều ngày
 
-Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn trống nhìn là thấy. Kéo chuột chọn một cụm ngày, một tuần hoặc cả tháng rồi bấm **Lên chiến lược**: đưa file chiến lược (`.md`, `.docx`, `.doc`, `.pdf`) hoặc gõ thẳng, chọn gu hình ảnh. AI lên ý, viết bài, vẽ ảnh cho từng ngày. Bạn duyệt một lần cho cả đợt.
+Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn trống nhìn là thấy. Kéo chuột chọn một cụm ngày, một tuần hoặc cả tháng rồi bấm **Lên chiến lược**: đưa file chiến lược (`.md`, `.docx`, `.doc`, `.pdf`) hoặc gõ thẳng, chọn bộ style. AI lên ý, viết bài, vẽ ảnh cho từng ngày. Bạn duyệt một lần cho cả đợt.
 
+- **Bộ style** đi theo từng sản phẩm: style ảnh, ảnh sản phẩm ghim (tối đa 3), giọng văn và logo. Đổi bộ là đổi cả gói. Muốn gu khác thì miêu tả bằng lời, rồi bấm **Vẽ thử 1 ảnh** trước khi chạy cả đợt.
+- **Dặn riêng từng ngày**, ví dụ ngày lễ chỉ chúc mừng, không bán hàng.
+- **Tên đợt và màu** giúp phân biệt các chiến lược trên cùng một lịch.
 - **Ảnh** do Codex vẽ từ ảnh sản phẩm thật trong kho, rồi được soát lại với ảnh gốc. Ứng dụng tự đóng logo từ kho, AI không vẽ logo. Vẽ hai lần chưa đạt thì dùng ảnh gốc và ghi cảnh báo.
 - **Chữ** được soát lời hứa sức khoẻ, con số không có trong chiến lược, câu đổi quà lấy tương tác, bài trùng nhau và lỗi chính tả.
 - **Bài chờ duyệt** có viền cam trên lịch, kèm nút dẫn người duyệt đi lần lượt từng bài. Chưa duyệt thì không tự đăng; quá giờ thì báo đỏ để chọn giờ mới.
@@ -64,11 +66,12 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 | Trang | Dùng để |
 | --- | --- |
 | Lịch đăng | Xem cả tháng, chọn cụm ngày để lập kế hoạch, xem và duyệt từng ngày |
+| Lên chiến lược | Mở từ Lịch đăng: đưa chiến lược, chọn bộ style, dặn riêng từng ngày, lên cả đợt |
 | Viết bài | Nhờ AI viết hoặc tự viết, sửa thẳng trên bài, lên lịch hoặc đăng |
-| Bài đăng | Xem lịch theo tuần, sửa bài, theo dõi bài tự đăng khi đến giờ, xuất CSV |
-| Kho ảnh | Xem ảnh và video theo ngày như album, lọc ảnh tải lên, ảnh AI vẽ hoặc video, gắn thẻ, tìm theo tên hoặc thẻ. Mọi ảnh AI vẽ đều tự lưu ở đây, kể cả ảnh chưa đạt |
+| Bài đăng | Danh sách mọi bài có sang trang, lọc theo trạng thái, sửa, duyệt, xuất CSV để mở bằng Excel hay Google Sheet |
+| Kho ảnh | Xem ảnh và video theo ngày như album, lọc ảnh tải lên, ảnh AI vẽ hoặc video, gắn thẻ, tìm theo tên hoặc thẻ. Ảnh AI vẽ nào cũng được giữ ở đây, kể cả ảnh chưa đạt |
 | Số liệu Meta | Xem lượt xem, cảm xúc, bình luận, chia sẻ của bài đã đăng |
-| Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp và những lần nhờ AI sửa bài |
+| Nhật ký Agent | Xem các lượt đăng, lỗi hay gặp, từng việc AI đã làm và số token đã dùng |
 
 **AI chọn ảnh thế nào?** Ứng dụng so chủ đề với tên và thẻ trong kho, lấy tối đa 8 tệp hợp nhất rồi để AI chọn một. AI không nhìn được nội dung ảnh, nên thẻ càng rõ thì chọn càng đúng. Không có tệp hợp thì bài để trống ảnh. Muốn dùng đúng một ảnh, ghi mã của ảnh vào chủ đề, ví dụ `#ảnh-12`.
 
@@ -76,11 +79,14 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 163/163 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 163/163 kiểm thử đạt ngày 30/12/2026 |
+| Lập kế hoạch nhiều ngày | Đã giả lập 30 ngày, chưa chạy trọn 30 ngày thật |
+| Vẽ ảnh mới | Chỉ dùng được Codex |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
-| Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
-| Đọc số liệu từ Meta | Đã đọc thật lượt xem, cảm xúc, bình luận của bài đăng ngày 29/12/2026; bài mới nên số liệu còn 0, chưa kiểm tra chỉ số chia sẻ |
+| Đăng bài chữ, ảnh | Đã đăng thật hai bài lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
+| Đọc số liệu từ Meta | Đã đọc thật lượt xem, cảm xúc, bình luận của hai bài ngày 29/12/2026, tổng 43 lượt xem. Chưa kiểm tra chỉ số chia sẻ |
+| Google Sheet | Xuất CSV rồi tự nhập vào Sheet, chưa tự đẩy |
 | Đồng bộ Notion | Có mã và kiểm thử, chưa nối vào ứng dụng |
 
 Video nhận định dạng MP4 hoặc MOV, tối đa 100 MB.
@@ -90,6 +96,7 @@ Video nhận định dạng MP4 hoặc MOV, tối đa 100 MB.
 Chép `.env.example` thành `.env`, điền phần cần dùng rồi mở lại ứng dụng.
 
 - **AI viết bài:** đặt `AI_WRITER_PROVIDER` là `claude`, `codex`, `pi_od` hoặc `ollama`. Máy phải cài sẵn công cụ tương ứng.
+- **Vẽ ảnh:** cần Codex đã đăng nhập trên máy. Không có thì dùng ảnh sẵn trong kho.
 - **Trang Facebook:** điền `META_PAGE_ID` và `META_PAGE_ACCESS_TOKEN`. Muốn đọc số liệu, khóa cần thêm quyền `read_insights` và `pages_read_engagement`.
 - **Đăng thật:** đổi `DRY_RUN=false`. Từ lúc này, bài đã duyệt sẽ tự lên Trang khi đến giờ, còn nút Đăng lên Facebook đăng ngay sau khi xác nhận; hãy thử trên Trang thử nghiệm trước.
 
@@ -105,7 +112,7 @@ harness/
   runtime.py        quy trình viết và đăng
   hen_gio.py        bộ hẹn giờ tự đăng bài đã duyệt khi đến giờ
   ai_viet/          các AI viết bài, phần chọn ảnh
-  ke_hoach/         lập kế hoạch nhiều ngày: đọc file, lên ý, viết, vẽ, đóng logo
+  ke_hoach/         lập kế hoạch nhiều ngày: đọc file, lên ý, viết, soát, vẽ, bộ style, đóng logo
   dang_bai/         điều kiện trước khi đăng, chống đăng trùng
   store/            đọc và ghi SQLite
   web/              máy chủ và API
@@ -123,4 +130,4 @@ python3 -m unittest discover -s tests
 
 ## Tham gia phát triển
 
-Xem [các phần của hệ thống](docs/chia-viec.md) để chọn phần phụ trách và [cách gửi code](CONTRIBUTING.md) trước khi mở PR.
+Đọc [đặc tả hệ thống](docs/dac-ta-he-thong.md) để hiểu quy tắc và dữ liệu, xem [các phần của hệ thống](docs/chia-viec.md) để chọn phần phụ trách và [cách gửi code](CONTRIBUTING.md) trước khi mở PR.

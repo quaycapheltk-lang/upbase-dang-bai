@@ -1,103 +1,156 @@
 # Hướng dẫn sử dụng Upbase Đăng Bài
 
-Dành cho người không biết code. Làm theo từ trên xuống, bạn sẽ đi hết một vòng: AI viết, sửa, lên lịch, chạy thử.
+Nhóm 4 · Thực tập AI Marketing tại Upbase · 30/12/2026
 
-> **Yên tâm khi thử:** ứng dụng mặc định ở chế độ **chạy thử**. Thấy dải vàng "CHẾ ĐỘ CHẠY THỬ" ở đầu trang là không có gì lên Facebook thật. Nếu thấy dải đỏ báo **ĐANG BẬT ĐĂNG THẬT**, bài đã duyệt sẽ tự lên Trang khi đến giờ, và nút **Đăng lên Facebook** sẽ đăng ngay sau khi bạn xác nhận.
+Upbase Đăng Bài giúp nhóm viết bài, vẽ ảnh, duyệt và tự đăng lên Trang Facebook. AI làm phần nặng, người giữ quyền duyệt cuối. Tài liệu này dành cho cả người không biết code.
 
-## 1. Mở ứng dụng
+## Đọc nhanh trong một phút
 
-1. Cài [Python](https://www.python.org/downloads/) 3.11 trở lên nếu máy chưa có. Trên Windows, nhớ đánh dấu ô **Add python.exe to PATH** khi cài.
-2. Mở cửa sổ lệnh (Terminal) **trong thư mục ứng dụng**. Trên Windows: mở thư mục đó, gõ `cmd` vào thanh địa chỉ rồi nhấn Enter.
-3. Gõ một lệnh rồi nhấn Enter:
+| Việc | Bạn làm | Ứng dụng làm |
+| --- | --- | --- |
+| Viết một bài lẻ | Gõ chủ đề, chọn ảnh, hẹn giờ | Viết bài, sửa theo lời bạn |
+| Lên cả đợt | Bôi cụm ngày, đưa chiến lược | Chia ý cho từng ngày |
+| Chọn gu ảnh | Miêu tả phong cách, vẽ thử | Viết style, vẽ một ảnh xem trước |
+| Dặn ngày lễ | Nhắn riêng cho ngày đó | Viết theo lời dặn |
+| Duyệt | Đọc, sửa, bấm duyệt | Tự đăng đúng giờ bài đã duyệt |
+| Theo dõi | Xem số liệu, xuất bảng tính | Đọc số từ Meta, ghi lại token |
 
-   | Máy | Lệnh |
-   | --- | --- |
-   | Mac, Linux | `./chay-app.sh` |
-   | Windows | `python app.py` |
+> **Luôn nhìn dải chữ trên đầu trang trước khi bấm.** "CHẠY THỬ": không có gì lên Facebook. "ĐANG BẬT ĐĂNG THẬT": bài đã duyệt sẽ tự lên Trang khi đến giờ.
 
-4. Mở trình duyệt, vào **http://127.0.0.1:8787**.
+## 1. Cài và mở trên máy của bạn
 
-Giữ cửa sổ lệnh mở suốt lúc dùng. Muốn tắt ứng dụng thì bấm `Ctrl + C` trong cửa sổ đó. Bài đã lưu vẫn còn cho lần sau.
+1. Cài Python 3.11 trở lên từ python.org. Trên Windows, đánh dấu ô **Add python.exe to PATH**.
+2. Vào `github.com/quaycapheltk-lang/upbase-dang-bai`, bấm **Code**, chọn **Download ZIP** rồi giải nén.
+3. Mở cửa sổ lệnh trong thư mục vừa giải nén. Trên Windows: gõ `cmd` vào thanh địa chỉ của thư mục rồi nhấn Enter.
+4. Windows gõ `python app.py`. Mac hoặc Linux gõ `./chay-app.sh`.
+5. Mở trình duyệt, vào `http://127.0.0.1:8787`. Giữ cửa sổ lệnh mở trong lúc dùng.
 
-## 2. Chọn AI viết bài
+> **Mỗi máy có dữ liệu riêng.** Bài viết và kho ảnh trên máy người khác không tự có trên máy bạn. Bản mới tải về mở ở chế độ chạy thử, bạn cứ bấm thoải mái.
 
-AI được chọn ở dòng `AI_WRITER_PROVIDER=` trong file `.env`:
+### Chọn AI để viết bài
+
+Chép file `.env.example` thành `.env`, sửa dòng `AI_WRITER_PROVIDER=` rồi mở lại ứng dụng. Máy chưa cài AI nào thì chọn `gia_lap` trước, vì để trống ứng dụng sẽ tìm lệnh pi-od.
 
 | Ghi | Nghĩa là |
 | --- | --- |
-| `gia_lap` | Không gọi AI. Viết ngay bài mẫu có chữ `[GIẢ LẬP]`, hợp để tập dùng |
-| `pi_od` hoặc để trống | Dùng lệnh `pi-od` trên máy |
+| `gia_lap` | Không gọi AI, viết bài mẫu. Hợp nhất để tập dùng |
 | `claude` | Dùng Claude Code đã đăng nhập trên máy |
-| `ollama` | Miễn phí, chạy trên máy. Cần cài Ollama, tải một model và điền tên vào `OLLAMA_MODEL=` |
+| `codex` | Dùng Codex đã đăng nhập trên máy |
+| `pi_od` | Dùng lệnh pi-od trên máy. Đây là mặc định khi để trống |
+| `ollama` | AI miễn phí chạy trên máy. Mới thử với máy chủ giả |
 
-File `.env` là file cài đặt riêng của máy bạn. Chưa có thì chép file `.env.example` thành `.env`. Sửa xong phải tắt và mở lại ứng dụng. Không gửi file này cho ai.
+Vẽ ảnh mới hiện chỉ dùng được Codex. Máy không có Codex vẫn dùng được ảnh có sẵn trong kho.
 
-## 3. Viết bài
+## 2. Viết một bài lẻ
 
-Vào trang **Viết bài**, trang mở ra đầu tiên.
+1. Vào **Viết bài**, gõ chủ đề rồi bấm **Viết bài**. Muốn tự viết thì gõ thẳng vào khung xem trước.
+2. Bấm vào chữ để sửa, hoặc nhờ AI: **Ngắn hơn**, **Vui hơn**, **Bớt quảng cáo**.
+3. Trên ảnh, bấm **Chọn từ kho** để đổi ảnh hoặc thay bằng video. Tệp chưa có trong kho thì bấm **Tải từ máy** ở cuối hộp chọn.
+4. Bấm **Lên lịch**, chọn ngày và giờ.
 
-- **Nhờ AI viết:** nhập chủ đề, chọn số bài, bấm **Viết**. AI được dặn không bịa giá, số liệu hay khuyến mãi, nên thông tin nào cần có trong bài thì phải ghi ra.
-- **Tự viết:** bấm **Tự viết bài** rồi gõ thẳng vào khung xem trước.
+![Chọn ảnh sản phẩm từ kho](anh/khochon.jpg)
 
-Bấm vào chữ để sửa. Muốn AI sửa giúp thì ghi lời dặn vào ô **Muốn chỉnh gì?** rồi bấm **Sửa**. Nếu trang **Kho ảnh** có ảnh mang tên hoặc thẻ hợp chủ đề, AI tự ghép vào bài và ghi rõ ghép theo thẻ nào. Chưa ưng thì bấm **Đổi ảnh**, **Chọn từ kho** hoặc **Bỏ ảnh** ngay trên ảnh. Bài chưa có ảnh thì kéo thả ảnh hoặc video vào bài. Ảnh tối đa 10 MB, video MP4 hoặc MOV tối đa 100 MB.
+![Chọn ngày và giờ đăng](anh/hen.jpg)
 
-Ở trang **Lịch đăng**, mở một ngày rồi bấm **Chọn từ kho** hoặc **Tải từ máy** ngay trên ảnh để đổi ảnh, hoặc thay bằng video (ví dụ TVC). Bài đã duyệt mà đổi ảnh thì quay về **Chờ duyệt** để bạn xem lại.
+> **Bấm Lên lịch ở đây nghĩa là bạn đã duyệt bài.** Nếu đang bật đăng thật, tới giờ bài sẽ tự lên Trang.
 
-Trang **Kho ảnh** xếp tệp theo ngày như album điện thoại và lọc được **Ảnh tải lên**, **AI vẽ**, **Video**. Ảnh AI vẽ nào cũng được giữ lại để dùng lại; ảnh AI tự chấm chưa ổn có nhãn **chưa đạt**.
+## 3. Lên chiến lược cho cả đợt
 
-![Kho ảnh có gắn thẻ](anh/kho-anh.png)
+1. Ở **Lịch đăng**, kéo chuột qua các ngày muốn đăng, bấm **Lên chiến lược**.
+2. Đặt tên đợt và chọn màu. Mỗi sản phẩm một màu để dễ nhìn trên lịch.
+3. Gõ điều muốn nhắn AI, hoặc bấm **Chọn file** để đưa file Word, PDF hay văn bản.
+4. Chọn giờ đăng chung, hoặc **Theo chiến lược** để lấy giờ trong file.
 
-## 4. Lên lịch
+![Bôi cụm ngày rồi bấm Lên chiến lược](anh/keo.jpg)
 
-Đọc kỹ bài rồi bấm **Lên lịch**, chọn ngày giờ và bấm **Lên lịch** lần nữa. Bấm nút này nghĩa là bạn đã duyệt bài. Tới ngày giờ đã chọn, ứng dụng **tự đăng lên Trang**, miễn là ứng dụng đang mở. Đổi ý thì bấm **Đổi giờ**, hoặc bấm **Về Nháp** (có ở cả hai trang). Chữ, ảnh và giờ vẫn giữ nguyên.
+![File chiến lược được đọc thẳng vào ô](anh/cl2.jpg)
 
-Muốn đăng ngay không cần lịch thì bấm **Đăng thử ngay** (ở chế độ đăng thật, nút này tên **Đăng lên Facebook** và sẽ hỏi lại).
+**Chiến lược nên ghi rõ:** sản phẩm, khách hàng, thông điệp, giọng văn, điều không được nói. Giá và khuyến mãi phải ghi ra, AI được dặn không tự bịa.
 
-## 5. Đăng bài đến giờ
+## 4. Chọn gu ảnh
 
-Ứng dụng **tự đăng khi đến giờ**: bộ hẹn giờ kiểm tra mỗi 20 giây. Cần để ứng dụng đang mở. Nếu tắt ứng dụng lúc đến giờ, khi mở lại ứng dụng sẽ đăng bù các bài đã quá giờ.
+Mỗi sản phẩm có một bộ riêng gồm style ảnh, ảnh sản phẩm, giọng văn và logo. Bấm tên bộ là đổi cả bộ.
 
-![Trang Bài đăng](anh/bai-dang.png)
+- **Muốn gu mới:** bấm **Style mới** rồi miêu tả bằng lời, ví dụ "tối giản, nền sáng, nhiều khoảng trống". Hoặc bấm **Viết thêm mẫu** để Agent viết và đặt tên.
+- **Giữ đúng bao bì:** ghim tối đa 3 ảnh sản phẩm thật.
+- **Đỡ tốn token:** bấm **Vẽ thử 1 ảnh**, ưng rồi mới chạy cả đợt. Token là lượng chữ và ảnh AI xử lý, dùng nhiều thì nhanh hết hạn mức.
 
-Thẻ ở góc trên bên phải trang **Bài đăng** ghi giờ bài sắp tự đăng. Bài đã duyệt và đến giờ sẽ thành **Đã đăng**, kèm link có chữ `dry-run` nếu đang ở chế độ chạy thử. Đó là link giả, bấm vào không có bài. Muốn thử lại bài đó: bấm **Về Nháp**, rồi **Duyệt**. Nếu giờ đăng đã qua, bấm **Duyệt** sẽ hỏi lại trước khi chạy thử hoặc đăng ngay.
+![Các style trong bộ DTNEST](anh/bo.jpg)
 
-Ở trang **Bài đăng**, bấm **Duyệt** một bài **Nháp** nghĩa là chấp nhận cho bài tự đăng đúng giờ đã ghi. Muốn đổi giờ thì bấm vào bài rồi chọn giờ mới.
+## 5. Dặn ngày lễ và lên bài
 
-## Ý nghĩa các trạng thái
+1. Bấm **Dặn riêng cho vài ngày**.
+2. Gõ lời nhắn ở ngày lễ, ví dụ "Hôm nay hãy chúc mừng, đừng bán hàng nhé". Ngày để trống sẽ theo chiến lược chung.
+3. Kiểm tra số bài và giờ, rồi bấm nút **Lên … bài**.
 
-**Bài đăng**
+![Lời dặn riêng cho ngày 1/1](anh/le.jpg)
+
+Bài hiện dần trên lịch. Trong lần thử, 10 bài dùng ảnh có sẵn mất khoảng 4 phút. Vẽ ảnh mới mất thêm một đến hai phút mỗi ảnh.
+
+## 6. Duyệt bài
+
+1. Bấm **Xem từng bài** hoặc ngày có viền cam.
+2. Cuộn chuột để đọc. Kiểm tra chữ, sản phẩm, bao bì, logo.
+3. Chưa ưng thì bấm vào chữ để sửa, hoặc mở **Chỉnh bài** để vẽ lại ảnh.
+4. Bấm **Duyệt bài này**.
+
+![Đọc, sửa và duyệt tại một chỗ](anh/duyet.jpg)
 
 | Trạng thái | Nghĩa là | Bạn làm gì |
 | --- | --- | --- |
-| **Nháp** | Chưa ai duyệt, không đăng được | Đọc lại rồi bấm **Duyệt** |
-| **Đã duyệt** | Đã duyệt, chờ đến giờ thì ứng dụng tự đăng | Đổi ý thì bấm **Về Nháp**; muốn xoá hẳn cũng về Nháp trước. Sửa chữ hoặc ảnh thì bài tự về Nháp để duyệt lại |
-| **Đã đăng** | Đã xử lý xong, có link ở cột Kết quả | Link có chữ `dry-run` là chạy thử, đưa về Nháp được. Bài đăng thật thì không |
-| **Lỗi** | Đăng không được, lý do ghi bằng chữ đỏ | Bấm **Sửa** theo lý do, rồi **Duyệt** lại |
+| Nháp | Chưa duyệt, không tự đăng | Đọc rồi bấm Duyệt |
+| Đã duyệt | Chờ tới giờ để tự đăng | Đổi ý thì bấm Về Nháp |
+| Đã đăng | Đã xong, có link bài | Link có chữ dry-run là bài chạy thử |
+| Lỗi | Chưa đăng được, có ghi lý do | Sửa theo lý do rồi duyệt lại |
 
-**Ở trang Viết bài còn có thêm**
+## 7. Theo dõi sau khi đăng
 
-| Trạng thái | Nghĩa là | Bạn làm gì |
-| --- | --- | --- |
-| **Đang chờ**, **AI đang viết** | AI đang làm | Chờ, trang tự cập nhật |
-| **Chưa viết** | Có chủ đề nhưng chưa có chữ | Bấm **Viết bài này** |
-| **Viết lỗi** | AI không viết được, lý do ghi ở cuối trang | Xem mục dưới rồi bấm **Viết lại** |
+- **Bài đăng:** xem mọi bài. Bấm **Xuất CSV** để tải bảng tính. Trong Google Sheet, chọn **Tệp**, **Nhập** rồi tải file lên. Ứng dụng chưa tự đẩy lên Sheet.
+- **Lịch đăng:** mở một ngày, bấm **Chọn từ kho** hoặc **Tải từ máy** ngay trên ảnh để thay ảnh hay gắn video MP4, MOV (ví dụ TVC). Bài đã duyệt mà đổi tệp thì về **Chờ duyệt**.
+- **Kho ảnh:** xếp theo ngày như album, giữ logo, ảnh gốc, video và mọi ảnh AI đã vẽ. Ảnh AI tự chấm chưa ổn có nhãn **Chưa đạt**. Gắn thẻ rõ như "dtnest, hộp" vì AI chọn ảnh theo thẻ.
+- **Số liệu Meta:** bấm **Cập nhật từ Meta** để lấy lượt xem, cảm xúc, bình luận.
+- **Nhật ký Agent:** xem AI đã làm gì và tốn bao nhiêu token. Phần vẽ hình của Codex có thể chưa nằm trong số.
 
-Muốn xem lại các lượt đăng và lỗi hay gặp, vào trang **Nhật ký Agent**.
+![Số liệu của Trang thử nghiệm, đọc tối 29/12](anh/solieu.jpg)
 
-## Gặp lỗi thì làm gì
+## 8. Quy tắc chung của nhóm
 
-| Bạn thấy | Vì sao | Cách xử lý |
-| --- | --- | --- |
-| "Cổng 8787 đang có chương trình khác dùng" | Ứng dụng đã mở sẵn, hoặc chương trình khác chiếm chỗ | Vào thử http://127.0.0.1:8787. Không phải ứng dụng này thì ghi `APP_PORT=8788` trong file `.env`, mở lại và vào http://127.0.0.1:8788 |
-| "Không kết nối được ứng dụng" | Cửa sổ lệnh đã bị đóng | Mở lại ứng dụng như mục 1, rồi tải lại trang |
-| "Cần Python 3.11 trở lên" hoặc "Chưa có Python" | Python cũ hoặc chưa cài | Cài bản mới từ trang Python, mở lại cửa sổ lệnh |
-| "Máy này chưa có lệnh pi-od" | Đang chọn AI mà máy không có | Đổi sang AI khác như mục 2, mở lại ứng dụng rồi bấm **Viết lại** |
-| "Chưa chọn model cho Ollama" | Thiếu `OLLAMA_MODEL` | Điền tên model đã tải vào file `.env`, mở lại ứng dụng |
-| "Không kết nối được Ollama" | Ollama chưa mở | Mở Ollama, bấm **Viết lại** |
-| "AI không trả lời sau ... giây" | AI quá chậm | Bấm **Viết lại**. Vẫn chậm thì tăng số ở `AI_WRITER_TIMEOUT` trong file `.env` |
-| "Đã duyệt" mà mãi chưa đăng | Ứng dụng đang tắt, hoặc chưa tới giờ | Mở ứng dụng; quá giờ thì ứng dụng đăng bù khi mở lại |
-| "Còn chữ [GIẢ LẬP]" | Bài do AI giả lập viết, chưa thay nội dung | Bấm **Sửa**, viết lại phần đó, rồi **Duyệt** |
-| "Video vượt quá 100 MB" hoặc "Chưa hỗ trợ video" | Video quá nặng hoặc sai loại | Nén hay cắt ngắn, xuất lại thành MP4 |
-| "Lần đăng trước bị ngắt giữa chừng" | Ứng dụng tắt đúng lúc đang đăng thật | **Mở Fanpage kiểm tra trước.** Chưa có bài thì bấm **Về Nháp** rồi **Duyệt** lại. Có rồi thì đừng duyệt, để khỏi đăng trùng |
+- Giữ chế độ chạy thử khi tập. Chỉ bật đăng thật khi cả nhóm đã thống nhất.
+- Người duyệt phải đọc hết chữ và nhìn kỹ ảnh. AI vẫn có thể sai bao bì hoặc logo.
+- Không gửi file `.env` hay khóa của Trang vào nhóm chat, kể cả ảnh chụp.
+- Chỉ một máy bật đăng thật. Hai máy cùng đăng có thể làm trùng bài.
 
-Vẫn chưa được thì chụp màn hình chỗ báo lỗi và gửi vào nhóm. Đừng gửi file `.env`, vì trong đó có thể có khoá bí mật.
+## 9. Gặp lỗi thì làm gì
+
+| Bạn thấy | Cách xử lý |
+| --- | --- |
+| Không mở được trang | Cửa sổ lệnh đã đóng. Chạy lại lệnh ở mục 1. |
+| Cổng đang có chương trình khác dùng | Ghi `APP_PORT=8788` trong file `.env`, mở lại và vào cổng 8788. |
+| Đã duyệt mà chưa đăng | Kiểm tra ứng dụng còn mở và đã tới giờ chưa. |
+| AI trả lời quá chậm | Bấm **Viết lại**. Vẫn chậm thì tăng `AI_WRITER_TIMEOUT` trong `.env`. |
+| Chưa mở được kho ảnh | Tải lại trang. Phần đã viết vẫn được giữ. |
+| Ảnh sai bao bì | Vẽ lại, hoặc chọn ảnh thật trong kho. |
+| Lần đăng trước bị ngắt giữa chừng | Mở Fanpage xem trước. Đã có bài thì không duyệt lại, để khỏi đăng trùng. |
+
+Vẫn chưa được thì chụp màn hình chỗ báo lỗi và gửi vào nhóm.
+
+## 10. Giới hạn hiện tại
+
+- Máy tắt hoặc ứng dụng đóng thì bài không tự đăng.
+- Đã đăng thật 2 bài ngày 29/12 lên Trang thử nghiệm, có 43 lượt xem. Chưa chạy trọn 30 ngày.
+- Chưa có tài khoản riêng cho người viết và người duyệt.
+
+## 11. Tài liệu đi kèm
+
+- [Đặc tả hệ thống](dac-ta-he-thong.md): ứng dụng hoạt động thế nào, quy tắc, dữ liệu.
+- [Phân công](chia-viec.md): năm phần của hệ thống.
+- [Chạy liên tục trên Linux](chay-lien-tuc.md).
+
+### Tự thử trong 10 phút
+
+- [ ] Mở được ứng dụng, thấy dải "CHẠY THỬ"
+- [ ] Tải một ảnh vào kho và gắn thẻ
+- [ ] Viết một bài, sửa một câu
+- [ ] Lên lịch bài đó, thấy bài trên lịch
+- [ ] Đưa bài về Nháp rồi duyệt lại
+- [ ] Xuất CSV và mở bằng Google Sheet
