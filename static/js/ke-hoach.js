@@ -18,7 +18,7 @@ const homNay = isoCua(new Date());
 const ngayTuUrl = [...new Set((params.get("ngay") || "").split(",").map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
 
 const state = {
-  che_do: "chien_luoc", ngay: [], ten: "", tenDaSua: false, nhan: "", chien_luoc: "", gio: "09:00", theoChienLuoc: false,
+  ngay: [], ten: "", tenDaSua: false, nhan: "", chien_luoc: "", gio: "09:00", theoChienLuoc: false,
   cach_ve: "codex", styles: [], ghim_ids: [], san_pham_ids: [], co_chu: true, ti_le: "1:1",
   dongLogo: true, logo_id: 0, vi_tri_logo: "tren-trai", co_logo: "vua", giong_van: "",
   moTungNgay: false,
@@ -37,7 +37,7 @@ let veLich = () => {};
 
 const khoang = () => `${ngayNgan(state.ngay[0])} đến ${ngayNgan(state.ngay.at(-1))}`;
 const tenTuDong = () => (state.ngay.length ? `Kế hoạch ${khoang()}` : "");
-const chuNut = () => (state.che_do === "tinh_chinh" ? `Lên ý cho ${state.ngay.length} ngày` : `Lên ${state.ngay.length} bài`);
+const chuNut = () => `Lên ${state.ngay.length} bài`;
 
 let henLuu = null;
 function luuNhap() {
@@ -74,11 +74,8 @@ function doiNgay(iso) {
   luuNhap();
 }
 
-function veCheDo() {
-  const tinhChinh = state.che_do === "tinh_chinh";
-  document.querySelector(`input[name="cheDo"][value="${state.che_do}"]`).checked = true;
-  $("khoiTungNgay").hidden = !(tinhChinh || state.moTungNgay);
-  $("nutDangRieng").hidden = tinhChinh;
+function veDanRieng() {
+  $("khoiTungNgay").hidden = !state.moTungNgay;
   $("nutDangRieng").textContent = state.moTungNgay ? "Thu gọn" : "Dặn riêng cho vài ngày";
   $("nutDangRieng").setAttribute("aria-expanded", String(state.moTungNgay));
 }
@@ -243,7 +240,7 @@ function capNhatTongKet() {
   if (gioRieng) gioChu += `, ${gioRieng} ngày giờ riêng`;
   $("tomTatGio").textContent = gioChu;
   $("tomTatStyle").textContent = chuStyle();
-  $("tomTatDuyet").textContent = state.che_do === "tinh_chinh" ? "Từng ngày" : "Một lần cho cả loạt";
+  $("tomTatDuyet").textContent = "Một lần cho cả loạt";
   const phut = Math.ceil((n * 1.5) / 2 / 5) * 5;
   $("tomTatVe").textContent = state.cach_ve === "kho" ? "Dùng ảnh có sẵn nên không mất thời gian vẽ."
     : n ? `Vẽ ${n} ảnh mất khoảng ${phut} phút, chạy nền` : "";
@@ -253,7 +250,7 @@ function capNhatTongKet() {
   $("nhacGhim").textContent = !thieu.length ? "" : thieu.length === n
     ? "Chưa ghim sản phẩm nào. AI sẽ tự chọn ảnh thật trong kho cho từng ngày."
     : `Chưa ghim sản phẩm cho ngày ${thieu.slice(0, 4).map(ngayNgan).join(", ")}${thieu.length > 4 ? ` và ${thieu.length - 4} ngày nữa` : ""}. AI sẽ tự chọn trong kho.`;
-  capNhatStatusBar(`${n} ngày đã chọn · ${state.che_do === "tinh_chinh" ? "Tinh chỉnh từng ngày" : "Lên chiến lược"}`);
+  capNhatStatusBar(`${n} ngày đã chọn`);
 }
 
 function capNhatDemChu() {
@@ -383,7 +380,7 @@ async function guiKeHoach(e) {
   nut.textContent = "Đang tạo kế hoạch...";
   try {
     const data = await api("POST", "/api/ke-hoach", {
-      che_do: state.che_do, ten: $("tenDot").value.trim() || tenTuDong(), mau: state.nhan, chien_luoc: chienLuoc,
+      che_do: "chien_luoc", ten: $("tenDot").value.trim() || tenTuDong(), mau: state.nhan, chien_luoc: chienLuoc,
       gio: state.theoChienLuoc ? "" : $("gioChung").value, gu: guGui(),
       cac_ngay: state.ngay.map((iso) => {
         const m = state.tungNgay[iso] || {};
@@ -408,7 +405,6 @@ async function guiKeHoach(e) {
 // --- Gắn sự kiện và khởi động ---
 function ganSuKien() {
   const doi = (sua, ve) => { sua(); ve(); capNhatTongKet(); luuNhap(); };
-  for (const r of document.querySelectorAll('input[name="cheDo"]')) r.addEventListener("change", () => doi(() => { state.che_do = r.value; }, veCheDo));
   for (const r of document.querySelectorAll('input[name="cachVe"]')) r.addEventListener("change", () => doi(() => { state.cach_ve = r.value; }, () => { veCachVe(); veDanhSachNgay(); }));
   $("tenDot").addEventListener("input", () => { state.tenDaSua = Boolean($("tenDot").value.trim()); luuNhap(); });
   $("chienLuoc").addEventListener("input", () => {
@@ -438,7 +434,7 @@ function ganSuKien() {
   for (const b of document.querySelectorAll("[data-co-logo]")) b.addEventListener("click", () => doi(() => { state.co_logo = b.dataset.coLogo; }, veLogo));
   $("nutBoChonSanPham").addEventListener("click", () => doi(() => { state[state.cach_ve === "kho" ? "san_pham_ids" : "ghim_ids"] = []; }, veSanPham));
   $("giongVan").addEventListener("input", () => { veGiongVan(); luuNhap(); });
-  $("nutDangRieng").addEventListener("click", () => doi(() => { state.moTungNgay = !state.moTungNgay; }, veCheDo));
+  $("nutDangRieng").addEventListener("click", () => doi(() => { state.moTungNgay = !state.moTungNgay; }, veDanRieng));
   $("nutVeThu").addEventListener("click", () => veThu());
   $("formKeHoach").addEventListener("submit", guiKeHoach);
 }
@@ -473,7 +469,6 @@ async function khoiDong() {
   const nhap = docNhap();
   if (nhap) for (const k of Object.keys(state)) if (nhap[k] !== undefined && typeof nhap[k] === typeof state[k]) state[k] = nhap[k];
   state.ngay = (ngayTuUrl.length ? ngayTuUrl : state.ngay).filter((n) => n >= homNay);
-  if (params.has("che_do")) state.che_do = params.get("che_do") === "tinh_chinh" ? "tinh_chinh" : "chien_luoc";
   $("tenDot").value = state.tenDaSua ? state.ten : tenTuDong();
   $("chienLuoc").value = state.chien_luoc;
   $("giongVan").value = state.giong_van;
@@ -493,7 +488,7 @@ async function khoiDong() {
     dauNgay: (iso) => ({ lop: coBai.has(iso) ? "ln-co-bai" : "", chu: [dipMap[iso], coBai.has(iso) ? "đã có bài" : ""].filter(Boolean).join(", ") }),
   });
   veKhungThu($("khungThu"), { chuTrong: CHU_THU_TRONG });
-  const veToanBo = () => { veCheDo(); veGio(); bangStyle.ve(); veKhoVaChu(); veLogo(); veCachVe(); veGiongVan(); veDanhSachNgay(); capNhatTongKet(); };
+  const veToanBo = () => { veDanRieng(); veGio(); bangStyle.ve(); veKhoVaChu(); veLogo(); veCachVe(); veGiongVan(); veDanhSachNgay(); capNhatTongKet(); };
   const veNhan = () => veChonNhan($("mauNhan"), state.nhan, (ma) => { state.nhan = ma; luuNhap(); });
   veNhan();
   veToanBo();

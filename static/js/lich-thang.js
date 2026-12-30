@@ -133,8 +133,7 @@ const ctxChon = {
       : `${dm(ds[0])} → ${dm(ds[ds.length - 1])}, ${ds.length} ngày`;
     $("chuDaChon").textContent = chu;
     const q = `ngay=${ds.join(",")}`;
-    $("linkChienLuoc").href = `/ke-hoach?che_do=chien_luoc&${q}`;
-    $("linkTinhChinh").href = `/ke-hoach?che_do=tinh_chinh&${q}`;
+    $("linkChienLuoc").href = `/ke-hoach?${q}`;
   },
 };
 const boChon = taoBoChon(ctxChon);

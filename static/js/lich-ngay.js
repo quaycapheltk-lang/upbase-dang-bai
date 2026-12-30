@@ -389,7 +389,7 @@ export function taoCanhNgay(ctx) {
     const soDuyet = ds.filter((m) => m.can_duyet).length;
     const dip = ctx.dipCua(iso);
     const conDang = iso >= ctx.homNay();
-    const nutThem = (lop, chu) => el("a", { className: `btn-link ${lop} btn-sm`, href: `/ke-hoach?che_do=chien_luoc&ngay=${iso}` }, icon("them"), chu);
+    const nutThem = (lop, chu) => el("a", { className: `btn-link ${lop} btn-sm`, href: `/ke-hoach?ngay=${iso}` }, icon("them"), chu);
 
     khung.replaceChildren(el("div", { className: "ruot-chi-tiet" },
       el("div", { className: "dau-chi-tiet" },
