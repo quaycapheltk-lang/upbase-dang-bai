@@ -56,8 +56,8 @@ Trường hợp kết quả gửi Meta không rõ, bài có thể vẫn Đã duy
 | Chống đăng trùng | Giữ khóa trước khi gửi, kiểm tra thay đổi đồng thời; kết quả không rõ giữ khóa để người đối chiếu Trang. Không bảo đảm tuyệt đối trước mọi lỗi bên ngoài. `harness/dang_bai/dich_vu.py`, `harness/store/posts.py`. |
 | Đăng bù | Bộ hẹn giờ kiểm tra lúc mở và mỗi 20 giây. Bài lẻ quá giờ có thể đăng bù khi mở lại; bài kế hoạch lỡ sang ngày khác chuyển Lỗi, cần chọn giờ mới và duyệt lại. `harness/hen_gio.py`, `harness/store/ke_hoach.py`, `harness/runtime.py`. |
 | Chạy thử | Mặc định `DRY_RUN=true`: không gửi Facebook, kết quả là giả. Chỉ `false` bật đăng thật. Nội dung còn `[GIẢ LẬP]` bị chặn khi đăng thật. `harness/runtime.py`, `harness/dang_bai/dich_vu.py`. |
-| Soát chữ | Trong quy trình kế hoạch, dò lời hứa sức khỏe, chỗ trống, một số số liệu không có trong nguồn, câu đổi quà lấy tương tác, từ so sánh nhất và bài gần trùng. Có thể viết lại tối đa ba lượt; vẫn còn lỗi thì giữ cảnh báo để người đọc. Soát không chứng minh mọi thông tin đúng. `harness/ke_hoach/kiem_tra.py`, `harness/ke_hoach/dung.py`. |
-| Soát ảnh | Ảnh tạo được soát với ảnh gốc, tối đa hai lượt. Nếu không đạt và có ảnh gốc thì dùng ảnh gốc, kèm cảnh báo. Nếu bước soát lỗi, có thể giữ ảnh và nhắc người xem lại. `harness/ke_hoach/dung.py`. |
+| Soát chữ | Trong quy trình kế hoạch, dò lời hứa sức khỏe, chỗ trống, một số số liệu không có trong nguồn, câu đổi quà lấy tương tác, từ so sánh nhất và bài gần trùng. Mỗi bài được viết tối đa ba lượt; vẫn còn lỗi thì giữ cảnh báo để người đọc. Soát không chứng minh mọi thông tin đúng. `harness/ke_hoach/kiem_tra.py`, `harness/ke_hoach/dung.py`. |
+| Soát ảnh | Ảnh tạo được soát với ảnh gốc, vẽ tối đa hai lượt. Nếu không đạt và có ảnh gốc thì dùng ảnh gốc, kèm cảnh báo. Nếu bước soát lỗi, có thể giữ ảnh và nhắc người xem lại. `harness/ke_hoach/dung.py`. |
 | Logo | Nếu chọn logo PNG, ứng dụng đóng logo sau khi ảnh đạt; lỗi đóng logo chỉ cảnh báo. AI được dặn không tự vẽ logo ngoài bao bì. `harness/ke_hoach/dung.py`, `harness/ke_hoach/dong_logo.py`, `harness/ke_hoach/loi_nhac.py`. |
 
 ## 6. Dữ liệu
@@ -114,7 +114,7 @@ Nguồn: `.env.example`, `harness/config.py`, `harness/runtime.py`, `harness/ai_
 - Máy tắt, ngủ hoặc ứng dụng dừng thì không đăng đúng giờ. Chưa chạy trọn 30 ngày liên tục.
 - Ngày 29/12/2026 đã có hai bài đăng thật trên Trang thử nghiệm, ghi nhận 43 lượt xem theo thông tin nhóm cung cấp. Không suy rộng thành kết quả vận hành dài ngày.
 - Ollama mới thử qua máy chủ giả; ảnh tạo thật mới thử bằng Codex. Video từng thử ở bản trước, chưa xác nhận lại bản này.
-- Số liệu Meta phụ thuộc quyền, kết nối và dữ liệu Meta trả về. Không có số không đồng nghĩa với số 0. Mỗi lượt làm mới tất cả xử lý tối đa 20 bài gần nhất. `harness/web/api_theo_doi.py`.
+- Số liệu Meta phụ thuộc quyền, kết nối và dữ liệu Meta trả về. Chưa đọc được số thì để trống, không hiểu là bằng 0. Mỗi lượt làm mới tất cả xử lý tối đa 20 bài gần nhất. `harness/web/api_theo_doi.py`.
 - Không có đồng bộ Google Sheet tự động. Không có quản lý người dùng hay phân quyền. Chưa nối Notion vào ứng dụng.
 - Ảnh tối đa 10 MB; video MP4 hoặc MOV tối đa 100 MB. Đọc `.doc` cần LibreOffice. Các tệp chiến lược `.md`, `.docx`, `.doc`, `.pdf` có thể dùng tùy khả năng trích xuất. `harness/ke_hoach/doc_tep.py`, `meta_client.py`.
 - Kiểm thử tự động ngày 30/12/2026: 158 bài, kết quả OK; xuất hiện cảnh báo tài nguyên SQLite và HTTP chưa đóng trong quá trình chạy. Cảnh báo này cần được nhóm kỹ thuật xem thêm.
