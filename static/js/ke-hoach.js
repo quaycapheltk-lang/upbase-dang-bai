@@ -30,6 +30,7 @@ let dipMap = {};
 let coBai = new Set();
 let logos = [];
 let sanPhams = [];
+let khoAnh = "dang-tai"; // "dang-tai", "loi" hoặc "co": kho chưa đọc được thì không báo nhầm là kho trống
 let fileCuoi = null;
 let chuCuTruocKhiThem = "";
 let dangGui = false;
@@ -77,9 +78,24 @@ function doiNgay(iso) {
   luuNhap();
 }
 
+const cho = (ms) => new Promise((xong) => { setTimeout(xong, ms); });
+async function docKho() {
+  for (const nghi of [500, 1500, 3000, 0]) {
+    try { return await api("GET", "/api/assets"); } catch { if (nghi) await cho(nghi); }
+  }
+  return {};
+}
+/** Câu báo khi kho chưa đọc xong. Trả null khi đã đọc xong. */
+function baoKho() {
+  if (khoAnh === "co") return null;
+  if (khoAnh === "dang-tai") return el("p", { className: "note" }, "Đang mở kho ảnh...");
+  return el("p", { className: "note" }, "Chưa mở được kho ảnh. ",
+    el("button", { type: "button", className: "nut-chu", onclick: () => location.reload() }, "Tải lại trang"), " Phần đã viết vẫn được giữ.");
+}
+
 function veDanRieng() {
   $("khoiTungNgay").hidden = !state.moTungNgay;
-  $("nutDangRieng").textContent = state.moTungNgay ? "Thu gọn" : "Dặn riêng cho vài ngày";
+  $("nutDangRieng").textContent = state.moTungNgay ? "Thu gọn" : ["Dặn riêng cho vài ngày", ...new Set(state.ngay.map((n) => dipMap[n]).filter(Boolean))].slice(0, 3).join(" · ");
   $("nutDangRieng").setAttribute("aria-expanded", String(state.moTungNgay));
 }
 
@@ -99,7 +115,7 @@ function veLogo() {
   $("dongLogo").checked = state.dongLogo;
   $("logoNhom").hidden = !state.dongLogo;
   if (!logos.length) {
-    $("khungLogo").replaceChildren(el("p", { className: "note" },
+    $("khungLogo").replaceChildren(baoKho() || el("p", { className: "note" },
       "Chưa có logo PNG trong kho. ", el("a", { href: "/kho-anh" }, "Tải logo lên ở Kho ảnh"), "."));
     $("logoChinhKhoi").hidden = true;
   } else {
@@ -124,6 +140,11 @@ function veLogo() {
 
 function veDanhSachNgay() {
   const host = $("danhSachNgay");
+  veDanRieng();
+  if (!state.ngay.length) {
+    host.replaceChildren(el("p", { className: "note" }, "Chọn ngày trên lịch trước, rồi dặn riêng từng ngày ở đây."));
+    return;
+  }
   host.replaceChildren(...state.ngay.map((iso) => {
     const m = mocKhoaNgay(iso);
     const dip = dipMap[iso] || "";
@@ -205,7 +226,7 @@ function veSanPham() {
     veSanPham();
     capNhatTongKet();
     luuNhap();
-  }, kho ? 0 : TOI_DA_GHIM);
+  }, kho ? 0 : TOI_DA_GHIM, baoKho());
   $("tenSanPham").textContent = kho ? "Ảnh được dùng cho đợt này" : "Sản phẩm ghim cho cả đợt";
   $("nutBoChonSanPham").textContent = kho ? "Bỏ chọn hết" : "Bỏ ghim hết";
   $("nutBoChonSanPham").hidden = !state[khoa].length;
@@ -439,7 +460,10 @@ function ganSuKien() {
   for (const b of document.querySelectorAll("[data-co-logo]")) b.addEventListener("click", () => doi(() => { state.co_logo = b.dataset.coLogo; }, veLogo));
   $("nutBoChonSanPham").addEventListener("click", () => doi(() => { state[state.cach_ve === "kho" ? "san_pham_ids" : "ghim_ids"] = []; boStyle.ve(); }, veSanPham));
   $("giongVan").addEventListener("input", () => { state.giong_van = $("giongVan").value; veGiongVan(); luuNhap(); });
-  $("nutDangRieng").addEventListener("click", () => doi(() => { state.moTungNgay = !state.moTungNgay; }, veDanRieng));
+  $("nutDangRieng").addEventListener("click", () => {
+    doi(() => { state.moTungNgay = !state.moTungNgay; }, veDanRieng);
+    if (state.moTungNgay) $("nutDangRieng").scrollIntoView({ block: "start", behavior: "smooth" });
+  });
   $("nutVeThu").addEventListener("click", () => veThu());
   $("formKeHoach").addEventListener("submit", guiKeHoach);
 }
@@ -510,9 +534,10 @@ async function khoiDong() {
   veToanBo();
 
   const [lich, kho] = await Promise.all([
-    api("GET", "/api/lich").catch(() => ({})), api("GET", "/api/assets").catch((err) => { thongBao(err.message); return {}; }),
+    api("GET", "/api/lich").catch(() => ({})), docKho(),
   ]);
   dipMap = lich.dip || {};
+  khoAnh = kho.assets ? "co" : "loi";
   coBai = new Set((lich.muc || []).map((m) => m.ngay));
   logos = locLogo(kho.assets || []);
   sanPhams = locSanPham(kho.assets || []);

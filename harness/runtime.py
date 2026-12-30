@@ -14,6 +14,7 @@ from typing import Any
 from harness.ai_viet import tao_nguoi_viet
 from harness.ai_viet.chon_anh import chot_anh, loc_anh, loi_nhac_chon_anh
 from harness.ai_viet.khung import LoiAiViet, doc_cac_y, ghep_loi_nhac, loi_dan_loat, loi_dan_sua, loi_nhac_chia_y
+from harness.ai_viet.so_token import viec_ai
 from harness.config import ALLOWED_IMAGE_EXTS, BASE_DIR, now_text
 from harness.dang_bai.dich_vu import CauHinhMeta, DichVuDangBai, con_sua_duoc
 from harness.ke_hoach.dung import BoDung
@@ -68,7 +69,7 @@ class AppRuntime:
         """Gọi sau khi đã chiếm được cổng mạng, để không đụng bản đang chạy khác."""
         self.store.recover_interrupted()
 
-    def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh", *, them: str = "", tim_anh: bool = False, luot: int = 0) -> dict[str, Any]:
+    def viet_ban_nhap(self, draft_id: int, provider: str = "mac_dinh", *, them: str = "", tim_anh: bool = False, luot: int = 0, viec: str = "Viết bài") -> dict[str, Any]:
         """AI viết một đề bài. Kết quả luôn là Chờ duyệt, không bao giờ tự duyệt.
 
         `tim_anh`: bài chưa có ảnh thì lọc kho theo thẻ và tên, đưa danh sách ngắn cho AI chọn.
@@ -81,13 +82,9 @@ class AppRuntime:
             ten, nguoi_viet = tao_nguoi_viet(provider)
             can_anh = tim_anh and draft["asset_ids_json"] == "[]"
             goi_y = loc_anh(self.store.list_assets(), f"{draft['brief_title']}\n{draft['brief_input']}", luot) if can_anh else []
-            bai = nguoi_viet.viet(
-                ghep_loi_nhac(
-                    draft["brief_title"], draft["brief_input"], mau.get("system_prompt", ""), mau.get("user_template", "")
-                )
-                + them
-                + loi_nhac_chon_anh(goi_y)
-            )
+            nhac = ghep_loi_nhac(draft["brief_title"], draft["brief_input"], mau.get("system_prompt", ""), mau.get("user_template", ""))
+            with viec_ai(self.store, viec, draft["brief_title"]):
+                bai = nguoi_viet.viet(nhac + them + loi_nhac_chon_anh(goi_y))
             anh = chot_anh(goi_y, bai.anh_id)
         except Exception as exc:
             self.store.update_draft(draft_id, {"status": "Ý tưởng", "review_note": f"{LOI_AI}{exc}"})
@@ -115,7 +112,8 @@ class AppRuntime:
             cac_y = [dong_dau if len(dong_dau) <= 80 else dong_dau[:79].rstrip() + "…"]
         else:
             _, nguoi_viet = tao_nguoi_viet("mac_dinh")
-            cac_y = doc_cac_y(nguoi_viet.viet(loi_nhac_chia_y(chu_de, so_bai)).caption, so_bai)
+            with viec_ai(self.store, "Lên ý", chu_de.splitlines()[0]):
+                cac_y = doc_cac_y(nguoi_viet.viet(loi_nhac_chia_y(chu_de, so_bai)).caption, so_bai)
         drafts = [self.store.create_draft(y, brief_input=chu_de, asset_ids=asset_ids) for y in cac_y]
         # Bài tạo sau nằm trên cùng danh sách nên được viết trước.
         for i, (d, y) in reversed(list(enumerate(zip(drafts, cac_y)))):
@@ -147,7 +145,7 @@ class AppRuntime:
         ban_cu = {"generated_caption": noi_dung, "generated_cta": "", "generated_hashtags": ""}
         self.store.update_draft(draft_id, {**ban_cu, "status": "Ý tưởng"})
         try:
-            self.viet_ban_nhap(draft_id, them=loi_dan_sua(noi_dung, loi_dan))
+            self.viet_ban_nhap(draft_id, them=loi_dan_sua(noi_dung, loi_dan), viec="Sửa bài")
         except Exception:
             self.store.update_draft(draft_id, {"status": draft["status"], "review_note": ""})
             raise

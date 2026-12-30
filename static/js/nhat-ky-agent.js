@@ -31,18 +31,43 @@ function rutBaiHoc(baoCao) {
   return kq;
 }
 
+const so = (n) => (n === null || n === undefined ? "không rõ" : n.toLocaleString("vi-VN"));
+const lau = (giay) => (giay < 60 ? `${Math.round(giay)} giây` : `${Math.floor(giay / 60)} phút ${Math.round(giay % 60)} giây`);
+
+function veToken({ theo_viec: viec, luot, tu }) {
+  const tong = (v) => v.vao + v.ra;
+  const lonNhat = Math.max(1, ...viec.map(tong));
+  $("tokenTheoViec").replaceChildren(...viec.map((v) => el("div", { className: "vach-meta" },
+    el("span", {}, v.viec, el("small", {}, `${v.luot} lượt`)),
+    el("progress", { max: lonNhat, value: tong(v), "aria-label": `Token cho việc ${v.viec}` }),
+    el("b", {}, v.khong_bao === v.luot ? "không rõ" : so(tong(v))))));
+  const thieu = viec.reduce((s, v) => s + v.khong_bao, 0);
+  $("ghiChuToken").textContent = !tu ? "Sổ token bắt đầu ghi từ lượt AI tiếp theo. Các lượt trước đó không có số để xem lại."
+    : `Số do chính công cụ AI báo về, ghi từ ${tu.slice(0, 16)}. Phần vẽ hình của Codex có thể chưa nằm trong số này.${thieu ? ` Có ${thieu} lượt không báo số.` : ""}`;
+  $("logAi").replaceChildren(...(luot.length ? luot.map((l) => el("tr", {},
+    el("td", {}, `${l.created_at.slice(8, 10)}/${l.created_at.slice(5, 7)} ${l.created_at.slice(11, 16)}`),
+    el("td", {}, el("b", {}, l.viec)), el("td", {}, l.cho), el("td", { title: l.model }, l.may),
+    el("td", { className: "so" }, so(l.token_vao)), el("td", { className: "so" }, so(l.token_ra)),
+    el("td", { className: "so" }, lau(l.giay)),
+    el("td", { className: l.loi ? "log-loi" : "" }, l.loi || "Xong")))
+    : [el("tr", {}, el("td", { colSpan: 8 }, "Chưa có lượt AI nào trong kỳ."))]));
+}
+
 async function tai() {
   const lan = ++docLan;
   const ngay = $("ngayBaoCao").value;
   const baoCao = await api("GET", `/api/agent-report/${ngay}`);
   if (lan !== docLan) return;
-  const { runs, errors, notes, edits, drafts = {}, since } = baoCao;
+  const { runs, errors, notes, edits, drafts = {}, since, token } = baoCao;
+  const tongToken = token.theo_viec.reduce((s, v) => s + v.vao + v.ra, 0);
+  veToken(token);
   const dem = (chon) => runs.filter(chon).reduce((s, r) => s + r.total, 0);
   const cards = [
     ["Lượt chạy thử", dem((r) => r.dry_run)],
     ["Lượt chạy thật", dem((r) => !r.dry_run)],
     ["Lượt có lỗi", dem((r) => r.status === "failed")],
     ["Bản nháp trong kỳ", drafts.total || 0],
+    ["Token AI đã dùng", so(tongToken)],
   ];
   $("theAgent").replaceChildren(...cards.map(([ten, so]) => el("article", {}, el("span", {}, ten), el("b", {}, String(so)))));
   $("baiHocAgent").replaceChildren(...rutBaiHoc(baoCao).map((chu) => el("li", {}, chu)));

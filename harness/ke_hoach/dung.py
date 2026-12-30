@@ -20,6 +20,7 @@ from harness.ai_viet import tao_nguoi_viet
 from harness.ai_viet.chon_anh import la_anh_ai, la_logo
 from harness.ai_viet.gia_lap import DAU_GIA_LAP
 from harness.ai_viet.khung import LoiAiViet
+from harness.ai_viet.so_token import viec_ai
 from harness.ke_hoach import loi_nhac
 from harness.ke_hoach.kiem_tra import ghep_bai, soat_chu, sua_cau, sua_chinh_ta
 from harness.ke_hoach.style import doc_ghim
@@ -39,6 +40,11 @@ MAU_HET_LUOT = re.compile(
 
 def _sau(phut: float) -> str:
     return (datetime.now() + timedelta(minutes=phut)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _cho(kh: dict[str, Any], n: dict[str, Any]) -> str:
+    """Bài của đợt gọi theo ngày; ảnh thử hay ảnh bài lẻ thì gọi theo nội dung."""
+    return f"Bài ngày {n['ngay'][8:10]}/{n['ngay'][5:7]}" if "id" in kh else f"Ảnh riêng: {n['chu_de']}"
 
 
 def _het_luot(exc: Exception) -> bool:
@@ -231,7 +237,8 @@ class BoDung:
                     "chu_tren_anh": "Chữ mẫu", "anh_goc_json": json.dumps([a for a in [anh[i % len(anh)]] if a]),
                 } for i, n in enumerate(con)
             }, ""
-        return loi_nhac.doc_len_y(ai.hoi(loi_nhac.len_y(kh, con, da_co, san_pham)), con, {a["id"] for a in san_pham})
+        with viec_ai(self.store, "Lên ý", kh["ten"]):
+            return loi_nhac.doc_len_y(ai.hoi(loi_nhac.len_y(kh, con, da_co, san_pham)), con, {a["id"] for a in san_pham})
 
     # Bước 2: viết chữ -----------------------------------------------------------
 
@@ -247,13 +254,15 @@ class BoDung:
             ten, ai = tao_nguoi_viet()
             nhac, sua = loi_nhac.viet_bai(kh, n, khac[-8:]), ""
             for lan in range(3):
-                bai = ai.viet(nhac + (f"\n\nBản vừa rồi chưa đạt, viết lại và {sua}." if sua else ""))
+                with viec_ai(self.store, "Viết bài", f"{_cho(kh, n)}{f', viết lại lần {lan}' if lan else ''}"):
+                    bai = ai.viet(nhac + (f"\n\nBản vừa rồi chưa đạt, viết lại và {sua}." if sua else ""))
                 chu = ghep_bai(bai.caption, bai.cta, bai.hashtags)
                 sua = soat_chu(chu, nguon, () if ten == "gia_lap" else bai_khac)
                 if not sua:
                     break
             if ten != "gia_lap" and not sua:
-                chu = self._bien_tap(ai, chu, nguon)
+                with viec_ai(self.store, "Soát chữ", _cho(kh, n)):
+                    chu = self._bien_tap(ai, chu, nguon)
         except Exception as exc:  # noqa: BLE001
             self._hong(n, exc)
             return
@@ -317,14 +326,15 @@ class BoDung:
         gu, tho = kh["gu"], self.tho_ve or tao_tho_ve()
         sua = n["yeu_cau"]
         for _ in range(2):
-            anh = tho.ve(loi_nhac.ve_anh(kh, n, co_anh_goc=bool(goc), sua=sua, so_ghim=so_ghim), goc)
+            with viec_ai(self.store, "Vẽ ảnh", _cho(kh, n)):
+                anh = tho.ve(loi_nhac.ve_anh(kh, n, co_anh_goc=bool(goc), sua=sua, so_ghim=so_ghim), goc)
             ref = self.rt.save_uploaded_image(f"ke-hoach-{n['ngay']}.png", anh)
             tep = self.rt.uploads_dir / ref
             nhac = ""
             try:
-                dat, ly_do = loi_nhac.doc_soat_anh(
-                    tho.soat(loi_nhac.soat_anh(n, so_anh_goc=len(goc), co_chu=gu["co_chu"], so_ghim=so_ghim), [tep, *goc])
-                )
+                with viec_ai(self.store, "Soát ảnh", _cho(kh, n)):
+                    tra_loi = tho.soat(loi_nhac.soat_anh(n, so_anh_goc=len(goc), co_chu=gu["co_chu"], so_ghim=so_ghim), [tep, *goc])
+                dat, ly_do = loi_nhac.doc_soat_anh(tra_loi)
             except LoiAiViet as exc:  # ảnh đã vẽ xong thì giữ, chỉ nhắc người dùng xem
                 dat, nhac = True, f"Chưa tự soát được ảnh ({exc}), hãy xem lại."
             if dat:

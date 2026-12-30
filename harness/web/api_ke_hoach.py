@@ -11,6 +11,7 @@ from typing import Any
 
 from db_migrations import ten_bo_style
 from harness.ai_viet import tao_nguoi_viet
+from harness.ai_viet.so_token import viec_ai
 from harness.ai_viet.chon_anh import THE_ANH_AI, la_anh_ai, la_logo
 from harness.ke_hoach import style as kieu
 from harness.ke_hoach.doc_tep import doc_tep
@@ -281,7 +282,8 @@ def goi_y_style(req: YeuCau) -> PhanHoi:
     da_co = [str(x)[:60] for x in data.get("da_co") or []][:20] if isinstance(data.get("da_co"), list) else []
     so = 1 if mo_ta else 4
     ten, ai = tao_nguoi_viet()
-    ds = kieu.style_mau(so, mo_ta) if ten == "gia_lap" else kieu.doc_goi_y(ai.hoi(kieu.nhac_goi_y(chien_luoc, so=so, mo_ta=mo_ta, da_co=da_co)), so)
+    with viec_ai(req.runtime.store, "Viết style", mo_ta):
+        ds = kieu.style_mau(so, mo_ta) if ten == "gia_lap" else kieu.doc_goi_y(ai.hoi(kieu.nhac_goi_y(chien_luoc, so=so, mo_ta=mo_ta, da_co=da_co)), so)
     return PhanHoi({"styles": ds})
 
 

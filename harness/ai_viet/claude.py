@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from harness.ai_viet.khung import LoiAiViet, NguoiViet
+from harness.ai_viet.so_token import cong, dem_luot, khai_token
 
 # Không công cụ, không cài đặt riêng, không lưu phiên: Claude chỉ được trả lời chữ.
 THAM_SO = (
@@ -32,6 +33,7 @@ def _moi_truong() -> dict[str, str]:
 class AiClaude(NguoiViet):
     ten = "Claude (tài khoản trên máy)"
 
+    @dem_luot("claude")
     def hoi(self, loi_nhac: str) -> str:
         lenh = shutil.which(str(Path(os.environ.get("CLAUDE_BIN", "").strip() or "claude").expanduser()))
         if lenh is None:
@@ -53,6 +55,11 @@ class AiClaude(NguoiViet):
             data = None
         if not isinstance(data, dict):
             raise LoiAiViet(f"Claude báo lỗi (mã {res.returncode}): {(res.stderr or res.stdout).strip()[-300:]}")
+        dung = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        khai_token(
+            vao=cong(dung.get("input_tokens"), dung.get("cache_read_input_tokens"), dung.get("cache_creation_input_tokens")),
+            ra=dung.get("output_tokens"), model=model,
+        )
         tra_loi = str(data.get("result") or "")
         if data.get("is_error") or res.returncode != 0:
             raise LoiAiViet(f"Claude báo lỗi: {tra_loi[:300] or data.get('subtype') or res.returncode}")
