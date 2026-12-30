@@ -124,6 +124,14 @@ input[type="text"].ten-dot-lon:focus { border-color: var(--primary); outline: 0;
 .chip:hover { background: var(--surface-sub); border-color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 
+/* Bộ style theo sản phẩm */
+#boStyle:not(:empty) { margin-bottom: 10px; }
+#boStyle .cum-chip { align-items: center; }
+.chip-moi { display: inline-flex; align-items: center; border-style: dashed; }
+.chip-moi:hover { background: var(--card); border-color: var(--border); }
+#boStyle .nut-cuoi { margin-left: auto; }
+.nhac-bo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; }
+
 /* Chữ trên ảnh */
 .hang-cong-tac { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .hang-cong-tac label { margin: 0; font-size: 12.5px; font-weight: 700; }

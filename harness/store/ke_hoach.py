@@ -71,6 +71,23 @@ class KeHoachMixin:
                 (ten, mau, now_text(), kh_id),
             )
 
+    def ds_bo_style(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return [{"id": r["id"], "ten": r["ten"], **json.loads(r["du_lieu_json"])} for r in conn.execute("SELECT * FROM bo_style ORDER BY id")]
+
+    def luu_bo_style(self, bo_id: int, ten: str, du_lieu: dict[str, Any]) -> int:
+        """`bo_id` = 0 là tạo mới. Trả 0 khi bộ đã bị xoá."""
+        chu = json.dumps(du_lieu, ensure_ascii=False)
+        with self._lock, self._connect() as conn:
+            if not bo_id:
+                return int(conn.execute("INSERT INTO bo_style (ten, du_lieu_json, updated_at) VALUES (?, ?, ?)", (ten, chu, now_text())).lastrowid)
+            sua = conn.execute("UPDATE bo_style SET ten = ?, du_lieu_json = ?, updated_at = ? WHERE id = ?", (ten, chu, now_text(), bo_id))
+            return bo_id if sua.rowcount else 0
+
+    def xoa_bo_style(self, bo_id: int) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM bo_style WHERE id = ?", (bo_id,))
+
     def ngay_cua_ke_hoach(self, kh_id: int) -> list[dict[str, Any]]:
         with self._connect() as conn:
             return [dict(r) for r in conn.execute("SELECT * FROM ke_hoach_ngay WHERE ke_hoach_id = ? ORDER BY ngay", (kh_id,))]

@@ -1,4 +1,5 @@
 import { api, capNhatStatusBar, el, ganNutFb, hienCheDo, icon, taiTrangThaiFb, thongBao } from "./chung.js";
+import { taoBoStyle } from "./bo-style.js";
 import { anhUrl, hoiGhimNgay, locLogo, locSanPham, logoMacDinh, TOI_DA_GHIM, veLuoiGhim } from "./ghim.js";
 import { isoCua, ngayNgan, taoLichNho } from "./lich-nho.js";
 import { MAU_NHAN, veChonNhan } from "./nhan-mau.js";
@@ -19,7 +20,7 @@ const ngayTuUrl = [...new Set((params.get("ngay") || "").split(",").map((s) => s
 
 const state = {
   ngay: [], ten: "", tenDaSua: false, nhan: "", chien_luoc: "", gio: "09:00", theoChienLuoc: false,
-  cach_ve: "codex", styles: [], ghim_ids: [], san_pham_ids: [], co_chu: true, ti_le: "1:1",
+  cach_ve: "codex", bo_id: 0, styles: [], ghim_ids: [], san_pham_ids: [], co_chu: true, ti_le: "1:1",
   dongLogo: true, logo_id: 0, vi_tri_logo: "tren-trai", co_logo: "vua", giong_van: "",
   moTungNgay: false,
   tungNgay: {}, // ngay -> {gio, dan_do, dac_biet, ghim: null theo cả đợt, [] không ghim}
@@ -33,6 +34,7 @@ let fileCuoi = null;
 let chuCuTruocKhiThem = "";
 let dangGui = false;
 let bangStyle = null;
+let boStyle = null;
 let veLich = () => {};
 
 const khoang = () => `${ngayNgan(state.ngay[0])} đến ${ngayNgan(state.ngay.at(-1))}`;
@@ -46,6 +48,7 @@ function luuNhap() {
     state.ten = $("tenDot").value;
     state.chien_luoc = $("chienLuoc").value;
     state.giong_van = $("giongVan").value;
+    boStyle.luu();
     try { localStorage.setItem(KHOA_NHAP, JSON.stringify(state)); } catch { /* bỏ qua khi bộ nhớ đầy */ }
   }, 250);
 }
@@ -198,6 +201,7 @@ function veSanPham() {
   const khoa = kho ? "san_pham_ids" : "ghim_ids";
   veLuoiGhim($("sanPhamLuoi"), sanPhams, state[khoa], (ids) => {
     state[khoa] = ids;
+    if (!kho) boStyle.doiGhim();
     veSanPham();
     capNhatTongKet();
     luuNhap();
@@ -267,7 +271,7 @@ function veGiongVan() {
   ];
   $("giongVanChips").replaceChildren(...ds.map((g) => el("button", {
     type: "button", className: "chip", "aria-pressed": String($("giongVan").value === g),
-    onclick: () => { $("giongVan").value = $("giongVan").value === g ? "" : g; veGiongVan(); luuNhap(); },
+    onclick: () => { $("giongVan").value = $("giongVan").value === g ? "" : g; state.giong_van = $("giongVan").value; veGiongVan(); luuNhap(); },
   }, g)));
 }
 
@@ -388,6 +392,7 @@ async function guiKeHoach(e) {
       }),
     });
     clearTimeout(henLuu);
+    await boStyle.luu();
     try { localStorage.removeItem(KHOA_NHAP); } catch { /* bỏ qua */ }
     location.href = `/?ke_hoach=${data.id}`;
   } catch (err) {
@@ -432,8 +437,8 @@ function ganSuKien() {
   $("dongLogo").addEventListener("change", (e) => doi(() => { state.dongLogo = e.target.checked; }, veLogo));
   for (const b of document.querySelectorAll("[data-goc]")) b.addEventListener("click", () => doi(() => { state.vi_tri_logo = b.dataset.goc; }, veLogo));
   for (const b of document.querySelectorAll("[data-co-logo]")) b.addEventListener("click", () => doi(() => { state.co_logo = b.dataset.coLogo; }, veLogo));
-  $("nutBoChonSanPham").addEventListener("click", () => doi(() => { state[state.cach_ve === "kho" ? "san_pham_ids" : "ghim_ids"] = []; }, veSanPham));
-  $("giongVan").addEventListener("input", () => { veGiongVan(); luuNhap(); });
+  $("nutBoChonSanPham").addEventListener("click", () => doi(() => { state[state.cach_ve === "kho" ? "san_pham_ids" : "ghim_ids"] = []; boStyle.ve(); }, veSanPham));
+  $("giongVan").addEventListener("input", () => { state.giong_van = $("giongVan").value; veGiongVan(); luuNhap(); });
   $("nutDangRieng").addEventListener("click", () => doi(() => { state.moTungNgay = !state.moTungNgay; }, veDanRieng));
   $("nutVeThu").addEventListener("click", () => veThu());
   $("formKeHoach").addEventListener("submit", guiKeHoach);
@@ -489,6 +494,17 @@ async function khoiDong() {
   });
   veKhungThu($("khungThu"), { chuTrong: CHU_THU_TRONG });
   const veToanBo = () => { veDanRieng(); veGio(); bangStyle.ve(); veKhoVaChu(); veLogo(); veCachVe(); veGiongVan(); veDanhSachNgay(); capNhatTongKet(); };
+  boStyle = taoBoStyle($("boStyle"), {
+    state, laySanPham: () => sanPhams,
+    apDung: ({ chiLuuNhap }) => {
+      if (!chiLuuNhap) {
+        $("giongVan").value = state.giong_van;
+        $("ghiNhoGuCu").textContent = "";
+        veToanBo();
+      }
+      luuNhap();
+    },
+  });
   const veNhan = () => veChonNhan($("mauNhan"), state.nhan, (ma) => { state.nhan = ma; luuNhap(); });
   veNhan();
   veToanBo();
@@ -520,6 +536,7 @@ async function khoiDong() {
     state.san_pham_ids = con(state.san_pham_ids);
     for (const m of Object.values(state.tungNgay)) if (m.ghim?.length) { m.ghim = con(m.ghim); if (!m.ghim.length) m.ghim = null; }
   }
+  if (kho.assets) await boStyle.khoiDong({ coNhap: Boolean(nhap) || daTuSua });
   veLich();
   if (daTuSua) {
     // Người dùng đang gõ dở: chỉ vẽ phần cần dữ liệu kho, không động vào ô đang nhập.

@@ -124,6 +124,30 @@ class StyleQuaMayChuTest(TestCoMayChu):
         self.assertEqual(self.goi("PATCH", f"/api/ke-hoach/ngay/{nid}", {"style_id": "khong-co"})[0], 400)
         self.assertEqual([s["ten"] for s in self.goi("GET", "/api/style")[1]["styles"]], ["Style a", "Style b"])
 
+    def test_bo_style_luu_theo_san_pham(self) -> None:
+        a, b, *_ = self.anh
+        bo = {"styles": [mau_style("a", dung="ngay", ngay=["2027-01-05"])], "ghim_ids": [a, 9999], "sp_ids": [a], "giong_van": "ấm", "logo_id": 3}
+        ma, kq = self.goi("POST", "/api/bo-style", bo)
+        self.assertEqual((ma, kq["ghim_ids"], kq["styles"][0]["ngay"], kq["styles"][0]["dung"]), (200, [a], [], "luan_phien"))
+        kq2 = self.goi("POST", "/api/bo-style", {**bo, "ghim_ids": [b], "sp_ids": [b]})[1]
+        self.assertNotEqual(kq["ten"], kq2["ten"])
+        self.assertEqual(self.goi("PUT", f"/api/bo-style/{kq['id']}", {**bo, "ten": "Yến đỏ"})[1]["ten"], "Yến đỏ")
+        ds = self.goi("GET", "/api/bo-style")[1]["bo"]
+        self.assertEqual([(x["ten"], x["sp_ids"]) for x in ds], [("Yến đỏ", [a]), (kq2["ten"], [b])])
+        self.goi("DELETE", f"/api/bo-style/{kq['id']}")
+        self.assertEqual(self.goi("PUT", f"/api/bo-style/{kq['id']}", bo)[0], 404)
+        self.assertEqual(len(self.goi("GET", "/api/bo-style")[1]["bo"]), 1)
+
+    def test_bo_style_lay_san_tu_dot_cu_dung_mot_lan(self) -> None:
+        a = self.store.create_asset("Hộp", local_path="sp0.png", product_tag="hộp, Okinawa")["id"]
+        self.tao(gu={"styles": [mau_style("a")], "ghim_ids": [a], "giong_van": "vui"})
+        with sqlite3.connect(self.rt.store.db_path) as conn:
+            conn.execute("DROP TABLE bo_style")
+            run_migrations(conn)
+            run_migrations(conn)
+        (bo,) = self.goi("GET", "/api/bo-style")[1]["bo"]
+        self.assertEqual((bo["ten"], bo["ghim_ids"], bo["giong_van"], len(bo["styles"])), ("Okinawa", [a], "vui", 1))
+
     def test_ghim_qua_ba_anh_thi_bao(self) -> None:
         ma, kq = self.tao(gu={"ghim_ids": self.anh})
         self.assertEqual(ma, 400)

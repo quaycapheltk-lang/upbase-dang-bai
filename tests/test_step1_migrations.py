@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "agent_notes",
     "post_metrics",
     "assets",
+    "bo_style",
     "content_drafts",
     "ke_hoach",
     "ke_hoach_ngay",

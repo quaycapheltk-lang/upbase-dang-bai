@@ -9,6 +9,7 @@ Nguyên tắc:
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import sys
 from datetime import datetime
@@ -239,6 +240,46 @@ def _bo_khoa_moi_ngay_mot_bai(conn: sqlite3.Connection) -> None:
         raise
 
 
+# Bộ style của từng sản phẩm, để đổi sản phẩm không phải làm lại style.
+BO_STYLE_SQL = """CREATE TABLE IF NOT EXISTS bo_style (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten TEXT NOT NULL,
+    du_lieu_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)"""
+
+
+def _bo_style_tu_dot_cu(conn: sqlite3.Connection) -> None:
+    """Chỉ chạy khi vừa tạo bảng: style của các đợt trước thành bộ có sẵn, mỗi nhóm sản phẩm lấy đợt mới nhất."""
+    the = dict(conn.execute("SELECT id, product_tag FROM assets").fetchall())
+    da_co: set[int] = set()
+    for (gu_json,) in conn.execute("SELECT gu_json FROM ke_hoach ORDER BY id DESC").fetchall():
+        gu = json.loads(gu_json)
+        ghim = [i for i in gu.get("ghim_ids") or [] if i in the]
+        if not gu.get("styles") or not ghim or da_co & set(ghim):
+            continue
+        da_co |= set(ghim)
+        du_lieu = {
+            "styles": [{**s, "dung": "luan_phien", "ngay": []} for s in gu["styles"]], "ghim_ids": ghim, "sp_ids": ghim,
+            "giong_van": gu.get("giong_van", ""), "logo_id": gu.get("logo_id", 0),
+        }
+        conn.execute(
+            "INSERT INTO bo_style (ten, du_lieu_json, updated_at) VALUES (?, ?, ?)",
+            (ten_bo_style(the[ghim[0]], [r[0] for r in conn.execute("SELECT ten FROM bo_style")]),
+             json.dumps(du_lieu, ensure_ascii=False), datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+        )
+
+
+def ten_bo_style(the: str, da_co: list[str]) -> str:
+    """Tên bộ lấy từ thẻ ảnh sản phẩm, bỏ qua thẻ chỉ nói bao bì. Trùng thì thêm số."""
+    chung = {"hộp", "túi", "gói", "bao bì", "giảm giá", "sản phẩm", "tết"}
+    goc = next((t.strip() for t in (the or "").split(",") if t.strip() and t.strip().lower() not in chung), "Bộ style")[:50]
+    ten, so = goc, 2
+    while ten.lower() in {t.lower() for t in da_co}:
+        ten, so = f"{goc} {so}", so + 1
+    return ten
+
+
 def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
     """Chạy migration an toàn, trả về danh sách bảng và cột đã thêm."""
     existing_tables_before = {
@@ -251,6 +292,9 @@ def run_migrations(conn: sqlite3.Connection) -> dict[str, list[str]]:
     _them_cot(conn, "ke_hoach", KE_HOACH_EXTRA_COLUMNS)
     _them_cot(conn, "ke_hoach_ngay", KE_HOACH_NGAY_EXTRA_COLUMNS)
     _bo_khoa_moi_ngay_mot_bai(conn)
+    conn.execute(BO_STYLE_SQL)
+    if "bo_style" not in existing_tables_before:
+        _bo_style_tu_dot_cu(conn)
 
     existing_post_cols = {
         row[1] for row in conn.execute("PRAGMA table_info(posts)").fetchall()

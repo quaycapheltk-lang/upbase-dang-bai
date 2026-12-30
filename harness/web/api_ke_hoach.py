@@ -9,6 +9,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+from db_migrations import ten_bo_style
 from harness.ai_viet import tao_nguoi_viet
 from harness.ai_viet.chon_anh import THE_ANH_AI, la_anh_ai, la_logo
 from harness.ke_hoach import style as kieu
@@ -240,6 +241,36 @@ def cac_style(req: YeuCau) -> PhanHoi:
     return PhanHoi({"styles": list(ra.values())[:20]})
 
 
+def cac_bo_style(req: YeuCau) -> PhanHoi:
+    return PhanHoi({"bo": req.runtime.store.ds_bo_style()})
+
+
+def luu_bo_style(req: YeuCau) -> PhanHoi:
+    """Tạo (không có mã) hoặc lưu đè một bộ. Không gửi tên thì đặt theo thẻ của sản phẩm ghim."""
+    data, store = req.json(), req.runtime.store
+    kho = {a["id"]: a for a in store.list_assets()}
+    ids = lambda khoa: list(dict.fromkeys(i for i in data.get(khoa) or [] if type(i) is int and i in kho)) if isinstance(data.get(khoa), list) else []  # noqa: E731
+    du_lieu = {
+        "styles": [{**s, "dung": "luan_phien", "ngay": []} for s in kieu.doc_ds_style(data.get("styles"))],
+        "ghim_ids": ids("ghim_ids")[:TOI_DA_GHIM], "sp_ids": ids("sp_ids"),
+        "giong_van": str(data.get("giong_van") or "").strip()[:GU_CHU["giong_van"]],
+        "logo_id": data["logo_id"] if type(data.get("logo_id")) is int else 0,
+    }
+    bo_id = req.id if req.params else 0
+    ten = " ".join(str(data.get("ten") or "").split())[:60]
+    if not ten:
+        the = kho[du_lieu["ghim_ids"][0]]["product_tag"] if du_lieu["ghim_ids"] else ""
+        ten = ten_bo_style(the, [b["ten"] for b in store.ds_bo_style() if b["id"] != bo_id])
+    if not (ma := store.luu_bo_style(bo_id, ten, du_lieu)):
+        raise khong_tim_thay("bộ style")
+    return PhanHoi({"id": ma, "ten": ten, **du_lieu})
+
+
+def xoa_bo_style(req: YeuCau) -> PhanHoi:
+    req.runtime.store.xoa_bo_style(req.id)
+    return PhanHoi({"ok": True})
+
+
 def goi_y_style(req: YeuCau) -> PhanHoi:
     """Agent đọc chiến lược rồi viết sẵn vài style. Có `mo_ta` thì viết theo ý người dùng."""
     data = req.json()
@@ -433,6 +464,10 @@ DUONG: list[Duong] = [
     ("POST", r"/api/ke-hoach", tao),
     ("GET", r"/api/style", cac_style),
     ("POST", r"/api/style/goi-y", goi_y_style),
+    ("GET", r"/api/bo-style", cac_bo_style),
+    ("POST", r"/api/bo-style", luu_bo_style),
+    ("PUT", r"/api/bo-style/(\d+)", luu_bo_style),
+    ("DELETE", r"/api/bo-style/(\d+)", xoa_bo_style),
     ("POST", r"/api/ve-anh", ve_mot_anh),
     ("GET", r"/api/ve-anh/(\d+)", xem_anh_ve),
     ("GET", r"/api/ke-hoach/(\d+)", xem),
