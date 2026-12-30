@@ -1,5 +1,5 @@
 import { chonTuKho, ganThaFile, media, nutTrenAnh } from "./kho-anh.js";
-import { lichTuan, oChonGio } from "./lich.js";
+import { oChonGio } from "./lich.js";
 import { an, api, boLoc, capNhatStatusBar, el, ganNutFb, gioMacDinh, guiFile, hienCheDo, hoiLai, icon, nhanTrangThai, nutHinh, taiTrangThaiFb, thongBao, tuTaiLai } from "./chung.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,13 +7,13 @@ const LINK_CHAY_THU = "https://facebook.com/dry-run/";
 
 let cacBai = [];
 let cheDo = { dry_run: true };
-let ngayLoc = "";
+const MOI_TRANG = 20;
+let trang = 1;
 let dangSua = null; // bài đang mở trong hộp sửa
 
 const ganGioThem = oChonGio($("gioDang"), $("chonGioThem"));
 const ganGioSua = oChonGio($("suaGio"), $("chonGioSua"));
-const veLich = lichTuan($("lichTuan"), (ngay) => { ngayLoc = ngay; veBang(); });
-const veTab = boLoc($("boLoc"), ["Nháp", "Đã duyệt", "Đã đăng", "Lỗi"], () => veBang());
+const veTab = boLoc($("boLoc"), ["Nháp", "Đã duyệt", "Đã đăng", "Lỗi"], () => { trang = 1; veBang(); });
 
 function oAnh(ref) {
   if (!ref) return "";
@@ -100,6 +100,36 @@ function veHenGio() {
   } else chu.textContent = "Tự đăng khi đến giờ";
 }
 
+/** Trang đầu, trang cuối và hai trang sát trang đang xem; chỗ bị bỏ qua là 0. */
+function cacSoTrang(soTrang) {
+  const ra = [];
+  for (let n = 1; n <= soTrang; n++) {
+    if (n === 1 || n === soTrang || Math.abs(n - trang) <= 1) ra.push(n);
+    else if (ra.at(-1) !== 0) ra.push(0);
+  }
+  return ra;
+}
+
+function vePhanTrang(tong, soTrang, dau, so) {
+  const khung = $("phanTrang");
+  khung.hidden = !tong;
+  if (!tong) return;
+  const giuFocus = khung.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : "";
+  const nut = (chu, nhan, toi, them = {}) => el("button", {
+    type: "button", className: "btn-secondary btn-sm", "aria-label": nhan,
+    onclick: () => { trang = toi; veBang(); $("cuonBai").scrollTop = 0; $("boLoc").scrollIntoView({ block: "nearest" }); }, ...them,
+  }, chu);
+  khung.replaceChildren(
+    el("span", { className: "note", role: "status" }, `Bài ${dau + 1} đến ${dau + so} trong ${tong}`),
+    soTrang > 1 ? el("div", { className: "cac-trang" },
+      nut("‹", "Trang trước", trang - 1, { disabled: trang === 1 }),
+      ...cacSoTrang(soTrang).map((n) => (n
+        ? nut(String(n), `Trang ${n}`, n, n === trang ? { "aria-current": "page" } : {})
+        : el("span", { className: "note", "aria-hidden": "true" }, "…"))),
+      nut("›", "Trang sau", trang + 1, { disabled: trang === soTrang })) : "");
+  if (giuFocus) (khung.querySelector(`[aria-label="${giuFocus}"]:not(:disabled)`) || khung.querySelector("[aria-current]"))?.focus();
+}
+
 function veBang() {
   const loc = veTab(cacBai);
   const dem = (tt) => cacBai.filter((b) => b.status === tt).length;
@@ -113,7 +143,12 @@ function veBang() {
   }
   capNhatStatusBar(`Hàng đợi: ${cacBai.length} bài (${nhap} Nháp · ${duyet} Đã duyệt · ${dang} Đã đăng · ${loi} Lỗi)`);
   veHenGio();
-  const hien = cacBai.filter((b) => (!loc || b.status === loc) && (!ngayLoc || b.scheduled_at.startsWith(ngayLoc)));
+  const hop = cacBai.filter((b) => !loc || b.status === loc);
+  const soTrang = Math.max(1, Math.ceil(hop.length / MOI_TRANG));
+  trang = Math.min(trang, soTrang); // xoá hết bài ở trang cuối thì lùi về trang còn bài
+  const dau = (trang - 1) * MOI_TRANG;
+  const hien = hop.slice(dau, dau + MOI_TRANG);
+  vePhanTrang(hop.length, soTrang, dau, hien.length);
   const o = (lop, ...con) => el("td", { className: lop }, ...con);
   $("dsBai").replaceChildren(...(hien.length
     ? hien.map((b) => el("tr", {},
@@ -129,8 +164,7 @@ function veBang() {
 }
 
 async function tai() {
-  cacBai = (await api("GET", "/api/posts")).posts;
-  veLich(cacBai);
+  cacBai = (await api("GET", "/api/posts")).posts.reverse(); // giờ đăng mới nhất đứng đầu
   veBang();
 }
 
@@ -257,7 +291,7 @@ $("formSua").addEventListener("submit", an(async (e) => {
 }));
 
 $("nutThemBai").addEventListener("click", () => {
-  if (!$("noiDung").value) ganGioThem(ngayLoc ? `${ngayLoc}T09:00` : gioMacDinh());
+  if (!$("noiDung").value) ganGioThem(gioMacDinh());
   $("chuAnhThem").textContent = $("linkAnh").value ? "Đã chọn ảnh, bấm để đổi" : "Thêm ảnh hoặc video";
   $("hopThem").showModal();
 });
