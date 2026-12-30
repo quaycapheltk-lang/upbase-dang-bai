@@ -373,6 +373,26 @@ class ApiKeHoachTest(TestCoMayChu):
         post, = self.store.list_posts()
         self.assertEqual((post["content"], post["scheduled_at"]), ("Bản đã sửa trên lịch", f"{ngay(18)} 16:40"))
 
+    def test_doi_cho_hai_bai_cung_dot(self) -> None:
+        kh = self.tao(so=3)[1]["id"]
+        self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 3)
+        a, b, c = self.store.ngay_cua_ke_hoach(kh)
+        for x in (a, b):
+            self.assertEqual(self.goi("POST", f"/api/ke-hoach/ngay/{x['id']}/duyet")[0], 200)
+        duong = f"/api/ke-hoach/ngay/{a['id']}"
+        ma, kq = self.goi("PATCH", duong, {"ngay": b["ngay"], "gio": "15:00", "doi_cho": True})
+        self.assertEqual((ma, kq["muc"]["ngay"], kq["muc"]["gio"], kq["muc"]["trang_thai"]), (200, b["ngay"], "15:00", "da_duyet"))
+        self.assertEqual({(p["content"], p["scheduled_at"], p["status"]) for p in self.store.list_posts()}, {
+            (a["noi_dung"], f"{b['ngay']} 15:00", "Đã duyệt"), (b["noi_dung"], f"{a['ngay']} 09:00", "Đã duyệt"),
+        })
+        # Đổi với bài chưa duyệt, và bài kia đã lên Trang thì giữ nguyên cả hai
+        self.assertEqual(self.goi("PATCH", duong, {"ngay": c["ngay"], "gio": "15:00", "doi_cho": True})[0], 200)
+        self.assertEqual(self.store.get_ngay(c["id"])["ngay"], b["ngay"])
+        self.store.update_post(self.store.get_ngay(b["id"])["post_id"], {"post_url": "https://facebook.com/1", "status": "Đã đăng"})
+        truoc = self.store.ngay_cua_ke_hoach(kh)
+        self.assertEqual(self.goi("PATCH", duong, {"ngay": a["ngay"], "gio": "15:00", "doi_cho": True})[0], 400)
+        self.assertEqual(self.store.ngay_cua_ke_hoach(kh), truoc)
+
     def test_sua_ngay_trung_khong_lam_hong_post_va_chan_doi_gio_qua_khu(self) -> None:
         kh = self.tao(so=2)[1]["id"]
         lich = self.cho(lambda d: d["ke_hoach"][0]["dem"]["cho_duyet"] == 2)

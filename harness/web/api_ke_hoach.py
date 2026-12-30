@@ -414,7 +414,7 @@ def sua_ngay(req: YeuCau) -> PhanHoi:
         raise ValueError("Nội dung bài không được để trống.")
     if not doi:
         return _tra_ngay(req)
-    store.cap_nhat_ngay_nguoi_dung(req.id, doi)
+    store.cap_nhat_ngay_nguoi_dung(req.id, doi, doi_cho=data.get("doi_cho") is True)
     return _tra_ngay(req)
 
 

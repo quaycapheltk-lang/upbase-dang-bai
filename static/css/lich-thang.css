@@ -360,6 +360,7 @@ textarea.chu-bai:hover, textarea.chu-bai:focus { border-color: var(--border); ba
 /* Ảnh cao nên hàng nút bám đáy khung nhìn, lúc nào cũng thấy nút Duyệt */
 .hang-nut { position: sticky; bottom: 0; z-index: 1; padding: 10px 14px; background: var(--card); border-top: 1px solid var(--border-soft); }
 .hang-nut input, .hang-lam-lai select { width: auto; min-height: 30px; font-size: 12px; padding: 3px 8px; }
+.hang-nut.o-doi-lich { position: static; background: var(--surface-sub); }
 .hang-lam-lai { margin-top: 8px; }
 .chinh-bai { border-top: 1px solid var(--border-soft); padding: 8px 14px; }
 .chinh-bai[open] { padding-bottom: 14px; background: var(--surface-sub); }

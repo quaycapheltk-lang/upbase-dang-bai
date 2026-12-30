@@ -23,6 +23,13 @@ class SuaBai(TestCoMayChu):
             post = self.goi("PATCH", f"/api/posts/{ma}", sua)[1]["post"]
             self.assertEqual((post["status"], post["approved_by"]), ("Nháp", ""))
 
+    def test_khong_doi_bai_da_duyet_ve_gio_da_qua(self) -> None:
+        ma = self.bai()
+        self.goi("PATCH", f"/api/posts/{ma}", {"scheduled_at": "2030-01-01 08:00"})
+        self.assertEqual(self.goi("PATCH", f"/api/posts/{ma}", {"scheduled_at": "2020-01-01 08:00"})[0], 400)
+        self.assertEqual(self.store.get_post(ma)["scheduled_at"], "2030-01-01 08:00")
+        self.assertEqual(self.goi("PATCH", f"/api/posts/{ma}", {"status": "Nháp", "scheduled_at": "2020-01-01 08:00"})[0], 200)
+
     def test_khong_nhan_noi_dung_trong(self) -> None:
         ma = self.bai()
         self.assertEqual(self.goi("PATCH", f"/api/posts/{ma}", {"content": " "})[0], 400)

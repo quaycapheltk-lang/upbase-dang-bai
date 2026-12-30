@@ -146,8 +146,11 @@ class KeHoachMixin:
                 (now_text(), kh_id),
             ).rowcount
 
-    def cap_nhat_ngay_nguoi_dung(self, ngay_id: int, doi: dict[str, Any], *, bo_duyet: bool = False) -> None:
-        """Người dùng sửa ngày trên lịch: cập nhật ngày và bài đăng liên kết trong cùng một giao dịch."""
+    def cap_nhat_ngay_nguoi_dung(self, ngay_id: int, doi: dict[str, Any], *, bo_duyet: bool = False, doi_cho: bool = False) -> None:
+        """Người dùng sửa ngày trên lịch: cập nhật ngày và bài đăng liên kết trong cùng một giao dịch.
+
+        `doi_cho`: ngày mới đã có bài khác của cùng đợt thì bài đó lùi về ngày cũ, giữ giờ của nó.
+        """
         cot = {k: v for k, v in doi.items() if k in COT_NGAY}
         if not cot and not bo_duyet:
             return
@@ -193,6 +196,7 @@ class KeHoachMixin:
             if not cot:
                 return
             dat = ", ".join(f"{k} = ?" for k in cot)
+            bai_kia = self._nhuong_ngay(conn, n, cot["ngay"], now) if doi_cho and cot.get("ngay", n["ngay"]) != n["ngay"] else None
             try:
                 conn.execute(
                     f"UPDATE ke_hoach_ngay SET {dat}, phien = phien + 1, updated_at = ? WHERE id = ?",
@@ -200,6 +204,8 @@ class KeHoachMixin:
                 )
             except sqlite3.IntegrityError:
                 raise ValueError("Ngày đó đã có bài khác của cùng đợt này.") from None
+            if bai_kia is not None:
+                conn.execute("UPDATE ke_hoach_ngay SET ngay = ? WHERE id = ?", (n["ngay"], bai_kia))
             if doi_gio_post is not None:
                 conn.execute(
                     "UPDATE posts SET scheduled_at = ?, updated_at = ? WHERE id = ?",
@@ -207,6 +213,26 @@ class KeHoachMixin:
                 )
             elif xoa_post_id is not None:
                 conn.execute("DELETE FROM posts WHERE id = ?", (xoa_post_id,))
+
+    @staticmethod
+    def _nhuong_ngay(conn: sqlite3.Connection, n: dict[str, Any], ngay_moi: str, now: str) -> int | None:
+        """Bài đang giữ `ngay_moi` trong cùng đợt nhường chỗ và nhận ngày cũ của `n`. Trả id để ghi ngày sau khi `n` đã dời."""
+        row = conn.execute("SELECT * FROM ke_hoach_ngay WHERE ke_hoach_id = ? AND ngay = ?", (n["ke_hoach_id"], ngay_moi)).fetchone()
+        if row is None:
+            return None
+        if row["buoc"] not in (XONG, LOI):
+            raise ValueError("Bài kia đang được viết hoặc vẽ, hãy chờ xong rồi đổi chỗ.")
+        post = conn.execute("SELECT * FROM posts WHERE id = ?", (row["post_id"],)).fetchone() if row["post_id"] else None
+        if post is not None and not con_sua_duoc(dict(post)):
+            raise ValueError("Bài kia đã lên Trang hoặc đang đăng nên không đổi chỗ được.")
+        gio = post["scheduled_at"].partition(" ")[2] if post is not None else row["gio"]
+        if f"{n['ngay']} {gio}" <= now[:16]:
+            raise ValueError("Đổi chỗ thì bài kia rơi vào giờ đã qua, hãy chọn ngày khác.")
+        if post is not None:
+            conn.execute("UPDATE posts SET scheduled_at = ?, updated_at = ? WHERE id = ?", (f"{n['ngay']} {gio}", now, post["id"]))
+        # Mỗi đợt một bài một ngày, nên để trống chỗ trước rồi mới ghi ngày cũ của `n`.
+        conn.execute("UPDATE ke_hoach_ngay SET ngay = ?, phien = phien + 1, updated_at = ? WHERE id = ?", (f"~{row['id']}", now, row["id"]))
+        return row["id"]
 
     def duyet_ngay(self, ngay_ids: list[int], nguoi_duyet: str) -> dict[str, Any]:
         """Người duyệt đồng ý: tạo (hoặc cập nhật) bài Đã duyệt đúng ngày giờ. Trả số bài và lý do ngày bị bỏ qua."""

@@ -1,5 +1,5 @@
 // Cảnh ngày: mọi bài trong ngày xếp trên một trục giờ dọc, sửa tại chỗ thì tự lưu.
-import { api, dongHoChay, el, icon, iconChay, guiFile, khungCho, khungChu, thongBao } from "./chung.js";
+import { api, dongHoChay, el, hoiLai, icon, iconChay, guiFile, khungCho, khungChu, thongBao } from "./chung.js";
 import { chonTuKho, ganThaFile, laVideo, nutTrenAnh, TEP_NHAN } from "./kho-anh.js";
 import { ganLanChuotNgay } from "./lich-lan.js";
 import { dm, iconTT, lopTT, nhanTT, tieuDeNgay } from "./lich-chung.js";
@@ -17,6 +17,7 @@ export function taoCanhNgay(ctx) {
   let iso = null;
   let oDangMoLoiDan = ""; // "viet" | "ve" | ""
   let chuLoiDan = "";
+  let doiLich = null;        // ô Đổi lịch đang mở: { khoa, ngay, gio }, giữ qua các lần vẽ lại
   let chuKy = "";           // dấu của dữ liệu đang hiện, không đổi thì không vẽ lại
   let choVe = false;        // có dữ liệu mới nhưng người dùng đang gõ hoặc đang bấm
   let dangNhan = false;
@@ -342,6 +343,62 @@ export function taoCanhNgay(ctx) {
     return `${k[1].padStart(2, "0")}:${k[2] || "00"}`;
   }
 
+  // Dời bài sang ngày giờ khác, chữ, ảnh và trạng thái duyệt giữ nguyên. Bài lỡ giờ của đợt đã có nút Đổi giờ và duyệt.
+  const khoaLich = (m) => `${m.ngay_id}:${m.post_id}`;
+  const doiLichDuoc = (m) => !m.dang_lam && !["da_dang", "loi"].includes(m.trang_thai) && !(m.qua_gio && m.ngay_id !== null);
+
+  function nutDoiLich(m) {
+    if (!doiLichDuoc(m)) return [];
+    const mo = doiLich?.khoa === khoaLich(m);
+    return [el("button", {
+      type: "button", className: "btn-secondary btn-sm", "aria-expanded": String(mo),
+      onclick: () => {
+        doiLich = mo ? null : { khoa: khoaLich(m), ngay: iso < ctx.homNay() ? ctx.homNay() : iso, gio: m.gio || "09:00" };
+        ve();
+        document.querySelector(".o-doi-lich")?.scrollIntoView({ block: "nearest" });  // ảnh cao thì ô này nằm dưới mép màn
+      },
+    }, icon("dong-ho"), "Đổi lịch")];
+  }
+
+  function oDoiLich(m) {
+    if (doiLich?.khoa !== khoaLich(m) || !doiLichDuoc(m)) return "";
+    const chon = doiLich;
+    const ngay = el("input", { type: "date", value: chon.ngay, min: ctx.homNay(), "aria-label": "Ngày đăng mới", oninput: () => { chon.ngay = ngay.value; } });
+    const gio = el("input", { type: "text", inputMode: "numeric", maxLength: 5, value: chon.gio, "aria-label": "Giờ đăng mới, kiểu 24 giờ", oninput: () => { chon.gio = gio.value; } });
+    const luu = el("button", {
+      type: "button", className: "btn-primary btn-sm",
+      onclick: async () => {
+        const gioMoi = docGio(gio.value), ngayMoi = ngay.value;
+        if (!ngayMoi) { thongBao("Hãy chọn ngày đăng."); return; }
+        if (!gioMoi) { thongBao("Gõ giờ kiểu 24 giờ, ví dụ 08:30 hoặc 20:00."); return; }
+        // Bài đã duyệt mà dời về giờ đã qua sẽ bị đăng ngay, nên chặn từ đây.
+        if (new Date(`${ngayMoi}T${gioMoi}`) <= new Date()) { thongBao("Đã qua giờ đăng, hãy chọn giờ muộn hơn."); return; }
+        // Mỗi đợt một bài một ngày: ngày mới đã có bài của cùng đợt thì hỏi đổi chỗ.
+        const kia = m.ngay_id !== null && ngayMoi !== iso && layMucNgay(ngayMoi).find((x) => x.ke_hoach_id === m.ke_hoach_id);
+        if (kia && !(await hoiLai({
+          tieuDe: "Đổi chỗ hai bài?", nut: "Đổi chỗ", lop: "btn-primary",
+          noiDung: `Ngày ${dm(ngayMoi)} đã có bài "${kia.chu_de}" của cùng đợt. Bài đó sẽ chuyển về ${kia.gio} ngày ${dm(iso)}.`,
+        }))) return;
+        luu.disabled = true;
+        try {
+          if (m.ngay_id === null) await api("PATCH", `/api/posts/${m.post_id}`, { scheduled_at: `${ngayMoi} ${gioMoi}` });
+          else {
+            if (!await choLuuNgay(m.ngay_id)) { luu.disabled = false; return; }
+            await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { ngay: ngayMoi, gio: gioMoi, doi_cho: Boolean(kia) });
+          }
+          doiLich = null;
+          await ctx.taiLai();
+          const trung = layMucNgay(ngayMoi).some((x) => x.gio === gioMoi && khoaLich(x) !== khoaLich(m));
+          thongBao(`Đã dời bài sang ${gioMoi} ngày ${dm(ngayMoi)}.${trung ? " Giờ này đang có bài khác, nên chọn giờ lệch ra." : ""}`);
+          if (ngayMoi !== iso) ctx.chuyenNgay(ngayMoi, ngayMoi > iso ? 1 : -1); else ve();
+        } catch (err) { thongBao(err.message); luu.disabled = false; }
+      },
+    }, "Lưu lịch mới");
+    gio.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); luu.click(); } });
+    return el("div", { className: "hang-nut o-doi-lich" }, ngay, gio, luu,
+      el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { doiLich = null; ve(); } }, "Huỷ"));
+  }
+
   function mocGio(m) {
     if (m.ngay_id === null || m.trang_thai === "da_dang") return el("b", { className: "moc-gio" }, m.gio || "");
     const inp = el("input", { type: "text", inputMode: "numeric", maxLength: 5, className: "moc-gio", value: m.gio || "09:00", "aria-label": "Giờ đăng, bấm để đổi", title: "Bấm để đổi giờ" });
@@ -374,14 +431,14 @@ export function taoCanhNgay(ctx) {
   function baoDuyet(m) {
     if (!m.can_duyet) return "";
     const [lop, hinh, chu] = m.qua_gio
-      ? [" qua-gio", "canh-bao", `Đã qua ${m.gio} mà chưa duyệt nên bài không đăng. ${m.ngay_id === null ? "Mở trang Bài đăng để chọn giờ mới." : "Chọn giờ mới rồi duyệt."}`]
+      ? [" qua-gio", "canh-bao", `Đã qua ${m.gio} mà chưa duyệt nên bài không đăng. ${m.ngay_id === null ? "Bấm Đổi lịch để chọn giờ mới." : "Chọn giờ mới rồi duyệt."}`]
       : ["", "mat", `Bài đang chờ duyệt. Duyệt trước ${m.gio} ${iso === ctx.homNay() ? "hôm nay" : `ngày ${dm(iso)}`} thì bài mới tự đăng.`];
     return el("p", { className: `bao-duyet${lop}` }, icon(hinh), chu);
   }
 
   function moc(m) {
     const loi = m.trang_thai === "loi" ? m.loi || "Bài bị lỗi khi dựng." : m.loi && !m.canh_bao?.includes(m.loi) && !m.loi.includes("Chạy thử") ? m.loi : "";
-    const nut = nutChinh(m);
+    const nut = [...nutChinh(m), ...nutDoiLich(m)];
     const lienKet = m.trang_thai === "da_dang" && !m.chay_thu && m.post_url;
     return el("li", { className: `moc${m.dang_lam ? " dang-lam" : m.qua_gio ? " qua-gio" : m.can_duyet ? " can-duyet" : ""}`, style: `--mau-dot:${ctx.mauCua(m)}` },
       mocGio(m),
@@ -399,6 +456,7 @@ export function taoCanhNgay(ctx) {
           baoDuyet(m)),
         baiFacebook(m),
         nut.length ? el("div", { className: "hang-nut" }, ...nut) : "",
+        oDoiLich(m),
         khoiChinh(m)));
   }
 
@@ -452,6 +510,7 @@ export function taoCanhNgay(ctx) {
     roiONhap();
     const cu = iso;
     iso = ngayMoi;
+    doiLich = null;
     oDangMoLoiDan = "";
     chuLoiDan = "";
     huongRa = huong >= 0 ? 1 : -1;
