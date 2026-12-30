@@ -7,8 +7,9 @@ const theCua = (a) => String(a?.product_tag || "").toLowerCase().split(",").map(
 /**
  * state: {bo_id, styles, ghim_ids, giong_van, logo_id}. bo_id = 0 là bộ mới, tự lưu khi đã có style và sản phẩm.
  * apDung(): vẽ lại form sau khi state đổi theo bộ khác.
+ * don = true: hộp vẽ ảnh của bài lẻ. Chỉ style ghi vào bộ; ảnh ghim cho một bài không đổi sản phẩm, giọng văn, logo của cả bộ.
  */
-export function taoBoStyle(host, { state, laySanPham, apDung }) {
+export function taoBoStyle(host, { state, laySanPham, apDung, don = false }) {
   let ds = [];
   let sanSang = false;
   let hang = Promise.resolve();
@@ -31,9 +32,12 @@ export function taoBoStyle(host, { state, laySanPham, apDung }) {
   function goi() {
     const bo = boDangDung();
     const ghim = bo?.sp_ids.length ? state.ghim_ids.filter((i) => quen(bo, i)) : [...state.ghim_ids];
+    const giuBo = don && bo;
     return {
-      ten: bo?.ten || "", styles: structuredClone(state.styles.filter(styleCoNoiDung)), ghim_ids: ghim.length ? ghim : bo?.ghim_ids || [],
-      sp_ids: [...new Set([...(bo?.sp_ids || []), ...ghim])], giong_van: state.giong_van, logo_id: state.logo_id,
+      ten: bo?.ten || "", styles: structuredClone(state.styles.filter(styleCoNoiDung)),
+      ghim_ids: ghim.length && !(giuBo && bo.ghim_ids.length) ? ghim : bo?.ghim_ids || [],
+      sp_ids: [...new Set([...(bo?.sp_ids || []), ...ghim])],
+      giong_van: giuBo ? bo.giong_van : state.giong_van, logo_id: giuBo ? bo.logo_id : state.logo_id,
     };
   }
 
@@ -87,11 +91,12 @@ export function taoBoStyle(host, { state, laySanPham, apDung }) {
 
   /** Gọi sau khi người dùng đổi sản phẩm ghim. */
   function doiGhim() {
-    if (laLa()) {
+    // Hộp bài lẻ mở ra còn trống: ghim sản phẩm quen là lấy luôn bộ của nó.
+    if (laLa() || (don && !state.bo_id && !state.styles.length)) {
       const khac = cuaBo(state.ghim_ids);
       if (khac) {
         nap(khac, state.ghim_ids);
-        thongBao(`Đã chuyển sang bộ style ${khac.ten}. Bộ cũ vẫn còn nguyên.`);
+        thongBao(`Đã chuyển sang bộ style ${khac.ten}.`);
         return;
       }
     }
@@ -139,16 +144,26 @@ export function taoBoStyle(host, { state, laySanPham, apDung }) {
         ...ds.map((b) => el("button", { type: "button", className: "chip", "aria-pressed": String(b === bo), onclick: () => { if (b === bo && !laLa()) return; luu({ roiBo: true }); nap(b); } }, b.ten)),
         bo ? el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => boMoi(false) }, icon("them"), "Bộ mới")
           : el("span", { className: "chip chip-moi" }, "Bộ mới"),
-        bo?.id > 0 ? el("button", { type: "button", className: "btn-nhat btn-sm nut-cuoi", onclick: () => doiTen(bo) }, "Đổi tên") : null,
-        bo?.id > 0 ? el("button", { type: "button", className: "btn-nhat btn-sm nut-xoa", onclick: () => xoa(bo) }, "Xoá bộ") : null),
+        bo?.id > 0 && !don ? el("button", { type: "button", className: "btn-nhat btn-sm nut-cuoi", onclick: () => doiTen(bo) }, "Đổi tên") : null,
+        bo?.id > 0 && !don ? el("button", { type: "button", className: "btn-nhat btn-sm nut-xoa", onclick: () => xoa(bo) }, "Xoá bộ") : null),
       laLa() ? el("div", { className: "nhac-bo", role: "status" },
         el("span", {}, `Sản phẩm đang ghim chưa có trong bộ ${bo.ten}.`),
         el("button", { type: "button", className: "btn-secondary btn-sm", onclick: () => boMoi(true) }, "Tạo bộ mới"),
         el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => { bo.sp_ids = [...bo.sp_ids, ...state.ghim_ids]; bo.ghim_ids = []; ve(); luu(); } }, "Dùng chung bộ này")) : "");
   }
 
+  /** Bộ có thể vừa được sửa ở trang khác: lấy style mới nhất, giữ ngày riêng đang gán trong nháp. */
+  function layMoi(bo) {
+    if (!don && (!state.styles.length || laLa())) return;
+    state.styles = structuredClone(bo.styles).map((s) => {
+      const cu = state.styles.find((k) => k.id === s.id);
+      return cu ? { ...s, dung: cu.dung, ngay: cu.ngay } : s;
+    });
+    if (don && bo.logo_id) state.logo_id = bo.logo_id;
+  }
+
   /** Gọi một lần sau khi có kho ảnh và state đã khôi phục. coNhap: giữ nguyên những gì đang soạn. */
-  async function khoiDong({ coNhap }) {
+  async function khoiDong({ coNhap, dangSua = false }) {
     try { ds = (await api("GET", "/api/bo-style")).bo; } catch (err) { thongBao(err.message); return; }
     sanSang = true;
     if (!boDangDung()) {
@@ -157,10 +172,10 @@ export function taoBoStyle(host, { state, laySanPham, apDung }) {
       const cungStyle = !state.styles.length || state.styles.some((s) => bo?.styles.some((k) => k.ten === s.ten));
       if (bo && coNhap && state.styles.length && !cungStyle) { ve(); luu(); return; }
       if (bo && coNhap && state.styles.length) state.bo_id = bo.id;
-      else if (bo) { nap(bo); return; }
-    }
+      else if (bo) { nap(bo, don ? state.ghim_ids : null); return; }
+    } else if (!dangSua) layMoi(boDangDung());
     ve();
-    luu();
+    if (!don) luu(); // mở hộp bài lẻ chỉ để xem thì chưa ghi gì
   }
   return { ve, luu, doiGhim, khoiDong };
 }
