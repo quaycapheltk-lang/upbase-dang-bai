@@ -103,6 +103,12 @@ Bài hiện dần trên lịch. Trong lần thử, 10 bài dùng ảnh có sẵn
 | Đã đăng | Đã xong, có link bài | Link có chữ dry-run là bài chạy thử |
 | Lỗi | Chưa đăng được, có ghi lý do | Sửa theo lý do rồi duyệt lại |
 
+### Đổi ngày giờ đăng
+
+Mở ngày trên lịch, bấm **Đổi lịch** ở bài cần dời, chọn ngày giờ mới rồi bấm **Lưu lịch mới**. Ngày mới đã có bài của cùng đợt thì ứng dụng hỏi đổi chỗ hai bài. Bài đã duyệt vẫn giữ trạng thái duyệt.
+
+![Đổi ngày và giờ đăng ngay trên bài](anh/doilich.jpg)
+
 ## 7. Theo dõi sau khi đăng
 
 - **Bài đăng:** xem mọi bài. Bấm **Xuất CSV** để tải bảng tính. Trong Google Sheet, chọn **Tệp**, **Nhập** rồi tải file lên. Ứng dụng chưa tự đẩy lên Sheet.
@@ -142,6 +148,8 @@ Vẫn chưa được thì chụp màn hình chỗ báo lỗi và gửi vào nhó
 
 ## 11. Tài liệu đi kèm
 
+- [Lên lịch theo từng giai đoạn](huong-dan-len-lich-theo-giai-doan.md): chia chiến dịch thành chặng, làm từng bước.
+- [Dựng lại trên máy mới](huong-dan-dung-lai.md): cài đặt và đưa dữ liệu cũ vào.
 - [Đặc tả hệ thống](dac-ta-he-thong.md): ứng dụng hoạt động thế nào, quy tắc, dữ liệu.
 - [Phân công](chia-viec.md): năm phần của hệ thống.
 - [Chạy liên tục trên Linux](chay-lien-tuc.md).

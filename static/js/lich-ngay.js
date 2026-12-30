@@ -355,7 +355,6 @@ export function taoCanhNgay(ctx) {
       onclick: () => {
         doiLich = mo ? null : { khoa: khoaLich(m), ngay: iso < ctx.homNay() ? ctx.homNay() : iso, gio: m.gio || "09:00" };
         ve();
-        document.querySelector(".o-doi-lich")?.scrollIntoView({ block: "nearest" });  // ảnh cao thì ô này nằm dưới mép màn
       },
     }, icon("dong-ho"), "Đổi lịch")];
   }
@@ -455,8 +454,8 @@ export function taoCanhNgay(ctx) {
           baoTienDo(m),
           baoDuyet(m)),
         baiFacebook(m),
-        nut.length ? el("div", { className: "hang-nut" }, ...nut) : "",
         oDoiLich(m),
+        nut.length ? el("div", { className: "hang-nut" }, ...nut) : "",
         khoiChinh(m)));
   }
 
