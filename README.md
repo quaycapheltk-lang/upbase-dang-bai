@@ -58,6 +58,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 - **Ảnh** do Codex vẽ từ ảnh sản phẩm thật trong kho, rồi được soát lại với ảnh gốc. Ứng dụng tự đóng logo từ kho, AI không vẽ logo. Vẽ hai lần chưa đạt thì dùng ảnh gốc và ghi cảnh báo.
 - **Chữ** được soát lời hứa sức khoẻ, con số không có trong chiến lược, câu đổi quà lấy tương tác, bài trùng nhau và lỗi chính tả.
+- **Bài chờ duyệt** có viền cam trên lịch, kèm nút dẫn người duyệt đi lần lượt từng bài. Chưa duyệt thì không tự đăng; quá giờ thì báo đỏ để chọn giờ mới.
 - **Tắt máy giữa chừng** thì mở lại làm tiếp. Bài lỡ hẳn sang ngày khác không bị đăng dồn, mà chờ bạn chọn ngày mới.
 - **Mất mạng đúng giờ đăng** thì ứng dụng chờ có mạng rồi đăng trong ngày. Bài lỗi hiện thông báo trên màn hình máy (Linux).
 
@@ -80,7 +81,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 128/128 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 153/153 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
 | Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |
@@ -93,7 +94,7 @@ Video nhận định dạng MP4 hoặc MOV, tối đa 100 MB.
 
 Chép `.env.example` thành `.env`, điền phần cần dùng rồi mở lại ứng dụng.
 
-- **AI viết bài:** đặt `AI_WRITER_PROVIDER` là `claude`, `pi_od` hoặc `ollama`. Máy phải cài sẵn công cụ tương ứng.
+- **AI viết bài:** đặt `AI_WRITER_PROVIDER` là `claude`, `codex`, `pi_od` hoặc `ollama`. Máy phải cài sẵn công cụ tương ứng.
 - **Trang Facebook:** điền `META_PAGE_ID` và `META_PAGE_ACCESS_TOKEN`. Muốn đọc số liệu, khóa cần thêm quyền `read_insights` và `pages_read_engagement`.
 - **Đăng thật:** đổi `DRY_RUN=false`. Từ lúc này, bài đã duyệt sẽ tự lên Trang khi đến giờ, còn nút Đăng lên Facebook đăng ngay sau khi xác nhận; hãy thử trên Trang thử nghiệm trước.
 

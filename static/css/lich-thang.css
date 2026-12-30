@@ -208,6 +208,27 @@
 .tt-lam { color: var(--muted); }
 .tt-chay { color: var(--cho-fg); }
 .dong-bai.tt-chay { background: var(--cho-bg); }
+
+/* Chờ duyệt: màu cam riêng, khác hẳn xanh của bài AI đang làm và xám của bài đã xong */
+.tt-duyet { color: var(--thu-fg); }
+.tt-qua-gio { color: var(--err-fg); }
+.dong-bai.tt-duyet { background: var(--thu-bg); outline: 1px solid var(--thu-border); outline-offset: -1px; }
+.dong-bai.tt-qua-gio { background: var(--err-bg); outline: 1px solid var(--err-border); outline-offset: -1px; }
+.nhan-duyet { display: none; flex: none; font-size: 11.5px; font-weight: 700; }
+@container (min-width: 1240px) { .nhan-duyet { display: inline; } }
+.o-ngay.qua-khu .dong-bai.tt-qua-gio { opacity: 1; }
+.them-bai.can-duyet { color: var(--thu-fg); }
+.dot-mini .dot-duyet { outline: 2px solid var(--nhan); }
+.moc.can-duyet .the-bai { border-color: var(--thu-border); }
+.moc.qua-gio .the-bai { border-color: var(--err-border); }
+.bao-duyet { display: flex; align-items: flex-start; gap: 7px; padding: 7px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; line-height: 1.45; background: var(--thu-bg); color: var(--thu-fg); }
+.bao-duyet .icon { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.bao-duyet.qua-gio { background: var(--err-bg); color: var(--err-fg); }
+.nut-can-duyet { min-height: 30px; padding: 3px 11px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12.5px; font-weight: 600; background: var(--thu-bg); color: var(--thu-fg); border: 1px solid var(--thu-border); }
+.nut-can-duyet:hover { background: var(--cam-nhat); }
+.nut-can-duyet b { font-weight: 800; }
+.nut-can-duyet.co-qua-gio { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-border); }
+.nut-can-duyet[hidden] { display: none; }
 .dot-mini .dot-chay, .moc.dang-lam::after { animation: song-nhip 1.2s ease-in-out infinite; }
 .bao-lam { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; font-weight: 700; color: var(--cho-fg); }
 .tt-loi { color: var(--err-fg); }

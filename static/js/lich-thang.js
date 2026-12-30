@@ -1,5 +1,5 @@
 import { api, capNhatStatusBar, el, ganNutFb, hienCheDo, icon, taiTrangThaiFb, thongBao } from "./chung.js";
-import { dm, dauThang, khoangNgay, pad2, sangISO, tenThang, themNgayISO, tuISO } from "./lich-chung.js";
+import { danhDauDuyet, dm, dauThang, khoangNgay, pad2, sangISO, tenThang, themNgayISO, tuISO } from "./lich-chung.js";
 import { taoBoChon } from "./lich-chon.js";
 import { taoDaiKeHoach, dangChayNen } from "./lich-ke-hoach.js";
 import { taoCanhNgay } from "./lich-ngay.js";
@@ -31,8 +31,12 @@ const giamChuyenDong = () => window.matchMedia("(prefers-reduced-motion: reduce)
 const mauCua = (m) => (m.ke_hoach_id === null ? "var(--muted)" : bienNhan(dotMap.get(m.ke_hoach_id)?.mau));
 const tenDot = (m) => (m.ke_hoach_id === null ? "Tự đăng" : dotMap.get(m.ke_hoach_id)?.ten || "");
 
+// Bài cần duyệt, gần giờ đăng nhất đứng trước; bài đã lỡ giờ đứng đầu.
+const dsCanDuyet = () => data.muc.filter((m) => m.can_duyet).sort((a, b) => `${a.ngay} ${a.gio}`.localeCompare(`${b.ngay} ${b.gio}`));
+
 function quaLoc(m) {
-  if (loc.trangThai && (m.trang_thai === "da_dang") !== (loc.trangThai === "da_dang")) return false;
+  if (loc.trangThai === "duyet") { if (!m.can_duyet) return false; }
+  else if (loc.trangThai && (m.trang_thai === "da_dang") !== (loc.trangThai === "da_dang")) return false;
   if (loc.dot === "tu_dang") return m.ke_hoach_id === null;
   return !loc.dot || m.ke_hoach_id === Number(loc.dot);
 }
@@ -43,6 +47,7 @@ function chiMuc() {
   dotMap = new Map(data.ke_hoach.map((k) => [k.id, k]));
   const them = (map, m) => { if (map.has(m.ngay)) map.get(m.ngay).push(m); else map.set(m.ngay, [m]); };
   for (const m of [...data.muc].sort((a, b) => (a.gio || "").localeCompare(b.gio || ""))) {
+    danhDauDuyet(m, homNay(), data.bay_gio);
     them(mucMap, m);
     if (quaLoc(m)) them(mucLoc, m);
   }
@@ -88,8 +93,13 @@ function capNhatThongSoPhu() {
   $("tieuDeThang").textContent = tenThang(thangDangXem);
   tomTatThang();
   const soBai = data.muc.length;
-  const soChoDuyet = data.muc.filter((x) => x.trang_thai === "cho_duyet").length;
-  capNhatStatusBar(`${soBai} bài trên lịch · ${soChoDuyet} bài chờ duyệt`);
+  const cho = dsCanDuyet(), lo = cho.filter((m) => m.qua_gio).length, gan = cho.find((m) => !m.qua_gio);
+  capNhatStatusBar(`${soBai} bài trên lịch · ${cho.length} bài chờ duyệt`);
+  $("nutCanDuyet").hidden = !cho.length;
+  $("nutCanDuyet").classList.toggle("co-qua-gio", lo > 0);
+  $("chuCanDuyet").textContent = `${cho.length} bài chờ duyệt`;
+  $("chuGanNhat").textContent = lo ? `${lo} bài quá giờ` : gan ? `gần nhất ${gan.gio} ${gan.ngay === homNay() ? "hôm nay" : dm(gan.ngay)}` : "";
+  $("nutCanDuyet").title = "Mở lần lượt từng ngày có bài chờ duyệt";
 }
 
 const manHinhNho = () => window.innerWidth <= 760;
@@ -145,10 +155,8 @@ const ctxNgay = {
     daiKH.capNhat(data, mocKeHoach);
   },
   timNgayChoDuyetKeTiep(isoHien, khId) {
-    const ds = data.muc.filter((m) => m.trang_thai === "cho_duyet" && m.ngay > isoHien && (khId == null || m.ke_hoach_id === khId)).sort((a, b) => a.ngay.localeCompare(b.ngay));
-    if (ds[0]) return ds[0].ngay;
-    const batKy = data.muc.filter((m) => m.trang_thai === "cho_duyet" && m.ngay !== isoHien).sort((a, b) => a.ngay.localeCompare(b.ngay));
-    return batKy[0]?.ngay || null;
+    const ds = dsCanDuyet().filter((m) => m.ngay !== isoHien);
+    return (ds.find((m) => m.ngay > isoHien && (khId == null || m.ke_hoach_id === khId)) || ds[0])?.ngay || null;
   },
   chuyenNgay: (ngay, huong) => chuyenNgayTrongCanh(ngay, huong),
   taiLai: () => taiDuLieu(),
@@ -203,6 +211,12 @@ $("nutCaThang").addEventListener("click", () => {
   const dau = `${y}-${String(m).padStart(2, "0")}-01`;
   const cuoi = `${y}-${String(m).padStart(2, "0")}-${String(soNgayThang(y, m)).padStart(2, "0")}`;
   boChon.chonCacNgay(khoangNgay(dau, cuoi), false);
+});
+$("nutCanDuyet").addEventListener("click", () => {
+  const ngay = [...new Set(dsCanDuyet().map((m) => m.ngay))];
+  if (!ngay.length) return;
+  if (ngayDangXem && ngay.length === 1 && ngay[0] === ngayDangXem) { thongBao("Các bài chờ duyệt đều nằm trong ngày này."); return; }
+  moNgay((ngayDangXem && ngay.find((x) => x > ngayDangXem)) || ngay[0]);
 });
 $("nutBoChon").addEventListener("click", () => boChon.xoa());
 $("nutVeLich").addEventListener("click", () => dongNgay());
@@ -290,8 +304,11 @@ window.addEventListener("popstate", () => {
 
 async function taiDuLieu() {
   const moi = await api("GET", "/api/lich");
+  const dangLam = new Set(data.muc.filter((m) => m.trang_thai === "viet" || m.trang_thai === "ve").map((m) => m.ngay_id));
   data = moi;
   chiMuc();
+  const vuaXong = data.muc.filter((m) => m.can_duyet && dangLam.has(m.ngay_id)).length;
+  if (vuaXong) thongBao(`${vuaXong} bài vừa vẽ xong, đang chờ duyệt.`);
   veLocDot();
   daiKH.capNhat(data, mocKeHoach);
   if (ngayDangXem) {

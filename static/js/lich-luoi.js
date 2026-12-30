@@ -26,13 +26,14 @@ export function taoLuoiThang(ctx) {
       title: [m.gio, m.chu_de, nhanTT(m), ctx.tenDot(m), m.canh_bao].filter(Boolean).join(" · "),
     },
       el("b", {}, m.gio || ""), el("span", { className: "ten-bai" }, m.chu_de || "(Chưa đặt tên)"),
+      m.can_duyet ? el("span", { className: "nhan-duyet" }, m.qua_gio ? "Quá giờ" : "Chờ duyệt") : "",
       m.canh_bao && !loi && !m.dang_lam ? icon("canh-bao") : iconTT(m));
   }
 
   function toO(rec) {
     const { o, iso } = rec;
     const ds = ctx.mucTheoNgay().get(iso) || [];
-    const chuKy = JSON.stringify([soDong, ctx.homNay(), ds.map((m) => [m.ngay_id, m.post_id, m.trang_thai, m.gio, m.chu_de, m.dang_lam, m.canh_bao, ctx.mauCua(m)])]);
+    const chuKy = JSON.stringify([soDong, ctx.homNay(), ds.map((m) => [m.ngay_id, m.post_id, m.trang_thai, m.gio, m.chu_de, m.dang_lam, m.canh_bao, m.can_duyet, m.qua_gio, ctx.mauCua(m)])]);
     if (rec.chuKy === chuKy) return;
     rec.chuKy = chuKy;
     const dip = ctx.dipCua(iso), ngay = Number(iso.slice(8)), thang = Number(iso.slice(5, 7));
@@ -45,14 +46,15 @@ export function taoLuoiThang(ctx) {
 
     // Đủ chỗ thì hiện hết; thiếu chỗ thì bớt một dòng để ghi "+N bài".
     const hien = ds.length <= soDong ? ds : ds.slice(0, Math.max(0, soDong - 1));
+    const an = ds.slice(hien.length), anDuyet = an.filter((m) => m.can_duyet).length;
     o.replaceChildren(
       el("div", { className: "o-dau" },
         el("span", { className: "so-ngay" }, String(ngay)),
         ngay === 1 ? el("span", { className: "nhan-thang" }, `Tháng ${thang}`) : "",
         dip ? el("span", { className: "o-dip", title: dip }, dip) : ""),
       el("div", { className: "o-bai" }, ...hien.map(dongBai),
-        hien.length < ds.length ? el("span", { className: "them-bai" }, `+${ds.length - hien.length} bài`) : ""),
-      el("div", { className: "dot-mini" }, ...ds.slice(0, 3).map((m) => el("i", { className: m.trang_thai === "loi" ? "dot-loi" : m.dang_lam ? "dot-chay" : "", style: `background:${ctx.mauCua(m)}` }))),
+        an.length ? el("span", { className: `them-bai${anDuyet ? " can-duyet" : ""}` }, `+${an.length} bài${anDuyet ? `, ${anDuyet} chờ duyệt` : ""}`) : ""),
+      el("div", { className: "dot-mini" }, ...[...ds].sort((a, b) => Number(b.can_duyet) - Number(a.can_duyet)).slice(0, 3).map((m) => el("i", { className: m.trang_thai === "loi" || m.qua_gio ? "dot-loi" : m.can_duyet ? "dot-duyet" : m.dang_lam ? "dot-chay" : "", style: `background:${ctx.mauCua(m)}` }))),
     );
   }
 
