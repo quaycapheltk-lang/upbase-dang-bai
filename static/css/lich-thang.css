@@ -312,7 +312,7 @@
 .che-do-ngay .khung-chi-tiet { display: block; }
 .che-do-ngay .thanh-hanh-dong, .che-do-ngay .dai-ke-hoach, .che-do-ngay .goi-khung { display: none; }
 
-.dau-chi-tiet { max-width: 900px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dau-chi-tiet { max-width: 702px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .tieu-de-ngay { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
 .tieu-de-ngay h2 { font-size: 18px; font-weight: 800; margin: 0; }
 .nhan-dip { display: inline-flex; align-items: center; gap: 4px; color: var(--thu-fg); background: var(--thu-bg); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; }
@@ -320,7 +320,7 @@
 .dieuhuong-ngay { display: flex; gap: 4px; flex: none; }
 
 /* Trục giờ: giờ bên trái, bài bên phải, sớm trên muộn dưới */
-.truc-gio { list-style: none; margin: 0; padding: 0; max-width: 900px; }
+.truc-gio { list-style: none; margin: 0; padding: 0; max-width: 702px; }
 .moc { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 26px; padding-bottom: 16px; }
 .moc::before { content: ""; position: absolute; left: 88px; top: 0; bottom: 0; width: 2px; background: var(--border-soft); }
 .moc:first-child::before { top: 18px; }
@@ -330,27 +330,35 @@
 .moc .moc-gio { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 24px; padding: 7px 0; text-align: right; color: var(--text); }
 .moc input.moc-gio { width: 76px; min-height: 0; height: 32px; margin-top: 3px; padding: 0 4px; border-color: transparent; background: transparent; }
 .moc input.moc-gio:hover, .moc input.moc-gio:focus { border-color: var(--border); }
-.the-bai { min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card); overflow: hidden; }
+.the-bai { min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card); overflow: clip; }
 .dau-bai { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-height: 38px; padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--border-soft); }
 .nhan-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; min-width: 0; }
 .so-bai { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); }
 .so-bai b { color: var(--text); font-size: 13px; }
-.than-bai { display: flex; gap: 16px; padding: 12px 14px; align-items: flex-start; }
-.phan-chu { flex: 1; min-width: 0; }
-.phan-chu h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; }
-.phan-chu > p { margin: 0 0 8px; }
-p.chu-bai { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.6; }
+.ghi-noi-bo { padding: 10px 14px; }
+.ghi-noi-bo h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.ghi-noi-bo > p { margin: 8px 0 0; }
+/* Phần khách sẽ thấy, xếp như bài Facebook: tên Trang, chữ, ảnh hết bề ngang */
+.bai-facebook { border-top: 1px solid var(--border-soft); }
+.dau-trang-fb { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.dau-trang-fb b, .dau-trang-fb small { display: block; line-height: 1.35; }
+.dau-trang-fb b { font-size: 14.5px; }
+.dau-trang-fb small { font-size: 12px; color: var(--muted); }
+.anh-trang-fb { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--nhan); color: var(--nhan-fg); font-weight: 800; }
+.chu-fb { padding: 0 14px 12px; }
+p.chu-bai { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
 p.chu-bai.thu-gon { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .nut-xem-het { margin: 4px 0 0 -8px; }
-textarea.chu-bai { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; font-size: 13.5px; font-weight: 400; line-height: 1.6; min-height: 60px; resize: none; border-color: transparent; background: transparent; field-sizing: content; }
+textarea.chu-bai { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; font-size: 14.5px; font-weight: 400; line-height: 1.5; min-height: 60px; resize: none; border-color: transparent; background: transparent; field-sizing: content; }
 textarea.chu-bai:hover, textarea.chu-bai:focus { border-color: var(--border); background: var(--surface-sub); }
-.anh-bai { flex: none; width: 210px; min-height: 0; padding: 0; border: 1px solid var(--border-soft); border-radius: 5px; overflow: hidden; background: var(--surface-sub); cursor: zoom-in; }
-.anh-bai img, .anh-bai video { display: block; width: 100%; height: auto; max-height: 280px; object-fit: contain; }
+.anh-bai { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--surface-sub); cursor: zoom-in; }
+.anh-bai img, .anh-bai video { display: block; width: 100%; height: auto; max-height: 750px; object-fit: contain; }
 .cho-anh .khung-cho { min-height: 150px; }
 .cho-anh { min-height: 120px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: default; font-size: 12px; }
 .canh-bao-bai { padding: 7px 10px; background: var(--thu-bg); color: var(--thu-fg); border-radius: 4px; font-size: 12px; font-weight: 600; display: flex; gap: 6px; align-items: flex-start; }
 .hang-nut, .hang-lam-lai { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.hang-nut { padding: 0 14px 12px; }
+/* Ảnh cao nên hàng nút bám đáy khung nhìn, lúc nào cũng thấy nút Duyệt */
+.hang-nut { position: sticky; bottom: 0; z-index: 1; padding: 10px 14px; background: var(--card); border-top: 1px solid var(--border-soft); }
 .hang-nut input, .hang-lam-lai select { width: auto; min-height: 30px; font-size: 12px; padding: 3px 8px; }
 .hang-lam-lai { margin-top: 8px; }
 .chinh-bai { border-top: 1px solid var(--border-soft); padding: 8px 14px; }
@@ -423,8 +431,6 @@ textarea.chu-bai:hover, textarea.chu-bai:focus { border-color: var(--border); ba
   .moc::before { display: none; }
   .moc::after { left: 0; }
   .moc .moc-gio, .moc input.moc-gio { text-align: left; margin-left: 20px; }
-  .than-bai { flex-direction: column; }
-  .anh-bai { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

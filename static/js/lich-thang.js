@@ -133,8 +133,7 @@ const ctxChon = {
       : `${dm(ds[0])} → ${dm(ds[ds.length - 1])}, ${ds.length} ngày`;
     $("chuDaChon").textContent = chu;
     const q = `ngay=${ds.join(",")}`;
-    $("linkChienLuoc").href = `/ke-hoach?che_do=chien_luoc&${q}`;
-    $("linkTinhChinh").href = `/ke-hoach?che_do=tinh_chinh&${q}`;
+    $("linkChienLuoc").href = `/ke-hoach?${q}`;
   },
 };
 const boChon = taoBoChon(ctxChon);
@@ -144,7 +143,9 @@ const daiKH = taoDaiKeHoach({
   moThangCua: (iso) => { thangDangXem = dauThang(tuISO(iso)); },
 });
 
+let tenTrang = "Fanpage";
 const ctxNgay = {
+  tenTrang: () => tenTrang,
   homNay, mucTheoNgay: () => mucMap, dipCua: (iso) => data.dip[iso] || "",
   themNgayISO, giamChuyenDong, mauCua, tenDot, dotCua: (m) => dotMap.get(m.ke_hoach_id),
   thayMuc(m, giuChiTiet = false) {
@@ -337,8 +338,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) taiD
 ctxChon.ganSuKienLuoi(luoiApi.luoi);
 let nhoTruoc = manHinhNho();
 window.addEventListener("resize", () => { if (manHinhNho() !== nhoTruoc) { nhoTruoc = manHinhNho(); dungLuoi(); } });
-ganNutFb(() => taiTrangThaiFb().catch((e) => thongBao(e.message)));
-taiTrangThaiFb().catch(() => {});
+// Tên Trang về sau thì điền thẳng vào thẻ đang mở, không vẽ lại để khỏi mất chữ đang gõ.
+function nhanTenTrang(fb) {
+  if (!fb.ten) return;
+  tenTrang = fb.ten;
+  for (const o of document.querySelectorAll(".ten-trang-fb")) o.textContent = tenTrang;
+  for (const o of document.querySelectorAll(".anh-trang-fb")) o.textContent = tenTrang[0].toUpperCase();
+}
+ganNutFb(() => taiTrangThaiFb(nhanTenTrang).catch((e) => thongBao(e.message)));
+taiTrangThaiFb(nhanTenTrang).catch(() => {});
 hienCheDo("Tới giờ đã hẹn, ứng dụng sẽ tự đăng lên Fanpage.").catch(() => {});
 
 (async () => {

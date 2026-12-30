@@ -49,12 +49,7 @@ Trước khi gửi, ứng dụng kiểm tra bài đã duyệt, đã đến giờ
 
 ## Lập lịch nhiều ngày
 
-Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn trống nhìn là thấy. Kéo chuột chọn một cụm ngày, một tuần hoặc cả tháng rồi chọn cách làm:
-
-| Chế độ | Cách chạy |
-| --- | --- |
-| Lên chiến lược | Đưa file chiến lược (`.md`, `.docx`, `.doc`, `.pdf`) hoặc gõ thẳng, chọn gu hình ảnh. AI lên ý, viết bài, vẽ ảnh cho từng ngày. Bạn duyệt một lần cho cả đợt |
-| Tinh chỉnh | Như trên, thêm bước chỉnh ý và dặn riêng từng ngày trước khi viết. Bạn duyệt từng ngày |
+Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn trống nhìn là thấy. Kéo chuột chọn một cụm ngày, một tuần hoặc cả tháng rồi bấm **Lên chiến lược**: đưa file chiến lược (`.md`, `.docx`, `.doc`, `.pdf`) hoặc gõ thẳng, chọn gu hình ảnh. AI lên ý, viết bài, vẽ ảnh cho từng ngày. Bạn duyệt một lần cho cả đợt.
 
 - **Ảnh** do Codex vẽ từ ảnh sản phẩm thật trong kho, rồi được soát lại với ảnh gốc. Ứng dụng tự đóng logo từ kho, AI không vẽ logo. Vẽ hai lần chưa đạt thì dùng ảnh gốc và ghi cảnh báo.
 - **Chữ** được soát lời hứa sức khoẻ, con số không có trong chiến lược, câu đổi quà lấy tương tác, bài trùng nhau và lỗi chính tả.
@@ -81,7 +76,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 153/153 kiểm thử đạt |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 155/155 kiểm thử đạt |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
 | AI chọn ảnh | Đã thử thật với `pi-od` trên ảnh mẫu |
 | Đăng bài chữ, ảnh | Đã đăng thật bài chữ kèm ảnh lên Trang thử nghiệm ngày 29/12/2026. Video mới đăng thật ở bản trước ngày 25/12/2026, chưa thử lại ở bản này |

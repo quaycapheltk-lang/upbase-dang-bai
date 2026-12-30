@@ -30,32 +30,6 @@
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-.doi-che-do {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.o-che-do {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--bo-the);
-  background: var(--card);
-  cursor: pointer;
-  font-weight: 400;
-}
-.o-che-do:has(:checked) { border-color: var(--primary); background: var(--surface-sub); }
-.o-che-do:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.o-che-do input { margin-top: 2px; flex: none; }
-.che-do-chu { display: flex; flex-direction: column; gap: 2px; }
-.che-do-chu b { font-size: 13.5px; font-weight: 700; color: var(--text); }
-.che-do-chu small { font-size: 12px; color: var(--muted); }
 
 .ten-dot-hang { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 input[type="text"].ten-dot-lon {
@@ -149,6 +123,14 @@ input[type="text"].ten-dot-lon:focus { border-color: var(--primary); outline: 0;
 }
 .chip:hover { background: var(--surface-sub); border-color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+/* Bộ style theo sản phẩm */
+#boStyle:not(:empty) { margin-bottom: 10px; }
+#boStyle .cum-chip { align-items: center; }
+.chip-moi { display: inline-flex; align-items: center; border-style: dashed; }
+.chip-moi:hover { background: var(--card); border-color: var(--border); }
+#boStyle .nut-cuoi { margin-left: auto; }
+.nhac-bo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; }
 
 /* Chữ trên ảnh */
 .hang-cong-tac { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -305,7 +287,7 @@ input[type="text"].ten-dot-lon:focus { border-color: var(--primary); outline: 0;
 }
 
 @media (max-width: 560px) {
-  .doi-che-do, .hai-lua-chon { grid-template-columns: 1fr; }
+  .hai-lua-chon { grid-template-columns: 1fr; }
   .hang-ngay {
     grid-template-columns: minmax(0, 1fr) auto 98px auto;
     padding: 8px 2px;
