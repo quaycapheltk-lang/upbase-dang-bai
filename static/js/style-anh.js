@@ -51,10 +51,12 @@ export function taoBangStyle(host, { state, don = false, layChienLuoc, layNgay =
     if (dangViet) return;
     dangViet = true;
     ve();
+    const dich = state.styles;
     try {
       const { styles } = await api("POST", "/api/style/goi-y", {
         chien_luoc: layChienLuoc(), mo_ta: moTa, da_co: state.styles.map((s) => s.ten),
       });
+      if (state.styles !== dich) { thongBao("Bạn đã đổi bộ khi Agent đang viết nên style mới không được thêm. Bấm viết lại cho bộ này nhé."); return; }
       for (const s of styles) if (state.styles.length < TOI_DA) state.styles.push(styleMoi(state.styles, s));
       if (moTa) moId = state.styles.at(-1).id;
       if (don && !state.styleChon) state.styleChon = state.styles[0]?.id || "";
@@ -194,7 +196,7 @@ export function taoBangStyle(host, { state, don = false, layChienLuoc, layNgay =
         ...state.styles.map(the))
         : el("p", { className: "note" }, don ? "Chưa có style nào. Để trống thì Agent tự chọn theo nội dung bài." : "Agent đọc chiến lược rồi viết sẵn vài style để bạn sửa. Để trống thì Agent tự chọn từng ngày."),
       el("div", { className: "actions" },
-        don && state.styles.length ? null : el("button", { type: "button", className: "btn-secondary btn-sm", disabled: dangViet || day, onclick: () => nhoAgent() },
+        el("button", { type: "button", className: "btn-secondary btn-sm", disabled: dangViet || day, onclick: () => nhoAgent() },
           icon(dangViet ? "dang-chay" : "bong-den"), dangViet ? "Agent đang viết, có thể mất khoảng một phút..." : state.styles.length ? "Viết thêm mẫu" : "Để Agent viết style"),
         el("button", { type: "button", className: "btn-nhat btn-sm", disabled: dangViet || day, onclick: hoiStyleMoi }, icon("them"), "Style mới")));
   }

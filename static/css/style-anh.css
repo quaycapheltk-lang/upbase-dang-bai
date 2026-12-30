@@ -103,3 +103,26 @@
 
 .tu-chon-style { display: flex; align-items: center; gap: 16px; min-height: 40px; margin: 0; font-size: 13.5px; }
 .tu-chon-style input { margin: 0 0 0 4px; }
+
+/* Chip chung */
+.cum-chip { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.chip:hover { background: var(--surface-sub); border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+/* Bộ style theo sản phẩm */
+#boStyle:not(:empty), .khung-bo:not(:empty) { margin-bottom: 10px; }
+#boStyle .cum-chip, .khung-bo .cum-chip { align-items: center; }
+.chip-moi { display: inline-flex; align-items: center; border-style: dashed; }
+.chip-moi:hover { background: var(--card); border-color: var(--border); }
+#boStyle .nut-cuoi { margin-left: auto; }
+.nhac-bo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; }

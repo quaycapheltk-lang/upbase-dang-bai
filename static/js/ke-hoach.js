@@ -536,7 +536,7 @@ async function khoiDong() {
     state.san_pham_ids = con(state.san_pham_ids);
     for (const m of Object.values(state.tungNgay)) if (m.ghim?.length) { m.ghim = con(m.ghim); if (!m.ghim.length) m.ghim = null; }
   }
-  if (kho.assets) await boStyle.khoiDong({ coNhap: Boolean(nhap) || daTuSua });
+  if (kho.assets) await boStyle.khoiDong({ coNhap: Boolean(nhap) || daTuSua, dangSua: daTuSua });
   veLich();
   if (daTuSua) {
     // Người dùng đang gõ dở: chỉ vẽ phần cần dữ liệu kho, không động vào ô đang nhập.
