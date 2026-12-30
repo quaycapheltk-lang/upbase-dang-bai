@@ -288,6 +288,20 @@ export function taoCanhNgay(ctx) {
     }, el("img", { src, alt: m.chu_de || "Ảnh bài đăng" }));
   }
 
+  // Phần khách sẽ thấy, xếp như một bài Facebook: tên Trang, chữ, rồi ảnh hết bề ngang.
+  function baiFacebook(m) {
+    const chu = m.dang_lam && m.trang_thai === "viet" && !m.noi_dung ? khungChu(4) : chuBai(m);
+    const anh = anhBai(m);
+    if (!chu && !anh) return "";
+    const ten = ctx.tenTrang();
+    return el("div", { className: "bai-facebook" },
+      el("div", { className: "dau-trang-fb" },
+        el("span", { className: "anh-trang-fb", "aria-hidden": "true" }, ten[0].toUpperCase()),
+        el("div", {}, el("b", { className: "ten-trang-fb" }, ten), el("small", {}, `${dm(iso)}${m.gio ? ` lúc ${m.gio}` : ""}`))),
+      chu ? el("div", { className: "chu-fb" }, chu) : "",
+      anh);
+  }
+
   // Bài thử và bài chưa kịp lấy số thì nói thẳng là chưa có, không hiện số 0.
   function soLieu(m) {
     if (m.trang_thai !== "da_dang") return "";
@@ -354,16 +368,13 @@ export function taoCanhNgay(ctx) {
           el("span", { className: `muc-tt ${lopTT(m)}` }, iconTT(m), nhanTT(m)),
           soLieu(m),
           lienKet ? el("a", { className: "btn-link btn-nhat nut-hinh btn-sm nut-toi-bai", href: m.post_url, target: "_blank", rel: "noopener", title: "Tới bài trên Facebook", "aria-label": "Tới bài trên Facebook" }, icon("mo-ngoai")) : ""),
-        el("div", { className: "than-bai" },
-          el("div", { className: "phan-chu" },
-            el("h3", {}, m.chu_de || "(Chưa đặt tên)"),
-            m.canh_bao ? el("p", { className: "canh-bao-bai" }, icon("canh-bao"), m.canh_bao) : "",
-            loi ? el("p", { className: "err-text" }, loi) : "",
-            baoTienDo(m),
-            baoDuyet(m),
-            m.dang_lam && m.trang_thai === "viet" && !m.noi_dung ? khungChu(4) : "",
-            chuBai(m)),
-          anhBai(m)),
+        el("div", { className: "ghi-noi-bo" },
+          el("h3", {}, m.chu_de || "(Chưa đặt tên)"),
+          m.canh_bao ? el("p", { className: "canh-bao-bai" }, icon("canh-bao"), m.canh_bao) : "",
+          loi ? el("p", { className: "err-text" }, loi) : "",
+          baoTienDo(m),
+          baoDuyet(m)),
+        baiFacebook(m),
         nut.length ? el("div", { className: "hang-nut" }, ...nut) : "",
         khoiChinh(m)));
   }
