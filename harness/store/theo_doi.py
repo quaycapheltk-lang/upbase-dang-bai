@@ -32,6 +32,13 @@ class TheoDoiMixin:
                 (nguon, noi_dung, draft_id, now_text()),
             )
 
+    def ghi_luot_ai(self, *, viec: str, cho: str, may: str, model: str, vao: int | None, ra: int | None, giay: float, loi: str) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "INSERT INTO luot_ai (viec, cho, may, model, token_vao, token_ra, giay, loi, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (viec, cho[:120], may, model, vao, ra, giay, loi, now_text()),
+            )
+
     def bao_cao_agent(self, so_ngay: int) -> dict:
         moc = (datetime.now() - timedelta(days=so_ngay)).strftime("%Y-%m-%d %H:%M:%S")
         with self._connect() as conn:
@@ -74,4 +81,15 @@ class TheoDoiMixin:
                     (moc,),
                 )
             }
-        return {"runs": runs, "errors": errors, "notes": notes, "edits": edits, "drafts": drafts, "posts": posts, "since": moc}
+            token = {
+                "theo_viec": [dict(r) for r in conn.execute(
+                    """SELECT viec, count(*) AS luot, coalesce(sum(token_vao), 0) AS vao, coalesce(sum(token_ra), 0) AS ra,
+                              sum(token_vao IS NULL AND token_ra IS NULL) AS khong_bao
+                       FROM luot_ai WHERE created_at >= ? GROUP BY viec
+                       ORDER BY coalesce(sum(token_vao), 0) + coalesce(sum(token_ra), 0) DESC, luot DESC""",
+                    (moc,),
+                )],
+                "luot": [dict(r) for r in conn.execute("SELECT * FROM luot_ai WHERE created_at >= ? ORDER BY id DESC LIMIT 100", (moc,))],
+                "tu": conn.execute("SELECT min(created_at) FROM luot_ai").fetchone()[0],
+            }
+        return {"token": token, "runs": runs, "errors": errors, "notes": notes, "edits": edits, "drafts": drafts, "posts": posts, "since": moc}

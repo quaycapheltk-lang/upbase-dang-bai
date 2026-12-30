@@ -21,6 +21,7 @@ EXPECTED_TABLES = {
     "content_drafts",
     "ke_hoach",
     "ke_hoach_ngay",
+    "luot_ai",
     "posts",
     "prompt_templates",
     "schema_migrations",

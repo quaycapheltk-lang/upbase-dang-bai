@@ -44,3 +44,10 @@
 #ghiNhanForm { margin-top: 16px; }
 #ghiNhanForm textarea { min-height: 70px; }
 @media (max-width: 680px) { .theo-doi-doi { grid-template-columns: 1fr; } }
+.token-theo-viec { display: grid; gap: 8px; }
+.token-theo-viec .vach-meta { grid-template-columns: minmax(110px, 1fr) 4fr 6rem; }
+.token-theo-viec small { display: block; color: var(--muted); }
+.log-ai { max-height: 420px; overflow-y: auto; }
+.log-ai td:first-child, .log-ai td:nth-child(2) { width: auto; white-space: nowrap; }
+.log-ai .so { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log-loi { color: var(--err-fg); overflow-wrap: anywhere; }

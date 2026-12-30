@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 
 from harness.ai_viet.khung import LoiAiViet, NguoiViet
+from harness.ai_viet.so_token import dem_luot, khai_token
 
 TREN_MAY = {"localhost", "127.0.0.1", "::1"}
 
@@ -30,6 +31,7 @@ def _mo(req: urllib.request.Request, timeout: int):  # noqa: ANN202
 class AiOllama(NguoiViet):
     ten = "Ollama (miễn phí, chạy trên máy)"
 
+    @dem_luot("ollama")
     def hoi(self, loi_nhac: str) -> str:
         dia_chi = (os.environ.get("OLLAMA_URL", "").strip() or "http://127.0.0.1:11434").rstrip("/")
         model = os.environ.get("OLLAMA_MODEL", "").strip()
@@ -67,9 +69,11 @@ class AiOllama(NguoiViet):
                 raise LoiAiViet(f"AI không trả lời sau {timeout} giây.") from None
             raise LoiAiViet("Không kết nối được Ollama. Kiểm tra Ollama đã mở chưa và OLLAMA_URL có đúng không.") from None
         try:
-            chu = json.loads(raw)["message"]["content"]
+            data = json.loads(raw)
+            chu = data["message"]["content"]
         except (ValueError, KeyError, TypeError):
             raise LoiAiViet("Ollama trả lời sai mẫu, không đọc được nội dung.") from None
+        khai_token(vao=data.get("prompt_eval_count"), ra=data.get("eval_count"), model=model)
         return str(chu)
 
     @staticmethod

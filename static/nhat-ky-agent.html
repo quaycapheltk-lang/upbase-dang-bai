@@ -39,6 +39,18 @@
     <div class="theo-doi-noi-dung">
       <div class="dau-theo-doi"><h2>Điều Agent ghi nhận</h2><p>Tổng hợp thực tế từ lượt chạy, bản nháp, bài đăng và lời dặn sửa bài đã lưu.</p></div>
       <div id="theAgent" class="theo-doi-the"></div>
+      <section class="khung-theo-doi" aria-label="Token đã dùng">
+        <h3>Token đốt ở đâu</h3>
+        <div id="tokenTheoViec" class="token-theo-viec"></div>
+        <p class="note" id="ghiChuToken"></p>
+      </section>
+      <section class="khung-theo-doi" aria-label="Agent đã làm gì">
+        <h3>Agent đã làm gì</h3>
+        <div class="bang-cuon log-ai"><table>
+          <thead><tr><th>Lúc</th><th>Việc</th><th>Cho bài nào</th><th>AI</th><th class="so">Đọc vào</th><th class="so">Viết ra</th><th class="so">Mất</th><th>Kết quả</th></tr></thead>
+          <tbody id="logAi"></tbody>
+        </table></div>
+      </section>
       <section class="khung-theo-doi tom-tat-agent" aria-label="Tổng kết Agent tự rút ra">
         <h3>Tổng kết Agent tự rút ra trong kỳ</h3>
         <ul id="baiHocAgent"></ul>

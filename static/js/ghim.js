@@ -12,9 +12,9 @@ export const logoMacDinh = (ds) => ds.find((l) => l.name.toLowerCase().includes(
 export const locSanPham = (ds) => ds.filter((a) => a.local_path && !laLogo(a) && !laVideo(a) && !the(a).includes("ảnh ai vẽ"));
 
 /** Lưới ảnh bấm để ghim. doi(ids) nhận danh sách mới; toiDa = 0 là không giới hạn. */
-export function veLuoiGhim(host, sanPhams, ids, doi, toiDa = TOI_DA_GHIM) {
+export function veLuoiGhim(host, sanPhams, ids, doi, toiDa = TOI_DA_GHIM, chuTrong = null) {
   if (!sanPhams.length) {
-    host.replaceChildren(el("p", { className: "note" }, "Kho chưa có ảnh sản phẩm. ", el("a", { href: "/kho-anh" }, "Tải ảnh lên ở Kho ảnh"), "."));
+    host.replaceChildren(chuTrong || el("p", { className: "note" }, "Kho chưa có ảnh sản phẩm. ", el("a", { href: "/kho-anh" }, "Tải ảnh lên ở Kho ảnh"), "."));
     return;
   }
   const viTri = [...host.querySelectorAll("button")].indexOf(document.activeElement);

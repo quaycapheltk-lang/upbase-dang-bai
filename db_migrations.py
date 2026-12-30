@@ -153,6 +153,18 @@ THEO_DOI_SQL = (
         draft_id INTEGER,
         created_at TEXT NOT NULL
     )""",
+    # Mỗi lượt gọi AI một dòng. token để trống khi công cụ AI không báo số.
+    """CREATE TABLE IF NOT EXISTS luot_ai (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        viec TEXT NOT NULL,
+        cho TEXT NOT NULL DEFAULT '',
+        may TEXT NOT NULL,
+        model TEXT NOT NULL DEFAULT '',
+        token_vao INTEGER, token_ra INTEGER,
+        giay REAL NOT NULL DEFAULT 0,
+        loi TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    )""",
 )
 
 
