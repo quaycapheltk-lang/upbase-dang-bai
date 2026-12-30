@@ -141,9 +141,9 @@ export function taoCanhNgay(ctx) {
   // Nút chính theo trạng thái. Mỗi bài chỉ có một việc nổi bật nhất.
   function nutChinh(m) {
     if (m.ngay_id === null) {
-      return m.trang_thai === "da_dang" ? [] : [el("a", { className: "btn-link btn-secondary btn-sm", href: `/bai-dang?tim=${encodeURIComponent(m.chu_de || "")}` }, icon("but"), "Sửa ở trang Bài đăng")];
+      return m.trang_thai === "da_dang" ? [] : [el("a", { className: "btn-link btn-secondary btn-sm", href: `/bai-dang?tim=${encodeURIComponent(m.chu_de || "")}` }, icon("but"), m.can_duyet ? "Xem và duyệt ở trang Bài đăng" : "Sửa ở trang Bài đăng")];
     }
-    if (m.trang_thai === "cho_duyet") {
+    if (m.trang_thai === "cho_duyet" && !m.qua_gio) {
       return [el("button", {
         type: "button", className: "btn-that btn-sm",
         onclick: async (e) => {
@@ -153,9 +153,9 @@ export function taoCanhNgay(ctx) {
             if (!await choLuuNgay(m.ngay_id)) { b.disabled = false; return; }
             const kq = await api("POST", `/api/ke-hoach/ngay/${m.ngay_id}/duyet`);
             ctx.thayMuc(kq.muc);
-            if (layMucNgay().some((x) => x.trang_thai === "cho_duyet")) { thongBao("Đã duyệt bài này."); return; }
+            if (layMucNgay().some((x) => x.can_duyet)) { thongBao("Đã duyệt bài này."); return; }
             const keTiep = ctx.timNgayChoDuyetKeTiep(iso, m.ke_hoach_id);
-            thongBao(keTiep ? "Đã duyệt bài. Sang ngày chờ duyệt kế tiếp." : "Đã duyệt bài này.");
+            thongBao(keTiep ? "Đã duyệt bài. Sang ngày chờ duyệt kế tiếp." : "Đã duyệt bài này. Không còn bài nào chờ duyệt.");
             if (keTiep && keTiep !== iso) ctx.chuyenNgay(keTiep, 1);
           } catch (err) { thongBao(err.message); b.disabled = false; }
         },
@@ -171,7 +171,7 @@ export function taoCanhNgay(ctx) {
         },
       }, "Bỏ duyệt")];
     }
-    if (m.trang_thai !== "loi") return [];
+    if (m.trang_thai !== "loi" && !m.qua_gio) return [];
     const nut = [];
     if (m.noi_dung) { // bài đã viết xong, thường chỉ lỡ giờ đăng
       const ngayMoi = el("input", { type: "date", value: iso < ctx.homNay() ? ctx.homNay() : iso, min: ctx.homNay(), "aria-label": "Ngày đăng lại" });
@@ -187,7 +187,7 @@ export function taoCanhNgay(ctx) {
             await api("PATCH", `/api/ke-hoach/ngay/${m.ngay_id}`, { ngay: ngayMoi.value, gio: gioMoi.value });
             daDoi = true;
             await api("POST", `/api/ke-hoach/ngay/${m.ngay_id}/duyet`);
-            thongBao("Đã đổi giờ và duyệt lại bài.");
+            thongBao("Đã đổi giờ và duyệt bài.");
             await ctx.taiLai();
             if (ngayMoi.value && ngayMoi.value !== iso) ctx.chuyenNgay(ngayMoi.value, 1);
           } catch (err) {
@@ -196,9 +196,9 @@ export function taoCanhNgay(ctx) {
             b.disabled = false;
           }
         },
-      }, "Đổi giờ và duyệt lại"));
+      }, m.qua_gio ? "Đổi giờ và duyệt" : "Đổi giờ và duyệt lại"));
     }
-    if (m.post_id === null) {
+    if (m.post_id === null && m.trang_thai === "loi") {
       nut.push(el("button", {
         type: "button", className: "btn-secondary btn-sm",
         onclick: async (e) => {
@@ -333,11 +333,20 @@ export function taoCanhNgay(ctx) {
     return el("p", { className: "note" }, `Đang xếp hàng chờ ${viec}, tới lượt AI sẽ tự làm.`);
   }
 
+  // Bài đã xong nhưng chưa ai duyệt: nói rõ là chưa đăng và hạn duyệt.
+  function baoDuyet(m) {
+    if (!m.can_duyet) return "";
+    const [lop, hinh, chu] = m.qua_gio
+      ? [" qua-gio", "canh-bao", `Đã qua ${m.gio} mà chưa duyệt nên bài không đăng. ${m.ngay_id === null ? "Mở trang Bài đăng để chọn giờ mới." : "Chọn giờ mới rồi duyệt."}`]
+      : ["", "mat", `Bài đang chờ duyệt. Duyệt trước ${m.gio} ${iso === ctx.homNay() ? "hôm nay" : `ngày ${dm(iso)}`} thì bài mới tự đăng.`];
+    return el("p", { className: `bao-duyet${lop}` }, icon(hinh), chu);
+  }
+
   function moc(m) {
     const loi = m.trang_thai === "loi" ? m.loi || "Bài bị lỗi khi dựng." : m.loi && !m.canh_bao?.includes(m.loi) && !m.loi.includes("Chạy thử") ? m.loi : "";
     const nut = nutChinh(m);
     const lienKet = m.trang_thai === "da_dang" && !m.chay_thu && m.post_url;
-    return el("li", { className: `moc${m.dang_lam ? " dang-lam" : ""}`, style: `--mau-dot:${ctx.mauCua(m)}` },
+    return el("li", { className: `moc${m.dang_lam ? " dang-lam" : m.qua_gio ? " qua-gio" : m.can_duyet ? " can-duyet" : ""}`, style: `--mau-dot:${ctx.mauCua(m)}` },
       mocGio(m),
       el("article", { className: "the-bai", "aria-label": m.chu_de || "Bài đăng" },
         el("header", { className: "dau-bai" },
@@ -351,6 +360,7 @@ export function taoCanhNgay(ctx) {
             m.canh_bao ? el("p", { className: "canh-bao-bai" }, icon("canh-bao"), m.canh_bao) : "",
             loi ? el("p", { className: "err-text" }, loi) : "",
             baoTienDo(m),
+            baoDuyet(m),
             m.dang_lam && m.trang_thai === "viet" && !m.noi_dung ? khungChu(4) : "",
             chuBai(m)),
           anhBai(m)),
@@ -365,6 +375,7 @@ export function taoCanhNgay(ctx) {
     choVe = false;
     const ds = layMucNgay();
     const soLam = ds.filter((m) => m.dang_lam).length;
+    const soDuyet = ds.filter((m) => m.can_duyet).length;
     const dip = ctx.dipCua(iso);
     const conDang = iso >= ctx.homNay();
     const nutThem = (lop, chu) => el("a", { className: `btn-link ${lop} btn-sm`, href: `/ke-hoach?che_do=chien_luoc&ngay=${iso}` }, icon("them"), chu);
@@ -375,7 +386,8 @@ export function taoCanhNgay(ctx) {
           el("h2", {}, tieuDeNgay(iso)),
           dip ? el("span", { className: "nhan-dip" }, icon("sao"), dip) : "",
           ds.length ? el("span", { className: "note" }, `${ds.length} bài`) : "",
-          soLam ? el("span", { className: "muc-tt tt-chay" }, iconChay(), `AI đang làm ${soLam} bài`) : ""),
+          soLam ? el("span", { className: "muc-tt tt-chay" }, iconChay(), `AI đang làm ${soLam} bài`) : "",
+          soDuyet ? el("span", { className: "muc-tt tt-duyet" }, icon("mat"), `${soDuyet} bài chờ duyệt`) : ""),
         el("div", { className: "dieuhuong-ngay" },
           ds.length && conDang ? nutThem("btn-secondary", "Thêm bài") : "",
           el("button", { type: "button", className: "btn-nhat btn-sm", onclick: () => ctx.chuyenNgay(ctx.themNgayISO(iso, -1), -1), "aria-label": "Ngày trước" }, icon("trai"), "Trước"),

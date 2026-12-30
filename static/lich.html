@@ -49,9 +49,11 @@
           <button type="button" class="btn-secondary btn-sm" id="nutHomNay">Hôm nay</button>
         </div>
         <div class="thang-phai">
+          <button type="button" class="nut-can-duyet" id="nutCanDuyet" hidden><svg class="icon" aria-hidden="true"><use href="/static/icon.svg#mat"></use></svg><b id="chuCanDuyet"></b><span id="chuGanNhat"></span></button>
           <span class="tom-tat-thang" id="tomTatThang"></span>
           <div class="loc-lich" id="locTrangThai" role="group" aria-label="Lọc theo trạng thái">
             <button type="button" data-loc="" aria-pressed="true">Tất cả</button>
+            <button type="button" data-loc="duyet" aria-pressed="false">Chờ duyệt</button>
             <button type="button" data-loc="chua" aria-pressed="false">Chưa đăng</button>
             <button type="button" data-loc="da_dang" aria-pressed="false">Đã đăng</button>
           </div>
