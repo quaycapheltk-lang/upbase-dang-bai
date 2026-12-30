@@ -9,7 +9,7 @@
   background: var(--card);
 }
 
-.cot-trai {
+.cot-trai { position: relative;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -196,6 +196,8 @@ input[type="text"].ten-dot-lon:focus { border-color: var(--primary); outline: 0;
 .nut-sao[aria-pressed="true"] { color: var(--thu-fg); background: var(--cam-nhat); border-color: var(--thu-border); }
 .nut-sao[aria-pressed="true"] .icon { fill: currentColor; }
 .hang-ngay input[type="time"] { min-height: 32px; padding: 3px 5px; font-size: 12px; }
+/* Dùng ảnh có sẵn thì hàng ngày bớt một nút, ô dặn dò vẫn nằm cột cuối. */
+.hang-ngay > .o-dan-do { grid-column-end: -1; }
 .o-dan-do { min-height: 32px; padding: 5px 9px; font-size: 12.5px; resize: none; overflow: hidden; field-sizing: content; }
 
 /* Cột phải đứng yên */
