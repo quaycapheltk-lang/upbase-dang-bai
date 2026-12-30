@@ -8,6 +8,7 @@ from email.parser import BytesParser
 from email.policy import default as email_default_policy
 from http import HTTPStatus
 
+from harness.config import normalize_schedule, now_text
 from harness.store.thu_vien import chuan_the
 from harness.web.khung import Duong, PhanHoi, YeuCau, khong_tim_thay
 from meta_client import la_video
@@ -139,6 +140,11 @@ def sua(req: YeuCau) -> PhanHoi:
     if hien_tai["status"] == "Đã duyệt" and hien_tai["idempotency_key"]:
         if not hien_tai["error_note"] or updates != {"status": "Nháp"}:
             raise ValueError("Bài đang giữ chỗ đăng. Nếu lượt đăng báo lỗi chưa rõ, kiểm tra Fanpage rồi bấm Về Nháp.")
+    # Bài đã duyệt mà dời về giờ đã qua thì lượt quét kế tiếp đăng ngay. Muốn vậy phải bấm Duyệt lại, có hỏi trước.
+    if hien_tai["status"] == "Đã duyệt" and "scheduled_at" in updates and updates.get("status") != "Nháp":
+        moi = normalize_schedule(str(updates["scheduled_at"]))
+        if moi != hien_tai["scheduled_at"] and moi <= now_text()[:16]:
+            raise ValueError("Đã qua giờ đăng, hãy chọn giờ muộn hơn.")
     # Người duyệt chỉ đồng ý với bản họ đã xem: đổi nội dung hoặc ảnh thì phải duyệt lại.
     if hien_tai["status"] == "Đã duyệt" and any(
         str(updates.get(k, hien_tai[k])).strip() != hien_tai[k] for k in ("content", "image_ref")

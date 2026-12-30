@@ -28,7 +28,7 @@ AI_WRITER_PROVIDER=gia_lap python3 app.py
 
 Windows PowerShell: `$env:AI_WRITER_PROVIDER="gia_lap"; python app.py`
 
-Người không viết code có thể đọc [hướng dẫn sử dụng](docs/huong-dan-su-dung.md).
+Người không viết code có thể đọc [hướng dẫn sử dụng](docs/huong-dan-su-dung.md) và [cách lên lịch theo từng giai đoạn](docs/huong-dan-len-lich-theo-giai-doan.md). Chuyển sang máy khác kèm dữ liệu cũ thì xem [hướng dẫn dựng lại](docs/huong-dan-dung-lai.md).
 
 ## Cách hoạt động
 
@@ -56,6 +56,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 - **Ảnh** do Codex vẽ từ ảnh sản phẩm thật trong kho, rồi được soát lại với ảnh gốc. Ứng dụng tự đóng logo từ kho, AI không vẽ logo. Vẽ hai lần chưa đạt thì dùng ảnh gốc và ghi cảnh báo.
 - **Chữ** được soát lời hứa sức khoẻ, con số không có trong chiến lược, câu đổi quà lấy tương tác, bài trùng nhau và lỗi chính tả.
 - **Bài chờ duyệt** có viền cam trên lịch, kèm nút dẫn người duyệt đi lần lượt từng bài. Chưa duyệt thì không tự đăng; quá giờ thì báo đỏ để chọn giờ mới.
+- **Đổi lịch** ngay trên bài: chọn ngày giờ mới, ngày đó đã có bài cùng đợt thì hai bài đổi chỗ cho nhau. Bài đã duyệt vẫn giữ duyệt.
 - **Tắt máy giữa chừng** thì mở lại làm tiếp. Bài lỡ hẳn sang ngày khác không bị đăng dồn, mà chờ bạn chọn ngày mới.
 - **Mất mạng đúng giờ đăng** thì ứng dụng chờ có mạng rồi đăng trong ngày. Bài lỗi hiện thông báo trên màn hình máy (Linux).
 
@@ -79,7 +80,7 @@ Trang đầu là lịch cả tháng: ngày nào đã có bài, ngày nào còn t
 
 | Phần | Đã kiểm tra đến đâu |
 | --- | --- |
-| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 163/163 kiểm thử đạt ngày 30/12/2026 |
+| Viết, duyệt, lên lịch, tự đăng khi đến giờ, kho ảnh | Dùng được trên máy, 165/165 kiểm thử đạt ngày 30/12/2026 |
 | Lập kế hoạch nhiều ngày | Đã giả lập 30 ngày, chưa chạy trọn 30 ngày thật |
 | Vẽ ảnh mới | Chỉ dùng được Codex |
 | AI viết bài | Đã viết thật bằng Claude và `pi-od`. Ollama mới thử với máy chủ giả |
